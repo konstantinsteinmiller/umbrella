@@ -1362,6 +1362,7 @@ const setFollowMode = (mode: FollowMode) => {
 const setLevelFlag = (key: 'fixedScreen' | 'verticalCamera' | 'screenTransitions', on: boolean) => {
   if (on) level.value[key] = true
   else delete level.value[key]
+  if (key === 'screenTransitions' && on) { delete level.value.fixedScreen; delete level.value.verticalCamera }
 }
 const setSpawnOpen = (on: boolean) => {
   if (on) level.value.spawnOpen = true
@@ -2667,10 +2668,8 @@ onUnmounted(() => {
           <label class="row">{{ t('umbrellaEditor.prop.screenH') }} <input v-model.number="level.view.h" class="field num" type="number" min="100" step="10" /></label>
         </div>
         <p class="hint">{{ t(level.view ? 'umbrellaEditor.scrollHint' : 'umbrellaEditor.wholeHint') }}</p>
-        <label class="check" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :checked="!!level.fixedScreen" @change="setLevelFlag('fixedScreen', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.fixedScreen') }}</label>
-        <label class="check" :class="{ off: !!level.fixedScreen }" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :disabled="!!level.fixedScreen" :checked="!!level.verticalCamera" @change="setLevelFlag('verticalCamera', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.verticalCamera') }}</label>
-        <p class="hint">{{ t('umbrellaEditor.fixedScreenHint') }}</p>
         <label class="check" :class="{ off: !scrolls }" :title="t('umbrellaEditor.screenTransitionsHint')"><input type="checkbox" :disabled="!scrolls" :checked="!!level.screenTransitions" @change="setLevelFlag('screenTransitions', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.screenTransitions') }}</label>
+        <label class="check" :class="{ off: !!level.screenTransitions }" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :disabled="!!level.screenTransitions" :checked="!!level.verticalCamera" @change="setLevelFlag('verticalCamera', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.verticalCamera') }}</label>
         <p class="hint">{{ t('umbrellaEditor.screenTransitionsHint') }}</p>
         <label class="row">{{ t('umbrellaEditor.prop.timeLimit') }} <input class="field num" type="number" min="0" :max="MAX_TIME_LIMIT" step="1" :value="level.timeLimit ?? 0" @change="setTimeLimit(+($event.target as HTMLInputElement).value)" /></label>
         <label class="check" :class="{ off: !level.timeLimit }"><input type="checkbox" :disabled="!level.timeLimit" :checked="!!level.timeLimitJamOnly" @change="setTimeLimitJamOnly(($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.timeLimitJamOnly') }}</label>
