@@ -36,7 +36,7 @@ import { CONTROLS_EXPLAIN, CONTROLS_EXPLAINED_KEY, MOBILE_THUMB_DISABLED } from 
 import UmbrellaStateIcon from '@/components/umbrella/UmbrellaStateIcon.vue'
 import { createIntro, INTRO_ENABLED, type Intro } from '@/umbrella/intro'
 import { splashGone } from '@/use/useSplash'
-import { previewFinish, render, resetPlayerPose } from '@/umbrella/renderer'
+import { previewFinish, render, resetPlayerPose, roomSliding } from '@/umbrella/renderer'
 import { setSignTouch } from '@/umbrella/signArt'
 import { stickAt } from '@/umbrella/stick'
 import { ARRIVE_TIME, drawWarp, startWarp, warpPosition, warpTime, type Warp } from '@/umbrella/warp'
@@ -939,6 +939,8 @@ const tick = () => {
     }
     return
   }
+  // Screen transitions: the world holds still while the camera slides to the next room.
+  if (roomSliding(world)) return
   const input: Input = { left: held.left || stickDir.value < 0, right: held.right || stickDir.value > 0, toggle: togglePending }
   togglePending = false
   const vyBefore = world.player.vy

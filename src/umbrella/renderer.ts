@@ -117,6 +117,74 @@ const verticalLift = (w: World, dt: number): number => {
   return Math.max(0, OPEN_TOP_MARGIN - y)
 }
 
+/**
+ * Screen transitions on a level bigger than one screen (Celeste style): the world is a grid of rooms, each one `view` big.
+ * The camera holds still on the player's room and slides to the next one only when he is about to cross into it.
+ */
+export const ROOM_ADVANCE = 16 // world units before the room's edge at which the camera moves on
+export const ROOM_HYSTERESIS = 6 // the line is crossed this far before the camera turns back, so standing on it does not flicker
+export const ROOM_SLIDE = 0.45 // seconds a slide takes
+const roomCams = new WeakMap<World, { col: number; row: number; fx: number; fy: number; t: number }>()
+
+/** Whether a level plays as rooms: Screen transitions on, with a `view` smaller than the world on at least one axis. */
+export const hasRooms = (l: { world: { w: number; h: number }; view?: { w: number; h: number }; screenTransitions?: boolean }): boolean =>
+  !!l.screenTransitions && !!l.view && (l.view.w < l.world.w || l.view.h < l.world.h)
+
+/** The room index along one axis for a player centre `c`, given the room `cur` it is in now. */
+export const roomIndex = (c: number, cur: number, size: number, count: number): number => {
+  let i = cur
+  while (i < count - 1 && c + ROOM_ADVANCE - ROOM_HYSTERESIS > (i + 1) * size) i++
+  while (i > 0 && c + ROOM_ADVANCE + ROOM_HYSTERESIS < i * size) i--
+  return i
+}
+
+/** Where the room's top-left sits in the world (the last room of an axis is pulled back so the view stays inside the world). */
+const roomOrigin = (col: number, row: number, vw: number, vh: number, ww: number, wh: number) =>
+  ({ x: Math.max(0, Math.min(col * vw, ww - vw)), y: Math.max(0, Math.min(row * vh, wh - vh)) })
+
+/** True while the room camera slides to a new room: the game holds still (player, hazards, clock), like Celeste. */
+export const roomSliding = (w: World): boolean => {
+  const st = roomCams.get(w)
+  return !!st && hasRooms(w.level) && st.t < ROOM_SLIDE
+}
+
+/** The room camera's position (world units, top-left of what is shown) for this frame; `dt` 0 reads it without advancing. */
+export const roomCameraAt = (w: World, dt: number): { x: number; y: number } => {
+  const { w: ww, h: wh } = w.level.world
+  const { w: vw, h: vh } = w.level.view!
+  const cols = Math.max(1, Math.ceil(ww / vw - 1e-6))
+  const rows = Math.max(1, Math.ceil(wh / vh - 1e-6))
+  const pl = w.player
+  const px = pl.x + pl.w / 2
+  const py = pl.y + pl.h / 2
+  let st = roomCams.get(w)
+  if (!st) {
+    const col = Math.max(0, Math.min(cols - 1, Math.floor(px / vw)))
+    const row = Math.max(0, Math.min(rows - 1, Math.floor(py / vh)))
+    const o = roomOrigin(col, row, vw, vh, ww, wh)
+    st = { col, row, fx: o.x, fy: o.y, t: ROOM_SLIDE }
+    roomCams.set(w, st)
+  }
+  const pos = () => {
+    const to = roomOrigin(st!.col, st!.row, vw, vh, ww, wh)
+    const u = Math.min(1, st!.t / ROOM_SLIDE)
+    const k = u * u * (3 - 2 * u)
+    return { x: st!.fx + (to.x - st!.fx) * k, y: st!.fy + (to.y - st!.fy) * k }
+  }
+  const col = roomIndex(px, st.col, vw, cols)
+  const row = roomIndex(py, st.row, vh, rows)
+  if (col !== st.col || row !== st.row) {
+    // A new room: slide from wherever the camera is now (also mid-slide).
+    const from = pos()
+    st.fx = from.x
+    st.fy = from.y
+    st.col = col
+    st.row = row
+    st.t = 0
+  } else if (dt > 0) st.t = Math.min(ROOM_SLIDE, st.t + Math.min(dt, 0.1))
+  return pos()
+}
+
 export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 0): Camera => {
   const { w: ww, h: wh } = w.level.world
   const view = w.level.view
@@ -128,6 +196,13 @@ export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 
   // letterbox the level small. It zooms in towards filling the width instead, at most LANDSCAPE_ZOOM_MAX
   // times the fit, and the camera then follows the player up and down.
   // Fixed screen: the camera never moves. The whole level is fitted and centred, on any device.
+  if (hasRooms(w.level)) {
+    // Rooms: one view-sized screen fitted and centred, whatever the device; the camera holds the player's room.
+    const v = w.level.view!
+    const s = Math.min(cw / v.w, fh / v.h)
+    const at = roomCameraAt(w, dt)
+    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s }
+  }
   if (w.level.fixedScreen) {
     const s = Math.min(cw / ww, fh / wh)
     return { s, ox: (cw - ww * s) / 2, oy: (fh - wh * s) / 2 }
@@ -1223,6 +1298,15 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     ctx.fillRect(0, 0, cw, ch)
   }
   ctx.setTransform(s, 0, 0, s, ox, oy)
+  // Room camera in play: only the player's room (or the slide between two) shows; the bars beside it stay dark, not the next room.
+  const clipRoom = !cam && hasRooms(w.level)
+  if (clipRoom) {
+    const at = roomCameraAt(w, 0)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(at.x, at.y, w.level.view!.w, w.level.view!.h)
+    ctx.clip()
+  }
   // A painted sky is shown as painted, untinted inside and outside the level: a veil outside the
   // level's box and a night tint inside it drew a dark rectangle with a lighter strip beside it
   // wherever the box did not fill the screen, which read as a rendering bug.
@@ -1390,5 +1474,6 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   for (const p of w.platforms) if (p.finish) drawPlatform(p)
 
   if (!opts.hidePlayer) drawPlayer(ctx, w, t, dt)
+  if (clipRoom) ctx.restore()
   return camera
 }

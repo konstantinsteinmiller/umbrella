@@ -308,6 +308,9 @@ export interface LevelDef {
   /** Fixed screen: the camera never moves (the whole level is shown, whatever the device), and no ceiling stops the
    *  player at the top. Wins over `verticalCamera`. */
   fixedScreen?: boolean
+  /** Screen transitions (Celeste): on a level bigger than one `view`, the camera holds the player's room and slides to the
+   *  next one only when he is about to cross into it. Wins over `fixedScreen` and `verticalCamera`. */
+  screenTransitions?: boolean
   /** Vertical camera: no ceiling stops the player at the top, and the camera follows him up above the level's top. */
   verticalCamera?: boolean
   /** Where the top of the player stops against the ceiling (world y; absent: the default, 56). Lower = higher ceiling. */

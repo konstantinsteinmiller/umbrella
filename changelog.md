@@ -1,6 +1,7 @@
 Umbrella — changelog (newest first)
 
 == Revision 21 — 2026-11-28 ==
+- [x] Level option "Screen transitions (Celeste)" (`screenTransitions` in the level, a checkbox in the editor's screen settings, needs a level bigger than one screen): the camera holds the room the player is in and slides to the next room (0.45 s) only when he is about to cross into it, sideways and vertically; only the current room is drawn. The game holds still (player, hazards, clock) during the slide, like Celeste. Wins over Fixed Screen and Vertical Camera. New strings in all 21 languages.
 - [x] Picking up a golden umbrella, star, golden cloud or the medallion plays a recorded coin sound (src/assets/audio/coin-pickup.ogg); a level's own uploaded pickup sound still replaces it
 - [x] Tools: `pnpm build:poki-jam-playtest` builds the Poki playtest zip (first 2 rewarded taps free) with the drawn (skinless) look, playing only the jam / Playtest Build chapter (dist/umbrella-poki-playtest-drawn-jam.zip)
 - [x] The loading splash no longer swaps fonts: the display face ('Angry') ships as woff2 inside index.html, its only declaration

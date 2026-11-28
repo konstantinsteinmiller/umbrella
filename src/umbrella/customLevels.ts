@@ -74,6 +74,7 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.medallion !== undefined && (!l.medallion || !num(l.medallion.x) || !num(l.medallion.y) || !MEDALLION_COLORS.includes(l.medallion.color))) return null
   if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link))))) return null
   if (l.fixedScreen !== undefined && typeof l.fixedScreen !== 'boolean') return null
+  if (l.screenTransitions !== undefined && typeof l.screenTransitions !== 'boolean') return null
   if (l.verticalCamera !== undefined && typeof l.verticalCamera !== 'boolean') return null
   if (l.ceiling !== undefined && !num(l.ceiling)) return null
   if (l.signs && (!Array.isArray(l.signs) || !l.signs.every((g) => isRect(g) && (g.kind === undefined || g.kind === 'drop' || g.kind === 'float')))) return null
