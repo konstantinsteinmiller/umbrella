@@ -43,7 +43,7 @@ import { zipDir } from './lib/zip.mjs'
 import { bold, bytes, cyan, die, dim, fail, info, pass, step, warn, yellow, green, red } from './lib/log.mjs'
 import { inspectorUrl, openVersions, readVersions, resolveGameId, uploadVersion, versionsUrl, gameFrameOrigin } from './lib/p4d.mjs'
 import { STEPS, applyVerdicts, runInspectorQa, tickAllQa } from './lib/inspector.mjs'
-import { bumpPatch, readVersion, writeVersion } from './lib/version.mjs'
+import { bumpBase, bumpPatch, readVersion, recordUpload, writeVersion } from './lib/version.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(here, '..', '..')
@@ -101,19 +101,32 @@ if (DRY) console.log(yellow('  --dry-run: nothing will actually be uploaded'))
 
 // ── 1. version ──────────────────────────────────────────────────────────────
 let version = readVersion(PKG)
+// The build bakes package.json's version in, so the new number is written BEFORE the build, but only as a trial: an exit hook puts the
+// original back unless the run ends with the upload done and the QA passed (keepVersion, set at the very end).
+const startVersion = version
+let keepVersion = false
+process.on('exit', () => {
+  if (keepVersion || readVersion(PKG) === startVersion) return
+  try {
+    writeVersion(PKG, startVersion)
+    console.error(dim(`  package.json is back at ${startVersion}: the version number moves only after an upload whose QA passed.`))
+  } catch { /* leave the file as it is */ }
+})
 if (!QA_ONLY && !GATES_ONLY) {
   step('Version')
   const explicit = arg('version', null)
   if (explicit) {
-    writeVersion(PKG, explicit)
-    info(`package.json version set to ${cyan(explicit)}`, `(was ${version})`)
+    if (!DRY) writeVersion(PKG, explicit)
+    info(`${startVersion} → ${cyan(explicit)}`, DRY ? '(not written, --dry-run)' : 'for the build; kept only after a passing QA')
     version = explicit
   } else if (flag('no-bump')) {
     info(`keeping ${cyan(version)}`, '(--no-bump)')
   } else {
-    const next = bumpPatch(version)
+    const base = bumpBase(version, cfg.gameId || cfg.gameName)
+    if (base !== version) info(`${base} was uploaded by an earlier run that did not pass QA`, 'the number continues from there')
+    const next = bumpPatch(base)
     if (!DRY) writeVersion(PKG, next)
-    info(`${version} → ${cyan(next)}`, DRY ? '(not written, --dry-run)' : 'written to package.json')
+    info(`${version} → ${cyan(next)}`, DRY ? '(not written, --dry-run)' : 'for the build; kept only after a passing QA')
     version = next
   }
 }
@@ -126,7 +139,7 @@ if (!SKIP_BUILD && !GATES_ONLY) {
     // The art flag rides in the build's environment: vite's loadEnv reads it like an .env entry.
     execSync(cfg.build, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...(ART ? { [ART_FLAGS[ART]]: 'true' } : {}), ...(PLAYTEST_CHAPTER ? { VITE_APP_PLAYTEST_CHAPTER: 'true' } : {}) } })
   } catch {
-    die('the Poki build failed', 'fix the build, then re-run — the version bump above is already written')
+    die('the Poki build failed', 'fix the build, then re-run (package.json goes back to the old version number)')
   }
 } else if (!GATES_ONLY) {
   step('Build')
@@ -208,9 +221,10 @@ try {
     } else {
       const notes = arg('notes', gitNotes())
       const up = await uploadVersion(cdp, {
-        zipPath: join(ROOT, cfg.zip), name: versionName, notes, log: m => info(m),
+        zipPath: join(ROOT, cfg.zip), name: versionName, notes, updateTypes: (arg('update-types', null)?.split(',').map(x => x.trim()).filter(Boolean)) ?? cfg.updateTypes ?? ['Bug Fixes'], log: m => info(m),
       })
       versionId = up.id
+      recordUpload(cfg.gameId || cfg.gameName, version) // P4D now holds this number, whatever the QA says
       pass(`uploaded as "${up.label}"`, `version ${up.id} — ${up.status}`)
       info('served at', gameFrameOrigin(gameId, up.id))
     }
@@ -223,6 +237,7 @@ try {
     info(`QA target: ${rows.find(r => r.id === versionId)?.label ?? versionId}`, versionId)
   }
 
+  let qaPassed = false
   // ── 6. QA ────────────────────────────────────────────────────────────────
   if (SKIP_QA || !versionId) {
     step('Inspector QA')
@@ -234,6 +249,7 @@ try {
     for (const a of applied) console.log(`   ${a.action === 'row not found' ? yellow('?') : green('✓')} ${a.id.padEnd(20)} ${dim(a.action)}`)
     const missing = applied.filter(a => a.action === 'row not found')
     if (missing.length) warn(`${missing.length} QA row(s) not found in the Inspector — tick them by hand`)
+    qaPassed = missing.length === 0 // an explicit "the last full pass was clean": the number is kept
     console.log(yellow('   --skip-qa-testing: nothing was tested; this relies on the last full pass.'))
   } else {
     step('Inspector QA')
@@ -250,10 +266,13 @@ try {
       log: m => info(m),
     })
     const applied = await applyVerdicts(cdp, qa.evidence, { honest: HONEST })
-    report(qa, applied, versionId)
+    qaPassed = report(qa, applied, versionId)
   }
 
-  console.log(`\n${green('✔')} done — ${bold(versionName)}`)
+  keepVersion = QA_ONLY || DRY ? false : qaPassed
+  console.log(qaPassed
+    ? `\n${green('✔')} done — ${bold(versionName)}${keepVersion ? `  ${dim(`(package.json now ${version})`)}` : ''}`
+    : `\n${yellow('●')} ${QA_ONLY ? 'QA finished' : 'uploaded'} ${bold(versionName)}, but the QA ${SKIP_QA ? 'was skipped' : 'did not pass'}: package.json stays at ${startVersion}`)
   console.log(`  ${dim('P4D')}        ${versionsUrl(cfg.team, gameId)}`)
   if (versionId) console.log(`  ${dim('Inspector')}  ${inspectorUrl(versionId)}`)
   console.log(`  ${dim('Setting the version live is still a manual click in P4D.')}\n`)
@@ -340,4 +359,5 @@ function report (qa, applied, versionId) {
     hosts: qa.netHosts, consoleErrors: qa.consoleErrors,
   }, null, 2))
   console.log(`\n  ${dim(`full report: ${out}`)}`)
+  return failed.length === 0 && !qa.evidence.__aborted
 }

@@ -16,6 +16,9 @@ export default {
   dist: 'dist',
   zip: 'dist/umbrella-poki.zip',
 
+  /** The required "what this update includes" multi-select of the Create Version form (`--update-types a,b` overrides for one run). */
+  updateTypes: ['Bug Fixes'],
+
   /** Pack `dist` into `zip` with the pipeline's own zip writer instead of
    *  trusting the build script's `tar -a -cf`, which silently produces a TAR
    *  named `.zip` whenever GNU tar wins the PATH. Leave this on. */
@@ -33,6 +36,7 @@ export default {
   allowHosts: [],
 
   qa: {
+    reloadIdleMs: 60000,    // no-input window after an iframe reload; any gameplayStart in it FAILS (sticky activation)
     playMs: 45000,          // how long the harness actually plays before judging
     adWaitMs: 120000,       // how long to wait for a commercial break
   },

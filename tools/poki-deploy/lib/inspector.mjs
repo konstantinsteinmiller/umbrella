@@ -746,8 +746,8 @@ export const runInspectorQa = async (cdp, {
  * `--skip-qa-testing`: no pass at all. The Inspector is opened on the version,
  * its QA checklist is waited for, and every box is ticked. For a re-upload of
  * a build whose QA already passed (nothing that QA looks at has changed), to
- * get the new version to playtests without the 5-minute pass. Returns what
- * was applied, row by row.
+ * get the new version to playtests without the full pass. Returns what was
+ * applied, row by row.
  */
 export const tickAllQa = async (cdp, { versionId, log = () => {} }) => {
   await cdp.navigate(inspectorUrl(versionId), { settleMs: 4000 })

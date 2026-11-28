@@ -40,6 +40,7 @@ const NOISE_HOSTS = [
   'vuejs.org', 'github.com', 'mozilla.org', 'chromewebstore.google.com',
   'intlify.dev', 'npmjs.com', 'nodejs.org', 'rollupjs.org', 'vitejs.dev',
   'developer.mozilla.org', 'caniuse.com', 'schema.org',
+  'mathiasbynens.be', // vue-router's "escaping characters in selectors" warning
 ]
 
 /** Fragments that mean another portal's integration survived into this bundle. */
