@@ -506,8 +506,8 @@ const showChapterCard = (i: number, afterIntro = false) => {
   chapterCardTimer = window.setTimeout(() => { chapterCard.value = null }, CHAPTER_CARD_MS)
 }
 
-/** Life points on screen (top left), while there is more than one. */
-const hudLives = ref(1)
+/** Life points on screen (top left) on a level that gives more than one; 0: no counter. */
+const hudLives = ref(0)
 let world: World = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight })
 startBeam(world, 'spawn')
 const held = { left: false, right: false }
@@ -1046,7 +1046,8 @@ const frame = (now: number) => {
     const frozen = isGamePaused.value || !!intro || timeFrozen.value || showLevels.value || showCommunity.value || showRate.value || showPause.value
     updateEnemyBed(frozen ? ENEMY_BED_IDLE : enemyCueTracker.bed(world, tuning, DT))
   }
-  if (hudLives.value !== world.lives) hudLives.value = world.lives
+  const lives = (world.level.lives ?? 1) > 1 ? world.lives : 0
+  if (hudLives.value !== lives) hudLives.value = lives
   resize(el)
   const ctx = el.getContext('2d')
   if (ctx && intro) intro.draw(ctx, { finish: t('umbrella.finish') }, dtReal)
@@ -1556,8 +1557,8 @@ onUnmounted(() => {
         @contextmenu.prevent
       ><UmbrellaStateIcon :open="!umbrellaOpen" /></button>
     </template>
-    <!-- Life points (a level's `lives`): a totem and the count, top left, while there is more than one. -->
-    <div v-if="hudLives > 1 && started && !introOn" :key="'lives' + hudLives" class="lives-badge" role="status" :aria-label="t('umbrella.lives', { n: hudLives })">
+    <!-- Life points (a level's `lives`): a totem and the count, top left, on levels that give more than one. -->
+    <div v-if="hudLives && started && !introOn" :key="'lives' + hudLives" class="lives-badge" role="status" :aria-label="t('umbrella.lives', { n: hudLives })">
       <TotemIcon :size="34" />
       <span class="lives-count" aria-hidden="true">{{ hudLives }}</span>
     </div>
