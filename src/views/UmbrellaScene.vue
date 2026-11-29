@@ -40,6 +40,7 @@ import { splashGone } from '@/use/useSplash'
 import { previewingFinish, previewFinish, render, resetPlayerPose, roomSliding } from '@/umbrella/renderer'
 import { advanceBeam, beamProgress, endBeam, startBeam } from '@/umbrella/beam'
 import { setSignTouch } from '@/umbrella/signArt'
+import { playtestStats, type QuitState } from '@/umbrella/playtestStats'
 import { stickAt } from '@/umbrella/stick'
 import { ARRIVE_TIME, drawWarp, startWarp, warpPosition, warpTime, type Warp } from '@/umbrella/warp'
 import { DEFAULT_TUNING, type Tuning } from '@/umbrella/tuning'
@@ -956,6 +957,17 @@ const holdForBeam = (): boolean => {
   return true
 }
 
+// ── Playtest statistics (umbrella/playtestStats.ts): campaign levels only ──
+const statsLevel = () => (testing || playing.value || customReturn ? null : { n: shownIndex() + 1, id: world.level.id })
+const quitState = (): QuitState => {
+  if (introOn.value) return 'intro'
+  if (menuOpen.value) return 'menu'
+  if (world.phase === 'play') return 'play'
+  return world.phase === 'win' ? 'win' : 'dead'
+}
+const onPageHidden = () => playtestStats.hidden(statsLevel(), world, quitState())
+const onVisibility = () => { if (document.visibilityState === 'hidden') onPageHidden(); else playtestStats.shown() }
+
 const tick = () => {
   if (deathAdHold || timeFrozen.value) return
   if (!warp && holdForBeam()) return
@@ -988,6 +1000,7 @@ const tick = () => {
   const events = step(world, input, DT, tuning)
   syncDoorTimer()
   if (umbrellaOpen.value !== world.player.open) umbrellaOpen.value = world.player.open
+  playtestStats.tick(statsLevel(), world, input, events, DT, touchedHazard)
   onEvents(events, vyBefore)
   if (events.includes('star') || events.includes('medallion')) syncStars()
   enemyCues(events)
@@ -1359,6 +1372,9 @@ onMounted(() => {
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
   window.addEventListener('resize', onViewport)
+  window.addEventListener('pagehide', onPageHidden)
+  window.addEventListener('pageshow', playtestStats.shown)
+  document.addEventListener('visibilitychange', onVisibility)
   gui = createTuningGui({ tuning, levels: LEVELS, onLevelsChange: saveLevels })
   gui.setLevel(world.level)
   gui.toggle(editorUnlocked.value)
@@ -1396,6 +1412,9 @@ onUnmounted(() => {
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('blur', onBlur)
   window.removeEventListener('resize', onViewport)
+  window.removeEventListener('pagehide', onPageHidden)
+  window.removeEventListener('pageshow', playtestStats.shown)
+  document.removeEventListener('visibilitychange', onVisibility)
   cancelAnimationFrame(raf)
   window.clearTimeout(reviveTimer)
   window.clearTimeout(skipTimer)

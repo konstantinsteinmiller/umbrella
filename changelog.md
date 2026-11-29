@@ -1,6 +1,7 @@
 Umbrella — changelog (newest first)
 
 == Revision 21 — 2026-11-28 ==
+- [x] Playtest statistics on every Poki build, sent through Poki's measure API: level starts, wins and leaves, deaths by cause per level, golden umbrellas and medallions collected, time per level and per session, time to first input, highest level reached, and where the player was when the page was hidden or closed (docs/poki-analytics.md)
 - [x] Life points: a level option in the editor (default 1, up to 9). With more than 1, a deadly enemy takes a point instead of killing and Pweeg blinks, untouchable, for 0.5 s; a mine that hits goes off. Falls, crushing and falling out still end the attempt; a restart or checkpoint revive gives all points back. A totem icon with the count shows top left on levels with more than 1 (down to the last point); other levels show none. New strings in all 21 languages.
 - [x] Beam-in at the start spot (like Crash Bandicoot 3): a column of light drops from the top of the screen, Pweeg streaks down it and lands with a squash and a burst of coloured sparkles, with its own sound. 1.1 s on a new level, 0.8 s on a restart or checkpoint revive; the level holds still meanwhile. Not after the intro or when travelling through a gate; the editor's phone preview does not play it.
 - [x] Level editor: the "Fixed Screen" checkbox is gone; the Celeste screen-transitions checkbox takes its place (turning it on clears Fixed Screen and Vertical Camera on the level, and disables the Vertical Camera box)
