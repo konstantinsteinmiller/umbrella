@@ -29,7 +29,7 @@ import overridesFromDisk from 'virtual:campaign-overrides'
 import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
-import { COLLECT_SHAPES, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
+import { parseLives, COLLECT_SHAPES, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
 
@@ -104,6 +104,9 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (limit) out.timeLimit = limit
   else delete out.timeLimit
   if (!limit || out.timeLimitJamOnly !== true) delete out.timeLimitJamOnly
+  const lives = parseLives(out.lives)
+  if (lives) out.lives = lives
+  else delete out.lives
   return out
 }
 

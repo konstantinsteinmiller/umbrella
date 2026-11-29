@@ -27,6 +27,7 @@ export default {
     },
     'chapter': "Chapter {n}",
     'jamChapter': "Game Jam",
+    'lives': "Life points: {n}",
     'timeLeft': "Time left: {t}",
     'doorTimer': "Door timer: {t}",
     'timeUp': "Time's up!",
@@ -275,6 +276,7 @@ export default {
       'screensX': "Screens wide",
       'screensY': "Screens tall",
       'scrolls': "Camera follows the player",
+      'lives': "Life points",
       'timeLimit': "Time limit (s)",
       'timeLimitJamOnly': "Only in the game jam build (itch.io)",
       'screenW': "Screen w",
@@ -342,6 +344,7 @@ export default {
       'shape': "Look"
     },
     'scrollHint': "The camera shows one screen and follows the player.",
+    'livesHint': "1 = any hit ends the attempt. With more, a deadly enemy takes one point instead, and the player blinks, untouchable, for half a second; a mine that hits goes off. Falls and crushing still end the attempt.",
     'timeLimitHint': "0 = no limit. The clock runs from the spawn; when it runs out the level starts over from the spawn (checkpoints don't count). Finishing with 2 or more seconds on the clock earns ★★★, with 1 second ★★, with less ★.",
     'wholeHint': "The whole world is shown at once (zoomed out if it is bigger than a screen).",
     'spawnSelected': "Player start (feet position).",

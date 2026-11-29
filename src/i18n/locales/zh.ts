@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "第 {n} 章",
     'jamChapter': "游戏 Jam",
+    'lives': "生命值：{n}",
     'timeLeft': "剩余时间：{t}",
     'doorTimer': "门计时器:{t}",
     'timeUp': "时间到！",
@@ -272,6 +273,7 @@ export default {
       'screensX': "横向屏数",
       'screensY': "纵向屏数",
       'scrolls': "镜头跟随玩家",
+      'lives': "生命值",
       'timeLimit': "时间限制（秒）",
       'timeLimitJamOnly': "仅限游戏 Jam 版本（itch.io）",
       'screenW': "屏幕宽",
@@ -339,6 +341,7 @@ export default {
       'shape': "外观"
     },
     'scrollHint': "镜头显示一个屏幕并跟随玩家。",
+    'livesHint': "1 = 被击中即失败。大于 1 时，致命敌人只扣 1 点生命，玩家闪烁并无敌 0.5 秒；撞到的地雷会爆炸。摔落和挤压仍会直接失败。",
     'timeLimitHint': "0 = 不限时。计时从出生点开始；时间耗尽时关卡从出生点重新开始（检查点不算）。时钟剩余 2 秒或以上完成得 ★★★，剩余 1 秒得 ★★，更少得 ★。",
     'wholeHint': "一次显示整个世界（比屏幕大时会缩小）。",
     'spawnSelected': "玩家起点（脚的位置）。",

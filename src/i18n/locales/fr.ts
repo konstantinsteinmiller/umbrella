@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Chapitre {n}",
     'jamChapter': "Game Jam",
+    'lives': "Points de vie : {n}",
     'timeLeft': "Temps restant : {t}",
     'doorTimer': "Minuteur de porte : {t}",
     'timeUp': "Temps écoulé !",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Écrans en largeur",
       'screensY': "Écrans en hauteur",
       'scrolls': "La caméra suit le joueur",
+      'lives': "Points de vie",
       'timeLimit': "Limite de temps (s)",
       'timeLimitJamOnly': "Uniquement dans la version game jam (itch.io)",
       'screenW': "Écran L",
@@ -339,6 +341,7 @@ export default {
       'shape': "Apparence"
     },
     'scrollHint': "La caméra montre un écran et suit le joueur.",
+    'livesHint': "1 = tout choc met fin à l’essai. Au-delà, un ennemi mortel retire un point et le joueur clignote, invulnérable, pendant une demi-seconde ; une mine qui touche explose. Les chutes et l’écrasement mettent toujours fin à l’essai.",
     'timeLimitHint': "0 = aucune limite. Le chrono part du départ ; s’il arrive à zéro, le niveau recommence au départ (les points de contrôle ne comptent pas). Finir avec 2 secondes ou plus au chrono rapporte ★★★, avec 1 seconde ★★, avec moins ★.",
     'wholeHint': "Le monde entier est affiché d'un coup (dézoomé s'il est plus grand qu'un écran).",
     'spawnSelected': "Départ du joueur (position des pieds).",

@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "{n}-bob",
     'jamChapter': "Geym-jem",
+    'lives': "Hayot ochkolari: {n}",
     'timeLeft': "Qolgan vaqt: {t}",
     'doorTimer': "Eshik taymeri: {t}",
     'timeUp': "Vaqt tugadi!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Ekranlar eni",
       'screensY': "Ekranlar bo'yi",
       'scrolls': "Kamera o‘yinchini kuzatadi",
+      'lives': "Hayot ochkolari",
       'timeLimit': "Vaqt chegarasi (s)",
       'timeLimitJamOnly': "Faqat geym-jem versiyasida (itch.io)",
       'screenW': "Ekran eni",
@@ -339,6 +341,7 @@ export default {
       'shape': "Ko'rinish"
     },
     'scrollHint': "Kamera bitta ekranni ko‘rsatadi va o‘yinchini kuzatadi.",
+    'livesHint': "1 = har qanday zarba urinishni tugatadi. Ko‘proq bo‘lsa, o‘limli dushman bitta ochko oladi, o‘yinchi yarim soniya miltillab, daxlsiz bo‘ladi; tekkan mina portlaydi. Yiqilish va ezilish urinishni avvalgidek tugatadi.",
     'timeLimitHint': "0 = cheklovsiz. Vaqt boshlanish nuqtasidan hisoblanadi; tugasa, daraja boshidan qayta boshlanadi (nazorat nuqtalari hisobga olinmaydi). Soatda 2 soniya yoki ko‘proq qolganda tugatsangiz ★★★, 1 soniya qolganda ★★, undan kam bo‘lsa ★.",
     'wholeHint': "Butun dunyo birdaniga ko‘rsatiladi (ekrandan katta bo‘lsa, uzoqlashtiriladi).",
     'spawnSelected': "O‘yinchi starti (oyoq holati).",

@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Hoofdstuk {n}",
     'jamChapter': "Game Jam",
+    'lives': "Levenspunten: {n}",
     'timeLeft': "Resterende tijd: {t}",
     'doorTimer': "Deurtimer: {t}",
     'timeUp': "Tijd is op!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Schermen breed",
       'screensY': "Schermen hoog",
       'scrolls': "Camera volgt de speler",
+      'lives': "Levenspunten",
       'timeLimit': "Tijdslimiet (s)",
       'timeLimitJamOnly': "Alleen in de game-jam-build (itch.io)",
       'screenW': "Scherm b",
@@ -339,6 +341,7 @@ export default {
       'shape': "Uiterlijk"
     },
     'scrollHint': "De camera toont één scherm en volgt de speler.",
+    'livesHint': "1 = elke treffer beëindigt de poging. Bij meer neemt een dodelijke vijand één punt af en knippert de speler een halve seconde onkwetsbaar; een mijn die raakt ontploft. Vallen en geplet worden beëindigen de poging nog steeds.",
     'timeLimitHint': "0 = geen limiet. De klok loopt vanaf de start; is de tijd op, dan begint het level opnieuw bij de start (checkpoints tellen niet). Met 2 of meer seconden op de klok: ★★★, met 1 seconde: ★★, met minder: ★.",
     'wholeHint': "De hele wereld wordt in één keer getoond (uitgezoomd als hij groter is dan een scherm).",
     'spawnSelected': "Startpunt speler (positie van de voeten).",

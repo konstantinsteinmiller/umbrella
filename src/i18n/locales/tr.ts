@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Bölüm {n}",
     'jamChapter': "Game Jam",
+    'lives': "Can puanı: {n}",
     'timeLeft': "Kalan süre: {t}",
     'doorTimer': "Kapı zamanlayıcısı: {t}",
     'timeUp': "Süre doldu!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Ekran genişliği",
       'screensY': "Ekran yüksekliği",
       'scrolls': "Kamera oyuncuyu takip eder",
+      'lives': "Can puanı",
       'timeLimit': "Süre sınırı (sn)",
       'timeLimitJamOnly': "Yalnızca oyun jam sürümünde (itch.io)",
       'screenW': "Ekran G",
@@ -339,6 +341,7 @@ export default {
       'shape': "Görünüm"
     },
     'scrollHint': "Kamera tek ekran gösterir ve oyuncuyu takip eder.",
+    'livesHint': "1 = her darbe denemeyi bitirir. Daha fazlasında ölümcül bir düşman bunun yerine bir puan alır ve oyuncu yarım saniye yanıp sönerek dokunulmaz olur; çarpan mayın patlar. Düşme ve ezilme yine denemeyi bitirir.",
     'timeLimitHint': "0 = sınır yok. Süre başlangıçtan itibaren işler; biterse bölüm başlangıçtan yeniden başlar (kontrol noktaları sayılmaz). Saatte 2 saniye veya daha fazla kalmışken bitirmek ★★★, 1 saniye ★★, daha azı ★ verir.",
     'wholeHint': "Tüm dünya bir kerede gösterilir (bir ekrandan büyükse uzaklaştırılır).",
     'spawnSelected': "Oyuncu başlangıcı (ayak konumu).",

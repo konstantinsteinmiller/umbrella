@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Rozdział {n}",
     'jamChapter': "Game Jam",
+    'lives': "Punkty życia: {n}",
     'timeLeft': "Pozostały czas: {t}",
     'doorTimer': "Zegar drzwi: {t}",
     'timeUp': "Koniec czasu!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Ekrany wszerz",
       'screensY': "Ekrany wzwyż",
       'scrolls': "Kamera podąża za graczem",
+      'lives': "Punkty życia",
       'timeLimit': "Limit czasu (s)",
       'timeLimitJamOnly': "Tylko w wersji na game jam (itch.io)",
       'screenW': "Ekran szer.",
@@ -339,6 +341,7 @@ export default {
       'shape': "Wygląd"
     },
     'scrollHint': "Kamera pokazuje jeden ekran i podąża za graczem.",
+    'livesHint': "1 = każde trafienie kończy próbę. Przy większej liczbie śmiertelny wróg zabiera jeden punkt, a postać miga przez pół sekundy i jest nietykalna; mina, która trafia, wybucha. Upadki i zgniecenie nadal kończą próbę.",
     'timeLimitHint': "0 = bez limitu. Czas płynie od startu; gdy się skończy, poziom zaczyna się od nowa od startu (punkty kontrolne się nie liczą). 2 lub więcej sekund na zegarze daje ★★★, 1 sekunda ★★, mniej ★.",
     'wholeHint': "Cały świat jest widoczny naraz (oddalony, jeśli jest większy niż ekran).",
     'spawnSelected': "Start gracza (pozycja stóp).",

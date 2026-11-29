@@ -305,6 +305,8 @@ export interface LevelDef {
   timeLimit?: number
   /** The time limit applies only in the game-jam build (itch.io, and the editor's jam test). */
   timeLimitJamOnly?: boolean
+  /** Life points per attempt (2…MAX_LIVES): a deadly enemy takes one instead of killing, until the last. Absent: 1. */
+  lives?: number
   /** Fixed screen: the camera never moves (the whole level is shown, whatever the device), and no ceiling stops the
    *  player at the top. Wins over `verticalCamera`. */
   fixedScreen?: boolean
@@ -319,6 +321,11 @@ export interface LevelDef {
    *  places (the levels bucket, a JSON file, the repo) merge by it: the newest wins. */
   editedAt?: number
 }
+
+export const MAX_LIVES = 9
+/** Life points from untrusted data: a whole number in 2…MAX_LIVES, else none (the default of 1). */
+export const parseLives = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && Math.round(v) >= 2 ? Math.min(MAX_LIVES, Math.round(v)) : undefined
 
 const CEILING = P(0, 90, 1280, 30)
 

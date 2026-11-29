@@ -852,7 +852,24 @@ const whistle: Recipe = (k, o, t, p) => {
   return dur + 0.1
 }
 
+/**
+ * BEAM — beaming in at the spawn: a rising shimmer while he streaks down the
+ * light, then a bright three-note sparkle as he lands.
+ */
+const beam: Recipe = (k, o, t) => {
+  const rise = osc(k, 'triangle', 260, t, 0.55)
+  sweep(rise.frequency, t, 260, 1500, 0.5)
+  const env = gainAD(k, t, 0.12, 0.12, 0.4)
+  rise.connect(env)
+  env.connect(o.dry)
+  env.connect(o.verb)
+  for (let i = 0; i < 3; i++) chime(k, o.verb, t + 0.45 + i * 0.07, midiHz(pentaNote(12 + i * 2)), 0.09)
+  chime(k, o.dry, t + 0.45, midiHz(pentaNote(12)), 0.08)
+  return 1.4
+}
+
 export const RECIPES = {
+  beam,
   open,
   close,
   break: breakUmbrella,
@@ -874,6 +891,7 @@ export type SfxName = keyof typeof RECIPES
 
 /** Per-sound trim (linear), set from the level report so the hierarchy holds. */
 export const SFX_TRIM: Record<SfxName, number> = {
+  beam: 1,
   open: 1.68, // +4.5 dB
   close: 2.5, // +8 dB
   break: 2.66, // +8.5 dB

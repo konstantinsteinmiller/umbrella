@@ -34,9 +34,11 @@ import '@/umbrella/levelImages'
 import { FREEZE_LESSONS, isLastChanceInCurrent } from '@/umbrella/timeFreeze'
 import { CONTROLS_EXPLAIN, CONTROLS_EXPLAINED_KEY, MOBILE_THUMB_DISABLED } from '@/umbrella/controlsExplain'
 import UmbrellaStateIcon from '@/components/umbrella/UmbrellaStateIcon.vue'
+import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { createIntro, INTRO_ENABLED, type Intro } from '@/umbrella/intro'
 import { splashGone } from '@/use/useSplash'
-import { previewFinish, render, resetPlayerPose, roomSliding } from '@/umbrella/renderer'
+import { previewingFinish, previewFinish, render, resetPlayerPose, roomSliding } from '@/umbrella/renderer'
+import { advanceBeam, beamProgress, endBeam, startBeam } from '@/umbrella/beam'
 import { setSignTouch } from '@/umbrella/signArt'
 import { stickAt } from '@/umbrella/stick'
 import { ARRIVE_TIME, drawWarp, startWarp, warpPosition, warpTime, type Warp } from '@/umbrella/warp'
@@ -169,6 +171,8 @@ const endIntro = () => {
   setState(INTRO_SEEN, true)
   // The start level begins from the pose the intro ended on: Pweeg at the spawn.
   loadLevel(startIndex)
+  // He is already standing there from the intro: no beam.
+  endBeam(world)
   showChapterCard(startIndex, true)
   maybeExplainControls()
 }
@@ -381,6 +385,7 @@ const enterGate = (gate: GateDef) => {
       challenge.value = { idx: to, ret: { gate, levelIdx: levelIndex.value } }
     }
     reload()
+    endBeam(world)
     arrive = ARRIVE_TIME
   })
 }
@@ -501,7 +506,10 @@ const showChapterCard = (i: number, afterIntro = false) => {
   chapterCardTimer = window.setTimeout(() => { chapterCard.value = null }, CHAPTER_CARD_MS)
 }
 
+/** Life points on screen (top left), while there is more than one. */
+const hudLives = ref(1)
 let world: World = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight })
+startBeam(world, 'spawn')
 const held = { left: false, right: false }
 let togglePending = false
 
@@ -667,6 +675,8 @@ const reload = (opts: { at?: { x: number; y: number } } = {}) => {
   const same = world.level.id === levelDef().id ? { puffs: world.puffs, medallionGot: world.medallionGot } : {}
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { ...same, ...opts })
   resetPlayerPose()
+  // Beam in at the spawn; not when coming back out of a gate (`at`: he arrives by the current).
+  if (!opts.at) startBeam(world, 'respawn')
   mineDeath = false
   timeFrozen.value = false
   startClock()
@@ -680,6 +690,8 @@ const loadLevel = (i: number) => {
   const from = levelIndex.value
   if (!testing && !playing.value) { levelIndex.value = (i + LEVELS.length) % LEVELS.length; challenge.value = null }
   reload()
+  // A new level's start is the long beam-in.
+  if (levelIndex.value !== from) startBeam(world, 'spawn')
   // Entered from another level: on a phone held upright the camera shows the finish first, if the
   // start view does not (renderer.ts previewFinish). Never on a restart or a revive.
   if (levelIndex.value !== from) previewFinish(world)
@@ -702,6 +714,8 @@ const fail = () => {
   if (cp < 0) { restart(); return }
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, medallionGot: world.medallionGot, puffs: world.puffs })
   brokenFlash.value = false
+  resetPlayerPose()
+  startBeam(world, 'respawn')
   hideRevive()
   showRevive.value = true
   reviveTimer = window.setTimeout(() => { showRevive.value = false }, REVIVE_CHOICE_MS)
@@ -753,6 +767,11 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
   const pan = playerPan()
   const pl = world.player
   for (const e of events) {
+    // A life point lost: the hit sound (the level's own, if it has one), and the run goes on.
+    if (e === 'hurt') {
+      if (!playOwnSound('hit', pan)) { const k = touchedHazard(); playSfx('hit', { hazard: (k === 'fan' ? 'mine' : k) as 'pillar' | 'mine' | 'spikes' | undefined, pan }) }
+      continue
+    }
     // A designer's uploaded sound replaces the built-in one for these events (the effects around it still run).
     if (e !== 'bump' && e !== 'charge-bump' && e !== 'mine-clash' && playOwnSound(e, pan)) {
       if (e === 'win') { danceHops = 0; if (timeLimit.value) showRating(timeStars(timeLeft.value, timeLimit.value)) }
@@ -919,8 +938,27 @@ const pressUmbrella = () => {
   togglePending = true
 }
 
+let beamWait = 0
+/** The world waits while the player beams in (umbrella/beam.ts); true while it does. */
+const holdForBeam = (): boolean => {
+  const u = beamProgress(world)
+  if (u === null) return false
+  // Not behind the boot splash or the controls page.
+  // (5 s at most for the splash, as the intro does.)
+  if (explainOn.value || (!splashGone.value && (beamWait += DT) < 5)) return true
+  // The finish is on screen first (portrait): a move cuts that short, as in play.
+  if (previewingFinish(world)) {
+    if (held.left || held.right || stickDir.value || togglePending) world.moved = true
+    return true
+  }
+  if (u === 0) playSfx('beam', { pan: playerPan() })
+  advanceBeam(world, DT)
+  return true
+}
+
 const tick = () => {
   if (deathAdHold || timeFrozen.value) return
+  if (!warp && holdForBeam()) return
   if (!warp && world.phase === 'play' && freezeEligible() && ++freezeCheck % 3 === 0 && isLastChanceInCurrent(world, tuning)) {
     beginFreeze()
     return
@@ -1008,6 +1046,7 @@ const frame = (now: number) => {
     const frozen = isGamePaused.value || !!intro || timeFrozen.value || showLevels.value || showCommunity.value || showRate.value || showPause.value
     updateEnemyBed(frozen ? ENEMY_BED_IDLE : enemyCueTracker.bed(world, tuning, DT))
   }
+  if (hudLives.value !== world.lives) hudLives.value = world.lives
   resize(el)
   const ctx = el.getContext('2d')
   if (ctx && intro) intro.draw(ctx, { finish: t('umbrella.finish') }, dtReal)
@@ -1517,6 +1556,11 @@ onUnmounted(() => {
         @contextmenu.prevent
       ><UmbrellaStateIcon :open="!umbrellaOpen" /></button>
     </template>
+    <!-- Life points (a level's `lives`): a totem and the count, top left, while there is more than one. -->
+    <div v-if="hudLives > 1 && started && !introOn" :key="'lives' + hudLives" class="lives-badge" role="status" :aria-label="t('umbrella.lives', { n: hudLives })">
+      <TotemIcon :size="34" />
+      <span class="lives-count" aria-hidden="true">{{ hudLives }}</span>
+    </div>
     <!-- Collectibles: a gold badge in the top right, popping with every pickup. -->
     <div v-if="(hudStars.total || hudMedal) && started && !introOn" :key="'badge' + hudStars.total + (hudMedal ? 'm' : '')" class="collect-badge" :class="{ done: hudStars.got === hudStars.total && (!hudMedal || hudMedal.got) }" role="status" :aria-label="t('umbrella.stars', hudStars)">
       <template v-if="hudStars.total">
@@ -2125,6 +2169,26 @@ html[lang^='ar'] .chapter-title { letter-spacing: 0; }
 .collect-medal { position: relative; display: inline-flex; margin-left: 6px; animation: collect-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .collect-medal:first-child { margin-left: 0; }
 .level-stars .collect-icon { flex: none; fill: currentColor; width: 1em; height: 1em; }
+/* The life points: the totem and their count in the top left corner, popping on every change. */
+.lives-badge {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 14px 3px 8px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(22, 33, 56, 0.88);
+  border: 2px solid #ffd66b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  font-size: 22px;
+  font-weight: 800;
+  pointer-events: none;
+  animation: collect-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
 /* The collectible badge: a gilded pill in the top right corner. */
 .collect-badge {
   position: absolute;

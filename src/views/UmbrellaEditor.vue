@@ -42,6 +42,8 @@ import { getState } from '@/use/useEpicState'
 import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
+import TotemIcon from '@/components/umbrella/TotemIcon.vue'
+import { MAX_LIVES, parseLives } from '@/umbrella/levels'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
 import { communityEnabled, getQuota, submitLevel } from '@/umbrella/community'
 import ConfirmModal from '@/components/umbrella/ConfirmModal.vue'
@@ -1439,6 +1441,12 @@ const setTimeLimitJamOnly = (on: boolean) => {
   if (on) level.value.timeLimitJamOnly = true
   else delete level.value.timeLimitJamOnly
 }
+/** Life points per attempt; 1 (the default) is not stored. */
+const setLives = (v: number) => {
+  const lives = parseLives(v)
+  if (lives) level.value.lives = lives
+  else delete level.value.lives
+}
 const setScrolls = (on: boolean) => {
   if (on) level.value.view = { ...SCREEN }
   else delete level.value.view
@@ -2671,6 +2679,8 @@ onUnmounted(() => {
         <label class="check" :class="{ off: !scrolls }" :title="t('umbrellaEditor.screenTransitionsHint')"><input type="checkbox" :disabled="!scrolls" :checked="!!level.screenTransitions" @change="setLevelFlag('screenTransitions', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.screenTransitions') }}</label>
         <label class="check" :class="{ off: !!level.screenTransitions }" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :disabled="!!level.screenTransitions" :checked="!!level.verticalCamera" @change="setLevelFlag('verticalCamera', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.verticalCamera') }}</label>
         <p class="hint">{{ t('umbrellaEditor.screenTransitionsHint') }}</p>
+        <label class="row"><TotemIcon :size="18" /> {{ t('umbrellaEditor.prop.lives') }} <input class="field num" type="number" min="1" :max="MAX_LIVES" step="1" :value="level.lives ?? 1" @change="setLives(+($event.target as HTMLInputElement).value)" /></label>
+        <p class="hint">{{ t('umbrellaEditor.livesHint') }}</p>
         <label class="row">{{ t('umbrellaEditor.prop.timeLimit') }} <input class="field num" type="number" min="0" :max="MAX_TIME_LIMIT" step="1" :value="level.timeLimit ?? 0" @change="setTimeLimit(+($event.target as HTMLInputElement).value)" /></label>
         <label class="check" :class="{ off: !level.timeLimit }"><input type="checkbox" :disabled="!level.timeLimit" :checked="!!level.timeLimitJamOnly" @change="setTimeLimitJamOnly(($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.timeLimitJamOnly') }}</label>
         <p class="hint">{{ t('umbrellaEditor.timeLimitHint') }}</p>

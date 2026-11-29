@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Chương {n}",
     'jamChapter': "Game Jam",
+    'lives': "Điểm mạng: {n}",
     'timeLeft': "Thời gian còn lại: {t}",
     'doorTimer': "Hẹn giờ cửa: {t}",
     'timeUp': "Hết giờ!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Số màn hình ngang",
       'screensY': "Số màn hình dọc",
       'scrolls': "Camera theo người chơi",
+      'lives': "Điểm mạng",
       'timeLimit': "Giới hạn thời gian (giây)",
       'timeLimitJamOnly': "Chỉ trong bản game jam (itch.io)",
       'screenW': "Màn hình rộng",
@@ -339,6 +341,7 @@ export default {
       'shape': "Kiểu dáng"
     },
     'scrollHint': "Camera hiện một màn hình và theo người chơi.",
+    'livesHint': "1 = trúng đòn nào cũng kết thúc lượt chơi. Nếu nhiều hơn, kẻ địch chết người chỉ lấy đi một điểm và người chơi nhấp nháy, bất khả xâm phạm trong nửa giây; mìn trúng người sẽ nổ. Rơi và bị ép vẫn kết thúc lượt chơi.",
     'timeLimitHint': "0 = không giới hạn. Đồng hồ chạy từ điểm xuất phát; hết giờ thì màn chơi bắt đầu lại từ điểm xuất phát (không tính điểm lưu). Về đích khi đồng hồ còn 2 giây trở lên được ★★★, còn 1 giây được ★★, ít hơn được ★.",
     'wholeHint': "Hiện toàn bộ thế giới cùng lúc (thu nhỏ nếu lớn hơn màn hình).",
     'spawnSelected': "Điểm xuất phát (vị trí chân).",

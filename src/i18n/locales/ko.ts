@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "챕터 {n}",
     'jamChapter': "게임 잼",
+    'lives': "생명: {n}",
     'timeLeft': "남은 시간: {t}",
     'doorTimer': "문 타이머: {t}",
     'timeUp': "시간 종료!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "가로 화면 수",
       'screensY': "세로 화면 수",
       'scrolls': "카메라가 플레이어를 따라감",
+      'lives': "생명",
       'timeLimit': "제한 시간 (초)",
       'timeLimitJamOnly': "게임 잼 빌드에서만 (itch.io)",
       'screenW': "화면 너비",
@@ -339,6 +341,7 @@ export default {
       'shape': "모양"
     },
     'scrollHint': "카메라가 한 화면을 보여 주며 플레이어를 따라가요.",
+    'livesHint': "1 = 한 번 맞으면 시도가 끝납니다. 2 이상이면 치명적인 적에게 맞아도 생명이 1 줄고, 플레이어는 0.5초 동안 깜빡이며 무적이 됩니다. 맞은 지뢰는 터집니다. 추락과 압사는 여전히 시도를 끝냅니다.",
     'timeLimitHint': "0 = 제한 없음. 시간은 시작 지점부터 흐르며, 다 되면 레벨이 시작 지점에서 다시 시작됩니다(체크포인트 무효). 시계에 2초 이상 남으면 ★★★, 1초 남으면 ★★, 그보다 적으면 ★.",
     'wholeHint': "월드 전체가 한 번에 보여요 (화면보다 크면 축소).",
     'spawnSelected': "플레이어 시작점 (발 위치).",

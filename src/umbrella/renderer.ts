@@ -21,6 +21,7 @@ import { frameFocus } from './cameraFocus'
 import { cloudPath } from './cloudShape'
 import { PUFF_FADE, puffLayout, puffRand, type Puff } from './puffs'
 import { isTurned } from './turnedBox'
+import { beamFigure, beamProgress, drawBeamColumn, drawBeamSparkles } from './beam'
 
 /** One colour per button channel: a button and everything it switches share it. */
 export const CHANNEL_COLORS = ['#f59e0b', '#22d3ee', '#a78bfa', '#4ade80', '#f472b6', '#f87171']
@@ -75,6 +76,9 @@ const PREVIEW_HOLD = 2
 const PREVIEW_SWING = 0.75
 /** Show this world's finish first (portrait only, and only where the start view does not show it). */
 export const previewFinish = (w: World): void => { finishPreviews.set(w, { t: 0, checked: false }) }
+
+/** True while the portrait finish preview is on screen (the start spot may not be). */
+export const previewingFinish = (w: World): boolean => !!finishPreviews.get(w)?.checked
 
 /** The camera's current look-ahead lean for a world (world px, + = right): for the tests. */
 export const leanOf = (w: World): number => leans.get(w) ?? 0
@@ -1170,8 +1174,10 @@ const hitByEnemy = (w: World): boolean => {
     && pl.x < h.x + h.w + 2 && pl.x + pl.w > h.x - 2 && pl.y < h.y + h.h + 2 && pl.y + pl.h > h.y - 2)
 }
 
-const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: number) => {
+const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: number, beaming = false) => {
   const pl = w.player
+  // Beaming in, the world has not stepped yet: he arrives standing, not falling.
+  const grounded = pl.grounded || beaming
   const fx = pl.x + pl.w / 2
   const fy = pl.y + pl.h
   // An umbrella that just opened by itself stays furled for a beat (see Player.autoShow).
@@ -1206,15 +1212,15 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
     ctx.restore()
     return
   }
-  if (pl.grounded && Math.abs(pl.vx) > 20) stepPhase += Math.abs(pl.vx) * dt * 0.09
-  poseAngle += (fallPoseTarget(w, t) - poseAngle) * Math.min(1, dt * t.fallPoseEase)
+  if (grounded && Math.abs(pl.vx) > 20) stepPhase += Math.abs(pl.vx) * dt * 0.09
+  poseAngle += ((beaming ? 0 : fallPoseTarget(w, t)) - poseAngle) * Math.min(1, dt * t.fallPoseEase)
   if (Math.abs(poseAngle) > 0.01) {
     // Rotate around the body centre; sideways leans the way he faces.
     ctx.translate(fx, pl.y + pl.h / 2)
     ctx.rotate(poseAngle * -pl.facing)
     ctx.translate(-fx, -(pl.y + pl.h / 2))
   }
-  const pose: PweegPose = pl.grounded ? (Math.abs(pl.vx) > 20 ? 'walk' : 'stand') : shownOpen ? 'hold' : poseAngle > 2.4 ? 'terminal' : 'flail'
+  const pose: PweegPose = grounded ? (Math.abs(pl.vx) > 20 ? 'walk' : 'stand') : shownOpen ? 'hold' : poseAngle > 2.4 ? 'terminal' : 'flail'
   // Open: held overhead (the canopy is the wind hitbox, engine umbrellaBox), leaning
   // into the drift. Otherwise carried furled (or broken) in one hand.
   const drawHeldUmbrella = (): void => {
@@ -1242,6 +1248,27 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
   }
   ctx.restore()
 }
+
+/** The spawn animation (beam.ts): the column, the player stretched down it, the sparkles. */
+const drawBeamIn = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, u: number, top: number) => {
+  const pl = w.player
+  drawBeamColumn(ctx, w, u, top)
+  const fig = beamFigure(u, pl.y + pl.h - Math.min(top, pl.y - 320))
+  if (fig) {
+    const fx = pl.x + pl.w / 2
+    const fy = pl.y + pl.h
+    ctx.save()
+    ctx.translate(fx, fy - fig.lift)
+    ctx.scale(fig.sx, fig.sy)
+    ctx.translate(-fx, -fy)
+    drawPlayer(ctx, w, t, 0, true)
+    ctx.restore()
+  }
+  drawBeamSparkles(ctx, w, u)
+}
+
+/** Blinking after a lost life point: the frames on which he is not drawn. */
+export const blinkedOut = (w: World): boolean => w.phase === 'play' && w.invincible > 0 && Math.floor(w.invincible / 0.07) % 2 === 1
 
 /** What a painted button still needs drawn live (kite): a timed one's seconds,
  *  a toggle's state dot. */
@@ -1473,7 +1500,9 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   for (const h of w.hazards) drawHazard(ctx, h, w)
   for (const p of w.platforms) if (p.finish) drawPlatform(p)
 
-  if (!opts.hidePlayer) drawPlayer(ctx, w, t, dt)
+  const beam = opts.hidePlayer ? null : beamProgress(w)
+  if (beam !== null) drawBeamIn(ctx, w, t, beam, -oy / s)
+  else if (!opts.hidePlayer && !blinkedOut(w)) drawPlayer(ctx, w, t, dt)
   if (clipRoom) ctx.restore()
   return camera
 }

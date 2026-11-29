@@ -4,6 +4,7 @@
 // returns the events it produced (for audio / UI). Tests drive it headless.
 
 import { boxHitsSpikes } from './spikeGeometry'
+import { parseLives } from './levels'
 import type { CheckpointDef, GateDef, HazardDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
 import { puffLayout, puffTouched } from './puffs'
@@ -122,6 +123,10 @@ export interface World {
   buttonsUsed?: boolean[]
   /** The last checkpoint touched (index into level.checkpoints), or -1. */
   checkpoint: number
+  /** Life points left (level.lives, 1 without it); every new world starts full. */
+  lives: number
+  /** Seconds left in which a deadly enemy cannot touch him, after one took a life point. */
+  invincible: number
   /** Which of level.stars are collected. */
   starsGot: boolean[]
   /** The level's medallion has been picked up this run. */
@@ -144,7 +149,7 @@ export interface World {
   moved: boolean
 }
 
-export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'medallion' | 'puff' | 'gate' | 'mine-clash'
+export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -323,6 +328,8 @@ export interface WorldOptions {
 }
 /** The highest the player's top can go (world px): below the top bar, which covers the first ~50 px of the view. */
 export const CEILING_Y = 56
+/** How long a hit that took a life point leaves him blinking and untouchable (s). */
+export const INVINCIBLE_TIME = 0.5
 /** Where the top of the player stops against the ceiling: the level's own `ceiling`, else the default. */
 export const ceilingOf = (level: { ceiling?: number; fixedScreen?: boolean; verticalCamera?: boolean }): number =>
   (level.fixedScreen || level.verticalCamera ? -Infinity : level.ceiling ?? CEILING_Y)
@@ -356,6 +363,8 @@ export const createWorld = (level: LevelDef, size = { w: PLAYER_W, h: PLAYER_H }
     buttonsDown: (level.buttons ?? []).map(() => false),
     buttonsUsed: (level.buttons ?? []).map(() => false),
     checkpoint: cp ? checkpoint : -1,
+    lives: parseLives(level.lives) ?? 1,
+    invincible: 0,
     starsGot: (level.stars ?? []).map((_, i) => !!opts.starsGot?.[i]),
     medallionGot: !!opts.medallionGot,
     puffs: freshPuffs(level, opts.puffs),
@@ -975,8 +984,24 @@ pl.standing = standing
     if (!h.bumping) events.push(charge > 0 ? 'charge-bump' : 'bump')
     h.bumping = true
   }
+  w.invincible = Math.max(0, w.invincible - dt)
   for (const h of w.hazards) {
+    if (w.invincible > 0) break
     if (contactOf(h) !== 'deadly' || h.blownAt !== undefined || !touches(pl, colOf(h), t.hitboxInset)) continue
+    if (w.lives > 1) {
+      // A life point instead of the run: he blinks, untouchable, and plays on.
+      w.lives -= 1
+      w.invincible = INVINCIBLE_TIME
+      events.push('hurt')
+      // The mine that hit him goes off, or a chasing one would stay on him and take every point.
+      if (h.kind === 'mine') {
+        h.blownAt = w.time
+        h.blastX = h.x + h.w / 2
+        h.blastY = h.y + h.h / 2
+        events.push('mine-clash')
+      }
+      break
+    }
     setPhase(w, 'splat')
     events.push('hit')
     return events

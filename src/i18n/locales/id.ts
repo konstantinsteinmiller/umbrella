@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Bab {n}",
     'jamChapter': "Game Jam",
+    'lives': "Poin nyawa: {n}",
     'timeLeft': "Sisa waktu: {t}",
     'doorTimer': "Waktu pintu: {t}",
     'timeUp': "Waktu habis!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Layar lebar",
       'screensY': "Layar tinggi",
       'scrolls': "Kamera mengikuti pemain",
+      'lives': "Poin nyawa",
       'timeLimit': "Batas waktu (dtk)",
       'timeLimitJamOnly': "Hanya di build game jam (itch.io)",
       'screenW': "Lebar layar",
@@ -339,6 +341,7 @@ export default {
       'shape': "Tampilan"
     },
     'scrollHint': "Kamera menampilkan satu layar dan mengikuti pemain.",
+    'livesHint': "1 = setiap pukulan mengakhiri percobaan. Jika lebih, musuh mematikan hanya mengambil satu poin dan pemain berkedip, kebal, selama setengah detik; ranjau yang mengenai akan meledak. Jatuh dan terjepit tetap mengakhiri percobaan.",
     'timeLimitHint': "0 = tanpa batas. Waktu berjalan sejak titik awal; jika habis, level dimulai ulang dari titik awal (checkpoint tidak dihitung). Selesai dengan 2 detik atau lebih di jam dapat ★★★, 1 detik ★★, kurang dari itu ★.",
     'wholeHint': "Seluruh dunia ditampilkan sekaligus (diperkecil jika lebih besar dari satu layar).",
     'spawnSelected': "Titik mulai pemain (posisi kaki).",

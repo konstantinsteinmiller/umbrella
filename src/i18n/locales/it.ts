@@ -24,6 +24,7 @@ export default {
     },
     'chapter': "Capitolo {n}",
     'jamChapter': "Game Jam",
+    'lives': "Punti vita: {n}",
     'timeLeft': "Tempo rimasto: {t}",
     'doorTimer': "Timer porta: {t}",
     'timeUp': "Tempo scaduto!",
@@ -272,6 +273,7 @@ export default {
       'screensX': "Schermate in larghezza",
       'screensY': "Schermate in altezza",
       'scrolls': "La telecamera segue il giocatore",
+      'lives': "Punti vita",
       'timeLimit': "Limite di tempo (s)",
       'timeLimitJamOnly': "Solo nella build della game jam (itch.io)",
       'screenW': "Schermo L",
@@ -339,6 +341,7 @@ export default {
       'shape': "Aspetto"
     },
     'scrollHint': "La telecamera mostra uno schermo e segue il giocatore.",
+    'livesHint': "1 = qualsiasi colpo termina il tentativo. Con più punti, un nemico letale ne toglie uno e il giocatore lampeggia, invulnerabile, per mezzo secondo; una mina che colpisce esplode. Cadute e schiacciamenti terminano comunque il tentativo.",
     'timeLimitHint': "0 = nessun limite. Il tempo scorre dalla partenza; se scade, il livello ricomincia dalla partenza (i checkpoint non contano). Finire con 2 o più secondi sull’orologio dà ★★★, con 1 secondo ★★, con meno ★.",
     'wholeHint': "Tutto il mondo è visibile insieme (con zoom indietro se è più grande di uno schermo).",
     'spawnSelected': "Partenza giocatore (posizione dei piedi).",
