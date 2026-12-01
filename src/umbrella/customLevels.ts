@@ -72,7 +72,7 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.checkpoints && (!Array.isArray(l.checkpoints) || !l.checkpoints.every((c) => !!c && num(c.x) && num(c.y)))) return null
   if (l.stars && (!Array.isArray(l.stars) || !l.stars.every((s) => !!s && num(s.x) && num(s.y) && (s.shape === undefined || COLLECT_SHAPES.includes(s.shape))))) return null
   if (l.medallion !== undefined && (!l.medallion || !num(l.medallion.x) || !num(l.medallion.y) || !MEDALLION_COLORS.includes(l.medallion.color))) return null
-  if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link))))) return null
+  if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link)) && (g.instant === undefined || typeof g.instant === 'boolean') && (g.arriveOpen === undefined || typeof g.arriveOpen === 'boolean')))) return null
   if (l.fixedScreen !== undefined && typeof l.fixedScreen !== 'boolean') return null
   if (l.screenTransitions !== undefined && typeof l.screenTransitions !== 'boolean') return null
   if (l.verticalCamera !== undefined && typeof l.verticalCamera !== 'boolean') return null

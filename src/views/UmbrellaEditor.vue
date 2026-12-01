@@ -1476,7 +1476,7 @@ const setAngle = (pf: { angle?: number }, deg: number) => {
     delete (pf as PlatformDef).dropThrough
   }
 }
-const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough', on: boolean) => {
+const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen', on: boolean) => {
   const o = ent as Record<string, unknown>
   if (on) o[key] = true
   else delete o[key]
@@ -1572,6 +1572,15 @@ const setGateTarget = (v: string) => {
   if (v.startsWith('g')) g.link = Number(v.slice(1))
   else { delete g.link; g.to = Number(v.slice(1)) }
 }
+/** A room trigger needs a second player start, where he arrives: ticking one on a gate nothing leads to makes that arrival gate beside it (drag it to the spot). */
+const setInstant = (g: GateDef, on: boolean) => {
+  setFlag(g, 'instant', on)
+  if (!on) { delete g.arriveOpen; return }
+  const list = (level.value.gates ??= [])
+  if (g.link !== undefined || list.some((o) => o.link === list.indexOf(g))) return
+  list.push({ x: Math.min(g.x + g.w + 60, level.value.world.w - g.w), y: g.y, w: g.w, h: g.h, to: g.to, instant: true })
+  g.link = list.length - 1
+}
 const gateTargets = computed(() => { void campaignOrder.value; return LEVELS.map((l, i) => ({ id: l.id, label: t('umbrella.level', { n: i + 1 }) })) })
 
 // ── Checks shown under the canvas, so a broken level is visible before testing ──
@@ -1585,6 +1594,8 @@ const problems = computed(() => {
   const used = new Set([...(L.buttons ?? []), ...(L.timers ?? [])].map((b) => b.channel))
   const switched = [...L.platforms, ...L.winds].some((x) => x.channel !== undefined && !used.has(x.channel))
   if (switched) out.push(t('umbrellaEditor.problem.noButton'))
+  const gates = L.gates ?? []
+  if (gates.some((g, i) => g.instant && g.link === undefined && !gates.some((o) => o.link === i))) out.push(t('umbrellaEditor.problem.roomTriggerNoArrival'))
   return out
 })
 
@@ -2823,7 +2834,9 @@ onUnmounted(() => {
                 <option v-for="g in gateTargets" :key="`l${g.id}`" :value="`l${g.id}`">{{ g.label }}</option>
               </select>
             </label>
-            <p class="hint">{{ t('umbrellaEditor.gateHint') }}</p>
+            <label class="check"><input type="checkbox" :checked="!!selectedGate.instant" @change="setInstant(selectedGate, ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateInstant') }}</label>
+            <label v-if="selectedGate.instant && selectedGate.link !== undefined" class="check"><input type="checkbox" :checked="!!selectedGate.arriveOpen" @change="setFlag(selectedGate, 'arriveOpen', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateArriveOpen') }}</label>
+            <p class="hint">{{ t(selectedGate.instant ? 'umbrellaEditor.gateInstantHint' : 'umbrellaEditor.gateHint') }}</p>
           </template>
           <template v-if="selectedTimer">
             <label class="row">{{ t('umbrellaEditor.prop.timerSends') }}

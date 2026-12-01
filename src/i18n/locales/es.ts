@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Transiciones de pantalla (Celeste)",
       'verticalCamera': "Cámara vertical",
       'gateTo': "Lleva a",
+      'gateInstant': "Disparador de sala (instantáneo, fundido a negro)",
+      'gateArriveOpen': "Llega con el paraguas abierto (cayendo a la sala)",
       'closingDoor': "Puerta con cuenta atrás (baja mientras corre el tiempo)",
       'timerSends': "Envía por",
       'timerSeconds': "Cuenta atrás (segundos)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Inicio del jugador (posición de los pies).",
     'spawnOpenHint': "El jugador empieza con el paraguas ya abierto",
     'fixedScreenHint': "Pantalla fija: la cámara nunca se mueve y nada detiene al jugador arriba, así que puede salir de la pantalla por arriba. Cámara vertical: sin techo, y la cámara sigue al jugador hacia arriba por encima del borde del nivel (no con pantalla fija).",
-    'screenTransitionsHint': "Transiciones de pantalla: la cámara se queda en la sala del jugador y se desliza a la siguiente solo cuando está a punto de pasar a ella, como en Celeste. Requiere un nivel más grande que una pantalla; sustituye a la pantalla fija y a la cámara vertical.",
+    'screenTransitionsHint': "Transiciones de pantalla: la cámara queda ligada a la sala del jugador y salta a la siguiente cuando la cruza, como en Celeste pero sin deslizamiento. Requiere un nivel mayor que una pantalla; sustituye a Pantalla fija y Cámara vertical.",
     'gateHint': "El jugador abre el paraguas en el tubo y es llevado al nivel elegido. Ese nivel pasa a ser un desafío: la campaña lo salta y el selector de niveles lo desbloquea al llegar.",
+    'gateInstantHint': "Un disparador de sala necesita un segundo punto de inicio: la puerta a la que lleva. Muévela para colocarlo: sobre una plataforma llega listo; en el aire cae (marca la casilla de arriba para el paraguas abierto). La puerta de llegada también debe marcarse como disparador de sala.",
     'nothingSelected': "Nada seleccionado: elige algo en el lienzo.",
     'multiSelected': "{n} elementos seleccionados",
     'multiHint': "Arrastra cualquiera para mover todo el grupo. Mayús+clic (o Ctrl/Cmd+clic) añade o quita uno; arrastra un recuadro sobre espacio vacío para seleccionar lo que queda dentro. Las flechas mueven el grupo, Supr lo borra y Ctrl+D lo copia.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "No hay plataforma de meta: el nivel no se puede ganar.",
       'spawnOutside': "El inicio del jugador está fuera del mundo.",
+      'roomTriggerNoArrival': "Un disparador de sala no tiene inicio de llegada (nada lleva a él).",
       'noScroll': "La pantalla cubre todo el mundo: nada se desplaza.",
       'noButton': "Algo depende de un canal de botón que no tiene botón."
     },

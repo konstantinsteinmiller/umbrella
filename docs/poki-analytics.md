@@ -5,7 +5,15 @@ Every Poki build (`build:poki`, `build:poki-playtest`, …) reports through `Pok
 
 `<L>` is `l05_id7`: "Level 5" in this build's order, level id 7. Compare across builds by the id.
 
-In the Events table, **Started / Completed / Failed** are counts of events and **Gameplays** is the number of sessions.
+In P4D's Events table every column counts **gameplays** (sessions), shown as percentages: a session that died five times
+counts once. Event counts exist only behind the page (`total_starts`, `total_completes`, `total_fails`); the PDF report
+below uses them, and "Started / Completed / Failed" in this table mean those counts.
+
+`pnpm download:recordings` writes one PDF dashboard per game version from 0.21.1 on into the recordings folder
+(`analytics/umbrella-analytics_<version>.pdf`; `--report-only` for the PDFs alone, `--no-report` to skip them).
+
+**Known gap (0.21.1):** `level_time`, `clear_time`, `quit_at` and the timed `first_input` rows never arrived. All end in a
+number after a second underscore; Poki dropping such names is the likely, unconfirmed cause.
 
 | Category | What | How to read it |
 | --- | --- | --- |

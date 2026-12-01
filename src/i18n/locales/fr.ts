@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Transitions d'écran (Celeste)",
       'verticalCamera': "Caméra verticale",
       'gateTo': "Mène à",
+      'gateInstant': "Déclencheur de salle (instantané, fondu au noir)",
+      'gateArriveOpen': "Arrive parapluie ouvert (en tombant dans la salle)",
       'closingDoor': "Porte à compte à rebours (descend pendant le décompte)",
       'timerSends': "Envoie sur",
       'timerSeconds': "Compte à rebours (secondes)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Départ du joueur (position des pieds).",
     'spawnOpenHint': "Le joueur démarre avec le parapluie déjà ouvert",
     'fixedScreenHint': "Écran fixe : la caméra ne bouge jamais et rien n'arrête le joueur en haut, il peut donc sortir de l'écran par le haut. Caméra verticale : pas de plafond, et la caméra suit le joueur vers le haut au-dessus du bord du niveau (pas avec l'écran fixe).",
-    'screenTransitionsHint': "Transitions d'écran : la caméra reste sur la salle du joueur et ne glisse vers la suivante que lorsqu'il est sur le point d'y passer, comme dans Celeste. Demande un niveau plus grand qu'un écran ; remplace l'écran fixe et la caméra verticale.",
+    'screenTransitionsHint': "Transitions d'écran : la caméra reste liée à la salle du joueur et passe à la suivante quand il la franchit, comme dans Celeste mais sans glissement. Demande un niveau plus grand qu'un écran ; remplace Écran fixe et Caméra verticale.",
     'gateHint': "Le joueur ouvre le parapluie dans le tuyau et est emporté vers le niveau choisi. Ce niveau devient un défi : la campagne le saute et la sélection des niveaux le débloque une fois atteint.",
+    'gateInstantHint': "Un déclencheur de salle exige un second point de départ : la porte vers laquelle il mène. Déplacez-la : sur une plateforme, le joueur arrive prêt ; en l'air, il tombe (cochez la case ci-dessus pour le parapluie ouvert). La porte d'arrivée doit aussi être cochée comme déclencheur de salle.",
     'nothingSelected': "Rien de sélectionné — choisis un élément sur le canevas.",
     'multiSelected': "{n} éléments sélectionnés",
     'multiHint': "Faites glisser l’un d’eux pour déplacer tout le groupe. Maj+clic (ou Ctrl/Cmd+clic) en ajoute ou en retire un ; tracez un cadre sur une zone vide pour sélectionner ce qu’il contient. Les flèches déplacent le groupe, Suppr le supprime, Ctrl+D le copie.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Pas de plateforme d'arrivée — le niveau ne peut pas être gagné.",
       'spawnOutside': "Le départ du joueur est hors du monde.",
+      'roomTriggerNoArrival': "Un déclencheur de salle n'a pas de départ d'arrivée (rien n'y mène).",
       'noScroll': "L'écran couvre tout le monde — rien ne défile.",
       'noButton': "Un élément dépend d'un canal de bouton qui n'a pas de bouton."
     },

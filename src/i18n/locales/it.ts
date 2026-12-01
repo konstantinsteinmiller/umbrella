@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Transizioni di schermata (Celeste)",
       'verticalCamera': "Telecamera verticale",
       'gateTo': "Porta a",
+      'gateInstant': "Attivatore di stanza (istantaneo, dissolvenza al nero)",
+      'gateArriveOpen': "Arriva con l'ombrello aperto (cadendo nella stanza)",
       'closingDoor': "Porta a conto alla rovescia (scende mentre corre il timer)",
       'timerSends': "Invia su",
       'timerSeconds': "Conto alla rovescia (secondi)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Partenza giocatore (posizione dei piedi).",
     'spawnOpenHint': "Il giocatore parte con l'ombrello già aperto",
     'fixedScreenHint': "Schermo fisso: la telecamera non si muove mai e nulla ferma il giocatore in alto, quindi può uscire dallo schermo verso l'alto. Telecamera verticale: nessun soffitto, e la telecamera segue il giocatore verso l'alto oltre il bordo del livello (non con lo schermo fisso).",
-    'screenTransitionsHint': "Transizioni di schermata: la camera resta sulla stanza del giocatore e scorre alla successiva solo quando sta per entrarvi, come in Celeste. Serve un livello più grande di una schermata; sostituisce lo schermo fisso e la camera verticale.",
+    'screenTransitionsHint': "Transizioni di schermata: la telecamera resta legata alla stanza del giocatore e passa alla successiva quando la attraversa, come in Celeste ma senza scorrimento. Serve un livello più grande di una schermata; sostituisce Schermata fissa e Telecamera verticale.",
     'gateHint': "Il giocatore apre l'ombrello nel tubo e viene portato al livello scelto. Quel livello diventa una sfida: la campagna lo salta e la selezione livelli lo sblocca una volta raggiunto.",
+    'gateInstantHint': "Un attivatore di stanza richiede un secondo punto di partenza: la porta a cui porta. Spostala per posizionarlo: su una piattaforma arriva pronto; in aria cade (spunta la casella sopra per l'ombrello aperto). Anche la porta di arrivo va spuntata come attivatore di stanza.",
     'nothingSelected': "Nessuna selezione — scegli qualcosa sulla tela.",
     'multiSelected': "{n} elementi selezionati",
     'multiHint': "Trascina uno qualsiasi per spostare tutto il gruppo. Maiusc+clic (o Ctrl/Cmd+clic) ne aggiunge o ne toglie uno; trascina un riquadro su uno spazio vuoto per selezionare ciò che contiene. Le frecce spostano il gruppo, Canc lo elimina, Ctrl+D lo copia.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Nessuna piattaforma d'arrivo — il livello non si può vincere.",
       'spawnOutside': "La partenza del giocatore è fuori dal mondo.",
+      'roomTriggerNoArrival': "Un attivatore di stanza non ha punto di arrivo (nulla porta lì).",
       'noScroll': "Lo schermo copre tutto il mondo — non scorre nulla.",
       'noButton': "Qualcosa è attivato da un canale senza pulsante."
     },

@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "屏幕切换 (Celeste)",
       'verticalCamera': "垂直镜头",
       'gateTo': "通往",
+      'gateInstant': "房间触发器(即时,黑屏过渡)",
+      'gateArriveOpen': "带着打开的雨伞抵达(落入房间)",
       'closingDoor': "倒计时门(随计时下降)",
       'timerSends': "发送频道",
       'timerSeconds': "倒计时(秒)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "玩家起点（脚的位置）。",
     'spawnOpenHint': "玩家开局时雨伞已经打开",
     'fixedScreenHint': "固定画面：镜头完全不动，顶部也没有东西拦住玩家，所以他可以从上方离开画面。垂直镜头：没有天花板，镜头会跟着玩家向上越过关卡顶边（不能与固定画面同时使用）。",
-    'screenTransitionsHint': "屏幕切换:镜头停在玩家所在的房间,只有玩家即将进入下一个房间时才滑过去,与《Celeste》相同。需要大于一屏的关卡;会取代固定画面和垂直镜头。",
+    'screenTransitionsHint': "屏幕切换:镜头固定在玩家所在的房间,玩家进入下一个房间时像 Celeste 那样直接切换,但没有滑动。需要比一屏更大的关卡;取代固定屏幕和垂直镜头。",
     'gateHint': "玩家在管内打开雨伞，就会被带到所选关卡。该关卡成为挑战关：主线会跳过它，到达后才会在选关界面解锁。",
+    'gateInstantHint': "房间触发器需要第二个玩家起点:它所通往的门。移动那扇门来摆放:在平台上则做好准备地抵达;在空中则落入(勾选上面的框让雨伞打开)。到达的门也必须勾选为房间触发器。",
     'nothingSelected': "未选中任何物体——在画布上选一个。",
     'multiSelected': "已选择 {n} 个",
     'multiHint': "拖动其中任意一个即可移动整组。Shift+点击(或 Ctrl/Cmd+点击)添加或移除一个;在空白处拖出方框可选中框内的所有物体。方向键微调,Delete 删除,Ctrl+D 复制。",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "没有终点平台——关卡无法通过。",
       'spawnOutside': "玩家起点在世界之外。",
+      'roomTriggerNoArrival': "房间触发器没有到达起点(没有门通往它)。",
       'noScroll': "屏幕覆盖了整个世界——不会滚动。",
       'noButton': "有物体由一个没有按钮的频道控制。"
     },

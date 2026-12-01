@@ -165,6 +165,11 @@ export interface GateDef {
   /** Index of another gate in the same level: opening the umbrella here carries the player out of that
    *  one instead of into the challenge `to` (works in every mode, nothing is reloaded). */
   link?: number
+  /** A room trigger (with `link`): touching the box, umbrella shut or open, moves the player to the linked gate at once
+   *  behind a black fade. Invisible in play. Without `link` it is only a place to arrive at. */
+  instant?: boolean
+  /** On the sending trigger: he arrives with the umbrella open (falling into the room); absent: standing ready, umbrella shut. */
+  arriveOpen?: boolean
 }
 
 /** A hint board: a paper board hung from two lanterns showing the SPACE key and a big arrow pointing

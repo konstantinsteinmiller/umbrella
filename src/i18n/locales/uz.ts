@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Ekran o'tishlari (Celeste)",
       'verticalCamera': "Vertikal kamera",
       'gateTo': "Olib boradi",
+      'gateInstant': "Xona triggeri (bir zumda, qorayish)",
+      'gateArriveOpen': "Soyabon ochiq holda keladi (xonaga tushib)",
       'closingDoor': "Sanoqli eshik (vaqt o'tishi bilan tushadi)",
       'timerSends': "Yuboradi",
       'timerSeconds': "Sanoq (soniya)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "O‘yinchi starti (oyoq holati).",
     'spawnOpenHint': "O'yinchi soyabon allaqachon ochiq holda boshlaydi",
     'fixedScreenHint': "Qotirilgan ekran: kamera hech qachon qimirlamaydi va yuqorida o'yinchini hech narsa to'xtatmaydi, shuning uchun u ekrandan yuqoriga chiqib ketishi mumkin. Vertikal kamera: shift yo'q, kamera o'yinchini bosqichning yuqori chetidan yuqoriga kuzatadi (qotirilgan ekran bilan birga emas).",
-    'screenTransitionsHint': "Ekran o'tishlari: kamera o'yinchi turgan xonada qoladi va u keyingi xonaga o'tay deganda gina o'sha tomonga siljiydi, Celeste'dagidek. Bitta ekrandan katta daraja kerak; «Qotirilgan ekran» va «Vertikal kamera»ni almashtiradi.",
+    'screenTransitionsHint': "Ekran o'tishlari: kamera o'yinchi turgan xonaga bog'langan va u keyingi xonaga o'tganda Celeste kabi, ammo sirpanishsiz, unga o'tadi. Bitta ekrandan katta bosqich kerak; Qotirilgan ekran va Vertikal kameraning o'rnini bosadi.",
     'gateHint': "O'yinchi quvur ichida soyabonni ochib, tanlangan bosqichga olib ketiladi. U bosqich sinovga aylanadi: kampaniya uni o'tkazib yuboradi, daraja tanlash esa yetib borilgach ochadi.",
+    'gateInstantHint': "Xona triggeriga ikkinchi boshlang'ich joy kerak: u olib boradigan darvoza. Darvozani siljitib joylashtiring: platformada tursa, o'yinchi tayyor keladi; havoda bo'lsa, tushib keladi (soyabon ochiq bo'lishi uchun yuqoridagi katakni belgilang). Kelish darvozasi ham xona triggeri sifatida belgilanishi kerak.",
     'nothingSelected': "Hech narsa tanlanmagan — kanvasdan biror narsani tanlang.",
     'multiSelected': "{n} ta obyekt tanlandi",
     'multiHint': "Butun guruhni siljitish uchun ulardan istalganini sudrang. Shift+bosish (yoki Ctrl/Cmd+bosish) bittasini qo‘shadi yoki olib tashlaydi; bo‘sh joyda ramka sudrab, ichidagilarni tanlang. Strelka tugmalari guruhni siljitadi, Delete o‘chiradi, Ctrl+D nusxalaydi.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Marra platformasi yo‘q — darajani yutib bo‘lmaydi.",
       'spawnOutside': "O‘yinchi starti dunyodan tashqarida.",
+      'roomTriggerNoArrival': "Xona triggerining kelish joyi yo'q (unga hech narsa olib bormaydi).",
       'noScroll': "Ekran butun dunyoni qoplaydi — hech narsa aylanmaydi.",
       'noButton': "Nimadir tugmasi yo‘q kanal orqali boshqariladi."
     },

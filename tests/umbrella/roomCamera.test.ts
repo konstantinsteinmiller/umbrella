@@ -30,26 +30,22 @@ describe('room camera (Screen transitions on a level bigger than one screen)', (
     }
   })
 
-  it('slides to the next room only when the player is about to cross into it', () => {
+  it('cuts to the next room the moment the player crosses into it, showing nothing of it before', () => {
     const w = createWorld(rooms())
     roomCameraAt(w, 0)
-    put(w, 1280 - ROOM_ADVANCE + ROOM_HYSTERESIS + 2, 400)
-    roomCameraAt(w, 0.05)
-    const mid = roomCameraAt(w, 0.05)
-    expect(mid.x).toBeGreaterThan(0)
-    expect(mid.x).toBeLessThan(1280)
-    for (let t = 0; t < ROOM_SLIDE + 0.2; t += 0.05) roomCameraAt(w, 0.05)
-    expect(roomCameraAt(w, 0)).toEqual({ x: 1280, y: 0 })
+    put(w, 1280 - 2, 400)
+    expect(roomCameraAt(w, 0.05)).toEqual({ x: 0, y: 0 })
+    put(w, 1280 + ROOM_HYSTERESIS + 2, 400)
+    // No slide: the very next read is the new room, with no frame in between.
+    expect(roomCameraAt(w, 0.05)).toEqual({ x: 1280, y: 0 })
   })
 
-  it('holds the game still for exactly the length of a slide', () => {
+  it('never holds the game still for the camera', () => {
+    expect(ROOM_SLIDE).toBe(0)
     const w = createWorld(rooms())
     roomCameraAt(w, 0)
-    expect(roomSliding(w)).toBe(false)
-    put(w, 1280 - ROOM_ADVANCE + ROOM_HYSTERESIS + 2, 400)
+    put(w, 1280 + ROOM_HYSTERESIS + 2, 400)
     roomCameraAt(w, 0.05)
-    expect(roomSliding(w)).toBe(true)
-    for (let t = 0; t < ROOM_SLIDE + 0.1; t += 0.05) roomCameraAt(w, 0.05)
     expect(roomSliding(w)).toBe(false)
     expect(roomSliding(createWorld(rooms({ screenTransitions: false })))).toBe(false)
   })

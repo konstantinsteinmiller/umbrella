@@ -581,6 +581,16 @@ const touches = (pl: Player, h: Hazard, inset: number): boolean => {
   return overlaps(px, py, pw, ph, h)
 }
 
+/** How far into a platform the player may sink before he counts as crushed (world units). */
+export const CRUSH_DEPTH = 5
+/** How deep an upright box sits inside a solid (its shallowest way out), 0 when they only touch or do not meet. */
+export const embedDepth = (a: { x: number; y: number; w: number; h: number }, p: { x: number; y: number; w: number; h: number; angle?: number }, turned: boolean): number => {
+  if (turned) return pushOutOfTurned(a, p)?.depth ?? 0
+  const ox = Math.min(a.x + a.w, p.x + p.w) - Math.max(a.x, p.x)
+  const oy = Math.min(a.y + a.h, p.y + p.h) - Math.max(a.y, p.y)
+  return ox > 0 && oy > 0 ? Math.min(ox, oy) : 0
+}
+
 const setPhase = (w: World, phase: Phase) => {
   w.phase = phase
   w.phaseTime = 0
@@ -653,10 +663,18 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // Timed channels run out.
   for (const [c, until] of Object.entries(w.channels)) if (until <= w.time && until > 0) w.channels[Number(c)] = 0
   // Countdown doors: open when their channel turns on, lowering from the top edge until it runs out.
-  for (const p of w.platforms) {
-    if (p.fullH === undefined) continue
-    p.h = p.fullH * doorShut(w, p)
-  }
+  // The door hangs from its top edge, so a turned door keeps that edge in place while it lowers (its box turns about
+  // its centre, and the centre moves as the height shrinks).
+  w.platforms.forEach((p, i) => {
+    if (p.fullH === undefined) return
+    const o = w.level.platforms[i]!
+    const h = p.fullH * doorShut(w, p)
+    const a = isTurned(o) ? ((o.angle ?? 0) * Math.PI) / 180 : 0
+    const drop = (p.fullH - h) / 2
+    p.h = h
+    p.x = o.x + o.w / 2 + drop * Math.sin(a) - p.w / 2
+    p.y = o.y + p.fullH / 2 - drop * Math.cos(a) - h / 2
+  })
   // Harmless enemies are solid: you bump into and stand on them like platforms.
   // A switched-off platform stays in the list (indices stay stable) but is skipped.
   const solids: (Platform | Hazard)[] = [...w.platforms, ...w.hazards.filter((h) => contactOf(h) === 'solid')].map(colOf)
@@ -941,8 +959,15 @@ pl.standing = standing
     }
   }
 
+  // Caught between two platforms closing in on each other (or one and a wall): the pushes out of each cancel, so he
+  // stays sunk into one of them, deeper every tick. Standing against a ledge never sinks him in.
+  let crushed = false
+  for (let i = 0; i < solids.length && !crushed; i++) {
+    if (!solid(i) || i === w.dropIgnore || oneWay(i)) continue
+    crushed = embedDepth(pl, solids[i]!, i < w.platforms.length && isTurned(solids[i]!)) > CRUSH_DEPTH
+  }
   // Blown into a ceiling or wall too fast (Super Stream): splat.
-  if (slam) {
+  if (slam || crushed) {
     setPhase(w, 'splat')
     events.push('splat')
     return events
@@ -1117,7 +1142,9 @@ pl.standing = standing
   }
   const gates = w.level.gates ?? []
   for (let i = 0; i < gates.length; i++) {
-    const inside = pl.open && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(gates[i]!))
+    // A room trigger (`instant`) works by touch and only when it leads somewhere; the umbrella opens the others.
+    const g = gates[i]!
+    const inside = (g.instant ? g.link !== undefined : pl.open) && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(g))
     if (inside && !w.gateInside[i] && w.gate < 0) {
       w.gate = i
       events.push('gate')

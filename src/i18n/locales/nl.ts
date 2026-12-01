@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Schermovergangen (Celeste)",
       'verticalCamera': "Verticale camera",
       'gateTo': "Leidt naar",
+      'gateInstant': "Kamerwissel-trigger (direct, zwart uitfaden)",
+      'gateArriveOpen': "Komt aan met open paraplu (valt de kamer in)",
       'closingDoor': "Aftelldeur (zakt terwijl de timer loopt)",
       'timerSends': "Zendt op",
       'timerSeconds': "Aftellen (seconden)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Startpunt speler (positie van de voeten).",
     'spawnOpenHint': "De speler begint met de paraplu al open",
     'fixedScreenHint': "Vast scherm: de camera beweegt nooit en niets houdt de speler bovenaan tegen, dus hij kan het scherm naar boven verlaten. Verticale camera: geen plafond, en de camera volgt de speler omhoog voorbij de bovenrand van het level (niet met vast scherm).",
-    'screenTransitionsHint': "Schermovergangen: de camera blijft op de kamer van de speler en schuift pas naar de volgende kamer als hij op het punt staat erheen te gaan, zoals in Celeste. Vereist een level groter dan één scherm; vervangt Vast scherm en Verticale camera.",
+    'screenTransitionsHint': "Schermovergangen: de camera is gebonden aan de kamer van de speler en springt naar de volgende zodra hij die inloopt, zoals in Celeste maar zonder schuif. Vereist een level groter dan één scherm; vervangt Vast scherm en Verticale camera.",
     'gateHint': "De speler opent de paraplu in de buis en wordt naar het gekozen level gebracht. Dat level wordt een uitdaging: de campagne slaat het over en de levelkeuze ontgrendelt het zodra het bereikt is.",
+    'gateInstantHint': "Een kamerwissel-trigger heeft een tweede startpositie nodig: de poort waar hij naartoe leidt. Verplaats die poort: op een platform komt de speler klaar aan; in de lucht valt hij naar binnen (vink het vakje hierboven aan voor open paraplu). De aankomstpoort moet ook als kamerwissel-trigger zijn aangevinkt.",
     'nothingSelected': "Niets geselecteerd — kies iets op het canvas.",
     'multiSelected': "{n} objecten geselecteerd",
     'multiHint': "Sleep er één om de hele groep te verplaatsen. Shift-klik (of Ctrl/Cmd-klik) voegt er een toe of haalt er een weg; sleep een kader over lege ruimte om te selecteren wat erin zit. Pijltjestoetsen schuiven de groep, Delete verwijdert hem, Ctrl+D kopieert hem.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Geen finishplatform — het level kan niet worden gewonnen.",
       'spawnOutside': "Het startpunt van de speler ligt buiten de wereld.",
+      'roomTriggerNoArrival': "Een kamerwissel-trigger heeft geen aankomstpositie (niets leidt ernaartoe).",
       'noScroll': "Het scherm beslaat de hele wereld — er scrollt niets.",
       'noButton': "Iets wordt geschakeld door een knopkanaal zonder knop."
     },

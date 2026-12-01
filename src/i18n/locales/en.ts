@@ -332,6 +332,8 @@ export default {
       'screenTransitions': "Screen transitions (Celeste)",
       'verticalCamera': "Vertical Camera",
       'gateTo': "Leads to",
+      'gateInstant': "Room trigger (instant, black fade)",
+      'gateArriveOpen': "Arrives with the umbrella open (falling into the room)",
       'closingDoor': "Countdown door (lowers as the timer runs)",
       'timerSends': "Sends on",
       'timerSeconds': "Countdown (seconds)",
@@ -350,8 +352,9 @@ export default {
     'spawnSelected': "Player start (feet position).",
     'spawnOpenHint': "The player starts with the umbrella already open",
     'fixedScreenHint': "Fixed Screen: the camera never moves and nothing stops the player at the top, so he can leave the screen upward. Vertical Camera: no ceiling, and the camera follows the player up above the level's top (not with Fixed Screen).",
-    'screenTransitionsHint': "Screen transitions: the camera holds the room the player is in and slides to the next room only when he is about to cross into it, like Celeste. Needs a level bigger than one screen; replaces Fixed Screen and Vertical Camera.",
+    'screenTransitionsHint': "Screen transitions: the camera is bound to the room the player is in and cuts to the next room when he crosses into it, like Celeste but without the slide. Needs a level bigger than one screen; replaces Fixed Screen and Vertical Camera.",
     'gateHint': "The player opens the umbrella inside the pipe to be carried to the chosen level. That level becomes a challenge: the campaign skips it and the level selector unlocks it once reached.",
+    'gateInstantHint': "A room trigger needs a second player start: the gate it leads to, where he arrives. Move that gate to place it: standing on a platform he arrives ready; in the air he falls in (tick the box above to have the umbrella open). The arrival gate must be ticked as a room trigger too.",
     'nothingSelected': "Nothing selected — pick something on the canvas.",
     'multiSelected': "{n} items selected",
     'multiHint': "Drag any of them to move the whole group. Shift-click (or Ctrl/Cmd-click) adds or removes one; drag a box over empty ground to select what is inside. Arrow keys nudge the group, Delete removes it, Ctrl+D copies it.",
@@ -407,6 +410,7 @@ export default {
     'problem': {
       'noFinish': "No finish platform — the level cannot be won.",
       'spawnOutside': "The player start is outside the world.",
+      'roomTriggerNoArrival': "A room trigger has no arrival start (nothing leads to it).",
       'noScroll': "The screen covers the whole world — nothing scrolls.",
       'noButton': "Something is switched by a button channel that has no button."
     },

@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Bildschirmübergänge (Celeste)",
       'verticalCamera': "Vertikale Kamera",
       'gateTo': "Führt zu",
+      'gateInstant': "Raumwechsel-Trigger (sofort, schwarzer Übergang)",
+      'gateArriveOpen': "Kommt mit offenem Schirm an (fällt in den Raum)",
       'closingDoor': "Countdown-Tür (senkt sich mit dem Timer)",
       'timerSends': "Sendet auf",
       'timerSeconds': "Countdown (Sekunden)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Spielerstart (Fußposition).",
     'spawnOpenHint': "Der Spieler startet mit bereits geöffnetem Schirm",
     'fixedScreenHint': "Fester Bildschirm: Die Kamera bewegt sich nie und nichts hält den Spieler oben auf, er kann den Bildschirm also nach oben verlassen. Vertikale Kamera: keine Decke, und die Kamera folgt dem Spieler nach oben über den Rand des Levels (nicht mit festem Bildschirm).",
-    'screenTransitionsHint': "Bildschirmübergänge: Die Kamera bleibt auf dem Raum des Spielers und gleitet erst zum nächsten Raum, wenn er gleich hinüberwechselt, wie in Celeste. Braucht ein Level, das größer als ein Bildschirm ist; ersetzt festen Bildschirm und vertikale Kamera.",
+    'screenTransitionsHint': "Bildschirmwechsel: Die Kamera ist an den Raum des Spielers gebunden und springt zum nächsten Raum, sobald er hinübergeht, wie bei Celeste, aber ohne Verschiebung. Braucht ein Level, das größer als ein Bildschirm ist; ersetzt Fester Bildschirm und Vertikale Kamera.",
     'gateHint': "Der Spieler öffnet im Rohr den Schirm und wird zum gewählten Level getragen. Dieses Level wird zur Challenge: die Kampagne überspringt es, die Levelauswahl schaltet es frei, sobald es erreicht wurde.",
+    'gateInstantHint': "Ein Raumwechsel braucht einen zweiten Startpunkt: das Tor, zu dem er führt. Verschiebe dieses Tor: steht es auf einer Plattform, landet der Spieler bereit; in der Luft fällt er hinein (Kästchen oben: Schirm offen). Das Ankunftstor muss ebenfalls als Raumwechsel-Trigger angekreuzt sein.",
     'nothingSelected': "Nichts ausgewählt — wähle etwas auf der Fläche.",
     'multiSelected': "{n} Objekte ausgewählt",
     'multiHint': "Ein beliebiges davon ziehen, um die ganze Gruppe zu bewegen. Umschalt-Klick (oder Strg/Cmd-Klick) fügt eines hinzu oder nimmt es heraus; einen Rahmen über leere Fläche ziehen wählt alles darin aus. Pfeiltasten verschieben die Gruppe, Entf löscht sie, Strg+D kopiert sie.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Keine Zielplattform — das Level kann nicht gewonnen werden.",
       'spawnOutside': "Der Spielerstart liegt außerhalb der Welt.",
+      'roomTriggerNoArrival': "Ein Raumwechsel-Trigger hat keinen Ankunfts-Startpunkt (nichts führt dorthin).",
       'noScroll': "Der Bildschirm deckt die ganze Welt ab — nichts scrollt.",
       'noButton': "Etwas wird von einem Knopfkanal geschaltet, der keinen Knopf hat."
     },

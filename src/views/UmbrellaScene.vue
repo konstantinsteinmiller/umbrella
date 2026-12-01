@@ -37,7 +37,7 @@ import UmbrellaStateIcon from '@/components/umbrella/UmbrellaStateIcon.vue'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { createIntro, INTRO_ENABLED, type Intro } from '@/umbrella/intro'
 import { splashGone } from '@/use/useSplash'
-import { previewingFinish, previewFinish, render, resetPlayerPose, roomSliding } from '@/umbrella/renderer'
+import { previewingFinish, previewFinish, render, resetPlayerPose, roomSliding, snapCamera } from '@/umbrella/renderer'
 import { advanceBeam, beamProgress, endBeam, startBeam } from '@/umbrella/beam'
 import { setSignTouch } from '@/umbrella/signArt'
 import { playtestStats, type QuitState } from '@/umbrella/playtestStats'
@@ -368,8 +368,48 @@ const warpToGate = (gate: GateDef, dest: GateDef) => {
     arrive = ARRIVE_TIME
   })
 }
+// ── Room triggers (a gate with `instant`): touching one fades to black, moves the player to the gate it is linked to, and fades back ──
+const ROOM_FADE_OUT = 0.28
+const ROOM_FADE_IN = 0.32
+let roomFade: { t: number; dest: GateDef; open: boolean; moved: boolean } | null = null
+const startRoomFade = (dest: GateDef, open: boolean) => {
+  roomFade = { t: 0, dest, open, moved: false }
+  held.left = held.right = false
+  togglePending = false
+  playSfx('arrive', { hazard: 'mine', duration: 0.5, pan: playerPan() })
+}
+/** One tick of the fade: the world holds still, and at the darkest moment the player is somewhere else. */
+const stepRoomFade = () => {
+  const f = roomFade!
+  f.t += DT
+  if (!f.moved && f.t >= ROOM_FADE_OUT) {
+    f.moved = true
+    const pl = world.player
+    const at = gateExit(f.dest)
+    pl.x = at.x - pl.w / 2
+    pl.y = at.y - pl.h
+    pl.vx = pl.vy = 0
+    pl.open = f.open
+    pl.grounded = false
+    pl.standing = -1
+    pl.fallTime = 0
+    world.gate = -1
+    // Arriving inside a trigger does not set it off again: he has to leave it first.
+    const gates = world.level.gates ?? []
+    world.gateInside = gates.map((g) => g === f.dest)
+    snapCamera(world)
+  }
+  if (f.t >= ROOM_FADE_OUT + ROOM_FADE_IN) roomFade = null
+}
+/** How black the screen is during a room fade (0..1). */
+const roomFadeAlpha = (): number => {
+  const f = roomFade
+  if (!f) return 0
+  return f.t < ROOM_FADE_OUT ? f.t / ROOM_FADE_OUT : Math.max(0, 1 - (f.t - ROOM_FADE_OUT) / ROOM_FADE_IN)
+}
 const enterGate = (gate: GateDef) => {
   const dest = linkedGate(gate)
+  if (dest && gate.instant) { startRoomFade(dest, !!gate.arriveOpen); return }
   if (dest) { warpToGate(gate, dest); return }
   const to = LEVELS.findIndex((l) => l.id === gate.to)
   if (to < 0) return
@@ -675,6 +715,7 @@ const reload = (opts: { at?: { x: number; y: number } } = {}) => {
   // Puffs wiped from a removable cloud stay gone, and a medallion picked up stays picked up, when the same level starts over.
   const same = world.level.id === levelDef().id ? { puffs: world.puffs, medallionGot: world.medallionGot } : {}
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { ...same, ...opts })
+  roomFade = null
   resetPlayerPose()
   // Beam in at the spawn; not when coming back out of a gate (`at`: he arrives by the current).
   if (!opts.at) startBeam(world, 'respawn')
@@ -715,6 +756,7 @@ const fail = () => {
   if (cp < 0) { restart(); return }
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, medallionGot: world.medallionGot, puffs: world.puffs })
   brokenFlash.value = false
+  roomFade = null
   resetPlayerPose()
   startBeam(world, 'respawn')
   hideRevive()
@@ -970,6 +1012,7 @@ const onVisibility = () => { if (document.visibilityState === 'hidden') onPageHi
 
 const tick = () => {
   if (deathAdHold || timeFrozen.value) return
+  if (roomFade) { stepRoomFade(); return }
   if (!warp && holdForBeam()) return
   if (!warp && world.phase === 'play' && freezeEligible() && ++freezeCheck % 3 === 0 && isLastChanceInCurrent(world, tuning)) {
     beginFreeze()
@@ -1069,6 +1112,12 @@ const frame = (now: number) => {
     if (rating.value) placeRating(cam)
     checkSeeThrough(cam, now)
     if (warp) drawWarp(ctx, cam, warp)
+    const dark = roomFadeAlpha()
+    if (dark > 0) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.fillStyle = `rgba(0, 0, 0, ${dark})`
+      ctx.fillRect(0, 0, el.width, el.height)
+    }
     if (arrive > 0) {
       arrive = Math.max(0, arrive - dtReal)
       ctx.setTransform(1, 0, 0, 1, 0, 0)

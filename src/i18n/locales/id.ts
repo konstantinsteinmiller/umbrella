@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Transisi layar (Celeste)",
       'verticalCamera': "Kamera vertikal",
       'gateTo': "Menuju",
+      'gateInstant': "Pemicu ruangan (instan, layar memudar hitam)",
+      'gateArriveOpen': "Tiba dengan payung terbuka (jatuh ke ruangan)",
       'closingDoor': "Pintu hitung mundur (turun saat waktu berjalan)",
       'timerSends': "Mengirim di",
       'timerSeconds': "Hitung mundur (detik)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Titik mulai pemain (posisi kaki).",
     'spawnOpenHint': "Pemain mulai dengan payung yang sudah terbuka",
     'fixedScreenHint': "Layar tetap: kamera tidak pernah bergerak dan tidak ada yang menahan pemain di atas, jadi ia bisa keluar dari layar lewat atas. Kamera vertikal: tanpa langit-langit, dan kamera mengikuti pemain ke atas melewati tepi atas level (tidak bersama layar tetap).",
-    'screenTransitionsHint': "Transisi layar: kamera tetap di ruangan pemain dan baru bergeser ke ruangan berikutnya saat pemain hampir masuk ke sana, seperti di Celeste. Butuh level yang lebih besar dari satu layar; menggantikan Layar Tetap dan Kamera Vertikal.",
+    'screenTransitionsHint': "Transisi layar: kamera terikat pada ruangan pemain dan berpindah ke ruangan berikutnya saat ia masuk, seperti Celeste tetapi tanpa geseran. Perlu level yang lebih besar dari satu layar; menggantikan Layar Tetap dan Kamera Vertikal.",
     'gateHint': "Pemain membuka payung di dalam pipa untuk dibawa ke level yang dipilih. Level itu menjadi tantangan: kampanye melewatinya dan pemilih level membukanya setelah dicapai.",
+    'gateInstantHint': "Pemicu ruangan butuh posisi mulai pemain kedua: gerbang tujuannya. Geser gerbang itu untuk menempatkannya: di atas platform pemain tiba siap; di udara ia jatuh (centang kotak di atas untuk payung terbuka). Gerbang tujuan juga harus dicentang sebagai pemicu ruangan.",
     'nothingSelected': "Tidak ada yang dipilih — pilih sesuatu di kanvas.",
     'multiSelected': "{n} item dipilih",
     'multiHint': "Seret salah satunya untuk memindahkan seluruh grup. Shift-klik (atau Ctrl/Cmd-klik) menambah atau mengeluarkan satu; seret kotak di atas area kosong untuk memilih isinya. Tombol panah menggeser grup, Delete menghapusnya, Ctrl+D menyalinnya.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Tidak ada platform finis — level tidak bisa dimenangkan.",
       'spawnOutside': "Titik mulai pemain berada di luar dunia.",
+      'roomTriggerNoArrival': "Pemicu ruangan tidak punya posisi tiba (tidak ada yang menuju ke sana).",
       'noScroll': "Layar menutupi seluruh dunia — tidak ada yang bergulir.",
       'noButton': "Ada yang diaktifkan oleh saluran tombol yang tidak punya tombol."
     },

@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Ekran geçişleri (Celeste)",
       'verticalCamera': "Dikey kamera",
       'gateTo': "Gideceği yer",
+      'gateInstant': "Oda tetikleyici (anında, siyaha geçiş)",
+      'gateArriveOpen': "Şemsiye açık gelir (odaya düşerek)",
       'closingDoor': "Geri sayımlı kapı (süre işlerken alçalır)",
       'timerSends': "Gönderir",
       'timerSeconds': "Geri sayım (saniye)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Oyuncu başlangıcı (ayak konumu).",
     'spawnOpenHint': "Oyuncu şemsiyesi zaten açık olarak başlar",
     'fixedScreenHint': "Sabit ekran: kamera hiç hareket etmez ve üstte oyuncuyu durduran bir şey yoktur, bu yüzden ekranı yukarıdan terk edebilir. Dikey kamera: tavan yoktur ve kamera oyuncuyu bölümün üst kenarının üstüne kadar takip eder (sabit ekranla birlikte olmaz).",
-    'screenTransitionsHint': "Ekran geçişleri: kamera oyuncunun bulunduğu odada kalır ve yalnızca oyuncu bir sonraki odaya geçmek üzereyken oraya kayar, tıpkı Celeste'teki gibi. Tek ekrandan büyük bir bölüm gerekir; Sabit Ekran ve Dikey Kamera'nın yerini alır.",
+    'screenTransitionsHint': "Ekran geçişleri: kamera oyuncunun odasına bağlıdır ve oyuncu yan odaya geçince Celeste gibi ama kaydırmasız olarak ona atlar. Bir ekrandan büyük seviye ister; Sabit Ekran ve Dikey Kamerayı değiştirir.",
     'gateHint': "Oyuncu borunun içinde şemsiyeyi açıp seçilen bölüme taşınır. O bölüm meydan okumaya dönüşür: kampanya onu atlar, bölüm seçici ise ulaşılınca açar.",
+    'gateInstantHint': "Oda tetikleyici ikinci bir başlangıç konumu ister: gittiği kapı. Kapıyı taşıyarak yerleştirin: platformdaysa oyuncu hazır gelir; havadaysa düşer (açık şemsiye için yukarıdaki kutuyu işaretleyin). Varış kapısı da oda tetikleyici olarak işaretlenmelidir.",
     'nothingSelected': "Hiçbir şey seçilmedi — tuvalde bir şey seç.",
     'multiSelected': "{n} öğe seçildi",
     'multiHint': "Tüm grubu taşımak için herhangi birini sürükleyin. Shift+tıklama (veya Ctrl/Cmd+tıklama) bir öğe ekler veya çıkarır; boş alanda bir kutu sürükleyerek içindekileri seçin. Ok tuşları grubu kaydırır, Delete siler, Ctrl+D kopyalar.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Bitiş platformu yok — seviye kazanılamaz.",
       'spawnOutside': "Oyuncu başlangıcı dünyanın dışında.",
+      'roomTriggerNoArrival': "Bir oda tetikleyicinin varış başlangıcı yok (ona giden bir şey yok).",
       'noScroll': "Ekran tüm dünyayı kaplıyor — hiçbir şey kaymıyor.",
       'noButton': "Bir şey, düğmesi olmayan bir düğme kanalıyla değiştiriliyor."
     },

@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Transições de ecrã (Celeste)",
       'verticalCamera': "Câmera vertical",
       'gateTo': "Leva a",
+      'gateInstant': "Gatilho de sala (instantâneo, fade para preto)",
+      'gateArriveOpen': "Chega com o guarda-chuva aberto (caindo na sala)",
       'closingDoor': "Porta com contagem regressiva (desce enquanto o tempo corre)",
       'timerSends': "Envia no",
       'timerSeconds': "Contagem regressiva (segundos)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Início do jogador (posição dos pés).",
     'spawnOpenHint': "O jogador começa com o guarda-chuva já aberto",
     'fixedScreenHint': "Tela fixa: a câmera nunca se move e nada impede o jogador no alto, então ele pode sair da tela por cima. Câmera vertical: sem teto, e a câmera segue o jogador para cima além da borda superior da fase (não com tela fixa).",
-    'screenTransitionsHint': "Transições de ecrã: a câmara fica na sala do jogador e só desliza para a seguinte quando ele está prestes a passar para lá, como em Celeste. Requer um nível maior do que um ecrã; substitui o ecrã fixo e a câmara vertical.",
+    'screenTransitionsHint': "Transições de tela: a câmera fica presa à sala do jogador e corta para a próxima quando ele a atravessa, como em Celeste mas sem deslize. Exige um nível maior que uma tela; substitui Tela fixa e Câmera vertical.",
     'gateHint': "O jogador abre o guarda-chuva no tubo e é levado ao nível escolhido. Esse nível vira um desafio: a campanha o pula e a seleção de níveis o libera depois de alcançado.",
+    'gateInstantHint': "Um gatilho de sala precisa de um segundo ponto de partida: a porta a que leva. Mova-a para posicioná-lo: sobre uma plataforma chega pronto; no ar, cai (marque a caixa acima para o guarda-chuva aberto). A porta de chegada também deve ser marcada como gatilho de sala.",
     'nothingSelected': "Nada selecionado — escolha algo na tela.",
     'multiSelected': "{n} itens selecionados",
     'multiHint': "Arraste qualquer um para mover o grupo todo. Shift+clique (ou Ctrl/Cmd+clique) adiciona ou tira um; arraste uma caixa sobre o espaço vazio para selecionar o que estiver dentro. As setas movem o grupo, Delete o apaga e Ctrl+D o copia.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Sem plataforma de chegada — o nível não pode ser vencido.",
       'spawnOutside': "O início do jogador está fora do mundo.",
+      'roomTriggerNoArrival': "Um gatilho de sala não tem ponto de chegada (nada leva a ele).",
       'noScroll': "A tela cobre o mundo inteiro — nada rola.",
       'noButton': "Algo é acionado por um canal de botão que não tem botão."
     },

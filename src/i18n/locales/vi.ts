@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Chuyển cảnh màn hình (Celeste)",
       'verticalCamera': "Camera dọc",
       'gateTo': "Dẫn tới",
+      'gateInstant': "Cổng kích hoạt phòng (tức thì, tối đen)",
+      'gateArriveOpen': "Đến với ô đang mở (rơi vào phòng)",
       'closingDoor': "Cửa đếm ngược (hạ xuống khi thời gian chạy)",
       'timerSends': "Gửi trên",
       'timerSeconds': "Đếm ngược (giây)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Điểm xuất phát (vị trí chân).",
     'spawnOpenHint': "Người chơi bắt đầu khi ô đã mở sẵn",
     'fixedScreenHint': "Màn hình cố định: camera không bao giờ di chuyển và không gì chặn người chơi ở phía trên, nên người chơi có thể ra khỏi màn hình theo hướng lên. Camera dọc: không có trần, và camera theo người chơi lên cao vượt mép trên của màn chơi (không dùng cùng màn hình cố định).",
-    'screenTransitionsHint': "Chuyển cảnh màn hình: camera giữ nguyên căn phòng của người chơi và chỉ trượt sang phòng kế tiếp khi họ sắp bước sang đó, như Celeste. Cần màn chơi lớn hơn một màn hình; thay thế Màn hình cố định và Camera dọc.",
+    'screenTransitionsHint': "Chuyển cảnh màn hình: camera gắn với phòng người chơi đang ở và cắt sang phòng kế khi họ bước vào, như Celeste nhưng không trượt. Cần màn lớn hơn một màn hình; thay thế Màn hình cố định và Camera dọc.",
     'gateHint': "Người chơi mở ô trong ống để được đưa tới màn đã chọn. Màn đó trở thành thử thách: chiến dịch bỏ qua nó và bảng chọn màn mở khóa khi đã tới.",
+    'gateInstantHint': "Cổng kích hoạt phòng cần vị trí bắt đầu thứ hai cho người chơi: cổng mà nó dẫn tới. Di chuyển cổng đó để đặt: trên nền thì người chơi đến sẵn sàng; trên không thì rơi vào (tích ô phía trên để mở ô). Cổng đến cũng phải được tích là cổng kích hoạt phòng.",
     'nothingSelected': "Chưa chọn gì — hãy chọn một vật trên khung vẽ.",
     'multiSelected': "Đã chọn {n} mục",
     'multiHint': "Kéo bất kỳ mục nào để di chuyển cả nhóm. Shift+nhấp (hoặc Ctrl/Cmd+nhấp) để thêm hoặc bỏ một mục; kéo khung trên vùng trống để chọn mọi thứ bên trong. Phím mũi tên dịch nhóm, Delete xóa, Ctrl+D sao chép.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Không có bục đích — màn này không thể thắng.",
       'spawnOutside': "Điểm xuất phát nằm ngoài thế giới.",
+      'roomTriggerNoArrival': "Cổng kích hoạt phòng chưa có vị trí đến (không có gì dẫn tới).",
       'noScroll': "Màn hình bao trọn thế giới — không có gì để cuộn.",
       'noButton': "Có vật được điều khiển bởi kênh không có nút."
     },

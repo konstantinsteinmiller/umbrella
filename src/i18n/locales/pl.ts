@@ -329,6 +329,8 @@ export default {
       'screenTransitions': "Przejścia między ekranami (Celeste)",
       'verticalCamera': "Kamera pionowa",
       'gateTo': "Prowadzi do",
+      'gateInstant': "Wyzwalacz pokoju (natychmiastowy, ściemnienie do czerni)",
+      'gateArriveOpen': "Przybywa z otwartym parasolem (spadając do pokoju)",
       'closingDoor': "Drzwi z odliczaniem (opadają w trakcie odliczania)",
       'timerSends': "Nadaje na",
       'timerSeconds': "Odliczanie (sekundy)",
@@ -347,8 +349,9 @@ export default {
     'spawnSelected': "Start gracza (pozycja stóp).",
     'spawnOpenHint': "Gracz zaczyna z już otwartym parasolem",
     'fixedScreenHint': "Stały ekran: kamera nigdy się nie rusza i nic nie zatrzymuje gracza u góry, więc może opuścić ekran górą. Kamera pionowa: bez sufitu, a kamera podąża za graczem w górę ponad górną krawędź poziomu (nie ze stałym ekranem).",
-    'screenTransitionsHint': "Przejścia między ekranami: kamera zostaje w pokoju gracza i przesuwa się do następnego dopiero, gdy gracz ma do niego przejść, jak w Celeste. Wymaga poziomu większego niż jeden ekran; zastępuje stały ekran i kamerę pionową.",
+    'screenTransitionsHint': "Przejścia ekranów: kamera jest przypisana do pokoju gracza i przeskakuje do następnego, gdy gracz do niego wejdzie, jak w Celeste, ale bez przesuwu. Wymaga poziomu większego niż jeden ekran; zastępuje Stały ekran i Kamerę pionową.",
     'gateHint': "Gracz otwiera parasol w rurze i trafia na wybrany poziom. Ten poziom staje się wyzwaniem: kampania go pomija, a wybór poziomów odblokowuje go po dotarciu.",
+    'gateInstantHint': "Wyzwalacz pokoju wymaga drugiej pozycji startowej: bramy, do której prowadzi. Przesuń ją: na platformie gracz przybywa gotowy; w powietrzu spada (zaznacz pole wyżej dla otwartego parasola). Brama docelowa też musi być zaznaczona jako wyzwalacz pokoju.",
     'nothingSelected': "Nic nie zaznaczono — wybierz coś na płótnie.",
     'multiSelected': "Zaznaczono: {n}",
     'multiHint': "Przeciągnij dowolny element, by przesunąć całą grupę. Shift+klik (lub Ctrl/Cmd+klik) dodaje lub usuwa jeden; przeciągnij ramkę nad pustym miejscem, by zaznaczyć to, co w środku. Strzałki przesuwają grupę, Delete ją usuwa, Ctrl+D kopiuje.",
@@ -404,6 +407,7 @@ export default {
     'problem': {
       'noFinish': "Brak platformy mety — poziomu nie da się wygrać.",
       'spawnOutside': "Start gracza jest poza światem.",
+      'roomTriggerNoArrival': "Wyzwalacz pokoju nie ma pozycji przybycia (nic do niego nie prowadzi).",
       'noScroll': "Ekran obejmuje cały świat — nic się nie przewija.",
       'noButton': "Coś jest przełączane przez kanał bez przycisku."
     },

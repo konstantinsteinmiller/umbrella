@@ -122,12 +122,13 @@ const verticalLift = (w: World, dt: number): number => {
 }
 
 /**
- * Screen transitions on a level bigger than one screen (Celeste style): the world is a grid of rooms, each one `view` big.
- * The camera holds still on the player's room and slides to the next one only when he is about to cross into it.
+ * Screen transitions on a level bigger than one screen (Celeste style, without the slide): the world is a grid of rooms,
+ * each one `view` big. The camera is bound to the player's room: it shows that room and nothing of the next one, and cuts
+ * to the next room the moment the player's centre crosses into it.
  */
-export const ROOM_ADVANCE = 16 // world units before the room's edge at which the camera moves on
+export const ROOM_ADVANCE = 0 // world units before the room's edge at which the camera moves on
 export const ROOM_HYSTERESIS = 6 // the line is crossed this far before the camera turns back, so standing on it does not flicker
-export const ROOM_SLIDE = 0.45 // seconds a slide takes
+export const ROOM_SLIDE = 0 // seconds a slide takes: none, the camera cuts (the game never holds still for it)
 const roomCams = new WeakMap<World, { col: number; row: number; fx: number; fy: number; t: number }>()
 
 /** Whether a level plays as rooms: Screen transitions on, with a `view` smaller than the world on at least one axis. */
@@ -171,7 +172,7 @@ export const roomCameraAt = (w: World, dt: number): { x: number; y: number } => 
   }
   const pos = () => {
     const to = roomOrigin(st!.col, st!.row, vw, vh, ww, wh)
-    const u = Math.min(1, st!.t / ROOM_SLIDE)
+    const u = ROOM_SLIDE > 0 ? Math.min(1, st!.t / ROOM_SLIDE) : 1
     const k = u * u * (3 - 2 * u)
     return { x: st!.fx + (to.x - st!.fx) * k, y: st!.fy + (to.y - st!.fy) * k }
   }
@@ -187,6 +188,13 @@ export const roomCameraAt = (w: World, dt: number): { x: number; y: number } => 
     st.t = 0
   } else if (dt > 0) st.t = Math.min(ROOM_SLIDE, st.t + Math.min(dt, 0.1))
   return pos()
+}
+
+/** Forget where the follow camera was: the next frame looks straight at the player (after he was moved across the level). */
+export const snapCamera = (w: World): void => {
+  followed.delete(w)
+  leans.delete(w)
+  topFollow.delete(w)
 }
 
 export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 0): Camera => {
@@ -904,6 +912,26 @@ export const drawSign = (ctx: CanvasRenderingContext2D, s: { x: number; y: numbe
 }
 
 /** The bobbing umbrella over a painted gate. */
+/** A room trigger (editor only): a dashed box, solid and arrowed where it sends the player somewhere, hollow where he arrives. */
+export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number; h: number }, sends: boolean, time: number) => {
+  ctx.save()
+  ctx.fillStyle = '#b36bff'
+  ctx.strokeStyle = '#b36bff'
+  ctx.globalAlpha = sends ? 0.22 : 0.1
+  ctx.fillRect(g.x, g.y, g.w, g.h)
+  ctx.globalAlpha = 0.9
+  ctx.lineWidth = 2
+  ctx.setLineDash([8, 6])
+  ctx.lineDashOffset = -time * 10
+  ctx.strokeRect(g.x + 1, g.y + 1, g.w - 2, g.h - 2)
+  ctx.setLineDash([])
+  ctx.font = `700 ${Math.max(14, Math.min(28, g.h * 0.4))}px system-ui, sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(sends ? '⇨' : '⇦', g.x + g.w / 2, g.y + g.h / 2)
+  ctx.restore()
+}
+
 const drawGateHint = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number }, time: number): void => {
   ctx.save()
   ctx.fillStyle = '#e8fff3'
@@ -1365,6 +1393,8 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   for (const ar of w.level.arrows ?? []) drawArrow(ctx, ar, w.time)
   for (const c of w.level.checkpoints ?? []) drawCheckpoint(ctx, c, (w.level.checkpoints ?? []).indexOf(c) === w.checkpoint, w.time)
   for (const g of w.level.gates ?? []) {
+    // A room trigger is not seen in play; the editor shows its box.
+    if (g.instant) { if (opts.showHidden) drawRoomTrigger(ctx, g, g.link !== undefined, w.time); continue }
     const pl = w.player
     const at = pl.x < g.x + g.w && pl.x + pl.w > g.x && pl.y < g.y + g.h && pl.y + pl.h > g.y
     drawGate(ctx, g, w.time, at && !pl.open && w.phase === 'play')

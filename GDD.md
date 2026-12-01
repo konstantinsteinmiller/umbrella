@@ -394,3 +394,12 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 · The loading screen draws in the game's display font from the first frame.
 **Builds**
 · `pnpm build:poki-jam-playtest`: the Poki playtest build in the drawn look, playing only the jam / Playtest Build chapter.
+
+## Revision 22
+**Level design**
+· Timed Doors that are turned no longer drift when opened by a button.
+· Screen transitions cut to the next room with no slide; the camera is bound to the player's room.
+· A player squeezed between platforms closing in on each other dies.
+· Room triggers: a Bonus Room gate set to "Room trigger" moves the player to a second start (the gate it leads to, standing or falling) behind a black fade.
+**Tools**
+· `pnpm download:recordings` also writes a PDF analytics dashboard per game version.
