@@ -407,3 +407,8 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 ## Revision 23
 **Interface**
 · Fullscreen button in the top bar of the browser game (enter / exit), so it plays like an app; hidden in the native app, an installed web app and where the browser or portal refuses fullscreen.
+
+## Revision 24
+**Level editor**
+· Room trigger (Shift+R) and Room player start (Shift+S) tools: drag the trigger, then click where the player arrives (standing on a platform or falling in); selections are named by role.
+· Problem shown when room triggers exist but Screen transitions is off (the camera would not stay in each room).

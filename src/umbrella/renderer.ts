@@ -928,7 +928,7 @@ export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y
   ctx.font = `700 ${Math.max(14, Math.min(28, g.h * 0.4))}px system-ui, sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(sends ? '⇨' : '⇦', g.x + g.w / 2, g.y + g.h / 2)
+  ctx.fillText(sends ? '⇨' : '☺', g.x + g.w / 2, g.y + g.h / 2) // ☺: the room's second player start
   ctx.restore()
 }
 

@@ -91,7 +91,7 @@ import {
 import { historyKey, localSave, localSaves, localVersion, localVersions, mergeSaves, mergeVersions, SAVE_LIMIT, type HistoryVersion, type SaveVersion } from '@/umbrella/levelHistory'
 
 type Tool =
-  | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'medallion' | 'gate' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
+  | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
   | 'wind-up' | 'wind-down' | 'wind-left' | 'wind-right' | 'super'
   | 'pillar' | 'mine' | 'fan' | 'spikes-up' | 'spikes-down'
 
@@ -128,6 +128,8 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'star', icon: '★', keys: { key: 't' } },
     { id: 'medallion', icon: '🪙', keys: { key: 'u' } },
     { id: 'gate', icon: '⛩', keys: { key: 'g' } },
+    { id: 'room-trigger', icon: '⇨', keys: { key: 'r', shift: true } },
+    { id: 'room-start', icon: '⇩', keys: { key: 's', shift: true } },
     { id: 'sign', icon: '🏮', keys: { key: 'n' } },
     { id: 'sign-float', icon: '🎐', keys: { key: 'n', shift: true } },
     { id: 'arrow', icon: '⬇', keys: { key: 'a' } },
@@ -493,6 +495,7 @@ const place = (t: Tool, a: Vec, b: Vec) => {
   const h = (fallback: number) => (dragged ? Math.max(10, snapV(Math.abs(b.y - a.y))) : fallback)
   const L = level.value
   let sel: Selection = null
+  let nextTool: Tool | null = null
   switch (t) {
     case 'platform':
     case 'cloud':
@@ -572,6 +575,27 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       sel = { type: 'entity', group: 'gates', i: list.length - 1 }
       break
     }
+    case 'room-trigger': {
+      // A touch trigger (a box, drag to size it), then the tool moves on to its second player start.
+      const list = (L.gates ??= [])
+      const to = LEVELS.find((l) => l.id !== L.id)?.id ?? 0
+      list.push(dragged ? { x, y, w: w(160), h: h(160), to, instant: true } : { x: snapV(a.x - 80), y: snapV(a.y - 80), w: 160, h: 160, to, instant: true })
+      sel = { type: 'entity', group: 'gates', i: list.length - 1 }
+      nextTool = 'room-start'
+      break
+    }
+    case 'room-start': {
+      // The room's second player start: feet on the click. Standing on a platform he arrives ready, in the air he falls in.
+      // It serves the newest trigger that has none yet (placed without one, the editor lists it as a problem).
+      const list = (L.gates ??= [])
+      const from = [...list.keys()].reverse().find((i) => list[i]!.instant && list[i]!.link === undefined && !list.some((o) => o.link === i))
+      const to = from === undefined ? (LEVELS.find((l) => l.id !== L.id)?.id ?? 0) : list[from]!.to
+      list.push({ x: snapV(a.x - 30), y: snapV(a.y) - 80, w: 60, h: 80, to, instant: true })
+      if (from !== undefined) list[from]!.link = list.length - 1
+      sel = { type: 'entity', group: 'gates', i: list.length - 1 }
+      nextTool = 'select'
+      break
+    }
     case 'sign': case 'sign-float': {
       // Centred on the click (its arrow then points at what is below).
       const list = (L.signs ??= [])
@@ -614,6 +638,7 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       break
   }
   selection.value = sel
+  if (nextTool) tool.value = nextTool
 }
 
 const removeSelection = () => {
@@ -1596,6 +1621,7 @@ const problems = computed(() => {
   if (switched) out.push(t('umbrellaEditor.problem.noButton'))
   const gates = L.gates ?? []
   if (gates.some((g, i) => g.instant && g.link === undefined && !gates.some((o) => o.link === i))) out.push(t('umbrellaEditor.problem.roomTriggerNoArrival'))
+  if (gates.some((g) => g.instant) && !L.screenTransitions && L.view && (L.view.w < L.world.w || L.view.h < L.world.h)) out.push(t('umbrellaEditor.problem.roomTriggerNoRooms'))
   return out
 })
 
@@ -2728,7 +2754,7 @@ onUnmounted(() => {
           </label>
         </template>
         <template v-if="selected">
-          <div class="kind">{{ selectedKind === 'picture' ? 'Picture board' : selectedKind === 'lesson' ? 'Controls board' : t(`umbrellaEditor.kind.${selectedKind}`) }}</div>
+          <div class="kind">{{ selectedKind === 'picture' ? 'Picture board' : selectedKind === 'lesson' ? 'Controls board' : selectedGate?.instant ? t(`umbrellaEditor.tool.${selectedGate.link !== undefined ? 'room-trigger' : 'room-start'}`) : t(`umbrellaEditor.kind.${selectedKind}`) }}</div>
           <div class="pair">
             <label v-for="k in rectKeys" :key="k" class="row">{{ k }}
               <input class="field num" type="number" :value="Math.round((selected.ent as unknown as Record<string, number>)[k]!)" @change="setRect(k, +($event.target as HTMLInputElement).value)" />
