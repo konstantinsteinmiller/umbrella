@@ -60,6 +60,8 @@ export default {
     'close': "Yopish",
     'mute': "Ovozni o'chirish",
     'unmute': "Ovozni yoqish",
+    'fullscreenEnter': "To‘liq ekran",
+    'fullscreenExit': "To‘liq ekrandan chiqish",
     'joystick': "Chapga / o'ngga yurish",
     'umbrellaButton': "Soyabonni ochish / yopish",
     'back': "Orqaga",

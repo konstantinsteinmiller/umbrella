@@ -60,6 +60,8 @@ export default {
     'close': "Đóng",
     'mute': "Tắt âm thanh",
     'unmute': "Bật âm thanh",
+    'fullscreenEnter': "Toàn màn hình",
+    'fullscreenExit': "Thoát toàn màn hình",
     'joystick': "Di chuyển trái / phải",
     'umbrellaButton': "Mở / gập ô",
     'back': "Quay lại",

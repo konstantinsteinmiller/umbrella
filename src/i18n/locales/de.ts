@@ -60,6 +60,8 @@ export default {
     'close': "Schließen",
     'mute': "Ton aus",
     'unmute': "Ton an",
+    'fullscreenEnter': "Vollbild",
+    'fullscreenExit': "Vollbild beenden",
     'joystick': "Nach links / rechts bewegen",
     'umbrellaButton': "Schirm öffnen / schließen",
     'back': "Zurück",

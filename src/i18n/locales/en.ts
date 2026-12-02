@@ -63,6 +63,8 @@ export default {
     'close': "Close",
     'mute': "Mute sound",
     'unmute': "Unmute sound",
+    'fullscreenEnter': "Fullscreen",
+    'fullscreenExit': "Exit fullscreen",
     'joystick': "Move left / right",
     'umbrellaButton': "Open / close the umbrella",
     'back': "Back",

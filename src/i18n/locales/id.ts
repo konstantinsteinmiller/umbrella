@@ -60,6 +60,8 @@ export default {
     'close': "Tutup",
     'mute': "Matikan suara",
     'unmute': "Nyalakan suara",
+    'fullscreenEnter': "Layar penuh",
+    'fullscreenExit': "Keluar dari layar penuh",
     'joystick': "Bergerak ke kiri / kanan",
     'umbrellaButton': "Buka / tutup payung",
     'back': "Kembali",

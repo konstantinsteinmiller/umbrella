@@ -60,6 +60,8 @@ export default {
     'close': "إغلاق",
     'mute': "كتم الصوت",
     'unmute': "تشغيل الصوت",
+    'fullscreenEnter': "ملء الشاشة",
+    'fullscreenExit': "الخروج من ملء الشاشة",
     'joystick': "التحرك يسارًا / يمينًا",
     'umbrellaButton': "فتح / إغلاق المظلة",
     'back': "رجوع",

@@ -60,6 +60,8 @@ export default {
     'close': "Kapat",
     'mute': "Sesi kapat",
     'unmute': "Sesi aç",
+    'fullscreenEnter': "Tam ekran",
+    'fullscreenExit': "Tam ekrandan çık",
     'joystick': "Sola / sağa hareket et",
     'umbrellaButton': "Şemsiyeyi aç / kapat",
     'back': "Geri",

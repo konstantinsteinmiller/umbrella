@@ -60,6 +60,8 @@ export default {
     'close': "Chiudi",
     'mute': "Disattiva audio",
     'unmute': "Attiva audio",
+    'fullscreenEnter': "Schermo intero",
+    'fullscreenExit': "Esci da schermo intero",
     'joystick': "Muoviti a sinistra / destra",
     'umbrellaButton': "Apri / chiudi l'ombrello",
     'back': "Indietro",

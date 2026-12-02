@@ -60,6 +60,8 @@ export default {
     'close': "Жабу",
     'mute': "Дыбысты өшіру",
     'unmute': "Дыбысты қосу",
+    'fullscreenEnter': "Толық экран",
+    'fullscreenExit': "Толық экраннан шығу",
     'joystick': "Солға / оңға жылжу",
     'umbrellaButton': "Қолшатырды ашу / жабу",
     'back': "Артқа",

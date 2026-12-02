@@ -60,6 +60,8 @@ export default {
     'close': "Sluiten",
     'mute': "Geluid uit",
     'unmute': "Geluid aan",
+    'fullscreenEnter': "Volledig scherm",
+    'fullscreenExit': "Volledig scherm sluiten",
     'joystick': "Naar links / rechts bewegen",
     'umbrellaButton': "Paraplu openen / sluiten",
     'back': "Terug",

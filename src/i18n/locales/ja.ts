@@ -60,6 +60,8 @@ export default {
     'close': "閉じる",
     'mute': "ミュート",
     'unmute': "ミュート解除",
+    'fullscreenEnter': "全画面表示",
+    'fullscreenExit': "全画面表示を終了",
     'joystick': "左右に移動",
     'umbrellaButton': "傘を開く / 閉じる",
     'back': "戻る",

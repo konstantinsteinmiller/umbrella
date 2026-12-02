@@ -60,6 +60,8 @@ export default {
     'close': "닫기",
     'mute': "음소거",
     'unmute': "음소거 해제",
+    'fullscreenEnter': "전체 화면",
+    'fullscreenExit': "전체 화면 종료",
     'joystick': "좌우로 이동",
     'umbrellaButton': "우산 펴기 / 접기",
     'back': "뒤로",

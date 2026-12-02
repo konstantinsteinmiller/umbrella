@@ -403,3 +403,7 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 · Room triggers: a Bonus Room gate set to "Room trigger" moves the player to a second start (the gate it leads to, standing or falling) behind a black fade.
 **Tools**
 · `pnpm download:recordings` also writes a PDF analytics dashboard per game version.
+
+## Revision 23
+**Interface**
+· Fullscreen button in the top bar of the browser game (enter / exit), so it plays like an app; hidden in the native app, an installed web app and where the browser or portal refuses fullscreen.

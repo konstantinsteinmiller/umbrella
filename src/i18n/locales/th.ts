@@ -60,6 +60,8 @@ export default {
     'close': "ปิด",
     'mute': "ปิดเสียง",
     'unmute': "เปิดเสียง",
+    'fullscreenEnter': "เต็มหน้าจอ",
+    'fullscreenExit': "ออกจากโหมดเต็มหน้าจอ",
     'joystick': "เคลื่อนที่ซ้าย / ขวา",
     'umbrellaButton': "กาง / หุบร่ม",
     'back': "กลับ",

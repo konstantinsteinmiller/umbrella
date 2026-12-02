@@ -60,6 +60,8 @@ export default {
     'close': "关闭",
     'mute': "静音",
     'unmute': "取消静音",
+    'fullscreenEnter': "全屏",
+    'fullscreenExit': "退出全屏",
     'joystick': "左右移动",
     'umbrellaButton': "打开 / 收起雨伞",
     'back': "返回",

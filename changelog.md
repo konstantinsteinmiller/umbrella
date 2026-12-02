@@ -1,5 +1,8 @@
 Umbrella — changelog (newest first)
 
+== Revision 23 — 2026-12-02 ==
+- [x] Fullscreen button at the end of the top bar (campaign, player levels, editor test): enters fullscreen like an app and turns into an exit button while fullscreen; Esc leaves too. Shown only in a browser that allows it (not in the native app, an installed web app, iPhone Safari or portal frames without fullscreen). New strings in all 21 languages
+
 == Revision 22 — 2026-12-01 ==
 - [x] Level 6 fixes. (1) A turned Timed Door no longer wanders when a button opens it: it hangs from its own top edge, so it lowers along its turned axis and stays where it was placed. (2) Screen transitions have no slide any more: the camera is bound to the player's room, shows nothing of the next one and cuts the moment he crosses into it; the game never holds still for it. (3) Crushing: a player squeezed between two platforms closing in on each other (or one and a wall) dies; standing against a ledge never counts. (4) Room trigger: a Bonus Room gate with "Room trigger" ticked works by touch (no umbrella), fades to black, moves the player to the gate it leads to and fades back in; invisible in play, shown dashed in the editor. The trigger needs a second player start: the gate it leads to is where he arrives (ticking the box on a gate makes one beside it; a problem is shown when none exists), standing if the gate sits on a platform or falling if in the air, with an "arrives with the umbrella open" option. New strings in all 21 languages
 - [x] Tools: `pnpm download:recordings` also writes a PDF analytics dashboard per game version (from 0.21.1) from Poki's game events, next to the recordings: charts, a short analysis per metric and action points

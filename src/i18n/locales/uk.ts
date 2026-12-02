@@ -60,6 +60,8 @@ export default {
     'close': "Закрити",
     'mute': "Вимкнути звук",
     'unmute': "Увімкнути звук",
+    'fullscreenEnter': "Повний екран",
+    'fullscreenExit': "Вийти з повноекранного режиму",
     'joystick': "Рух ліворуч / праворуч",
     'umbrellaButton': "Відкрити / закрити парасольку",
     'back': "Назад",

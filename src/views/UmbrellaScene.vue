@@ -28,6 +28,7 @@ import PauseMenu from '@/components/umbrella/PauseMenu.vue'
 import RotateLock from '@/components/umbrella/RotateLock.vue'
 import ControlsExplain from '@/components/umbrella/ControlsExplain.vue'
 import TimeFreeze from '@/components/umbrella/TimeFreeze.vue'
+import FullscreenButton from '@/components/umbrella/FullscreenButton.vue'
 // Registers the picture boards' image loader with the renderer (a side effect of the module): without it the game, which
 // never opens the editor, draws every picture board as its empty placeholder.
 import '@/umbrella/levelImages'
@@ -1527,6 +1528,7 @@ onUnmounted(() => {
       <button class="hud-btn" :aria-label="t('umbrella.pause.open')" @click="openPause"><UiGlyph name="pause" fallback="⏸" /></button>
       <!-- The same mute as in the game (it is one setting): a mute made there must be undoable here too. -->
       <button class="hud-btn" :aria-label="t(userMuted ? 'umbrella.unmute' : 'umbrella.mute')" :aria-pressed="userMuted" @click="toggleMute"><UiGlyph :name="userMuted ? 'mute' : 'sound'" :fallback="userMuted ? '🔇' : '🔊'" /></button>
+      <FullscreenButton />
     </div>
     <div v-else-if="playing" class="hud" :class="{ timed: clockSpace > 0 }" :style="clockSpace ? { '--clock-space': `${clockSpace}px` } : undefined">
       <button class="hud-btn" :aria-label="t('umbrella.back')" @click="leaveCustom"><UiGlyph name="prev" fallback="‹" /></button>
@@ -1535,6 +1537,7 @@ onUnmounted(() => {
       <button class="hud-btn" :aria-label="t('umbrella.pause.open')" @click="openPause"><UiGlyph name="pause" fallback="⏸" /></button>
       <button v-if="playing.communityId && canRate" class="hud-btn" :aria-label="t('umbrella.rateLevel')" @click="showRate = true"><UiGlyph name="star" fallback="★" /></button>
       <button class="hud-btn" :aria-label="t(userMuted ? 'umbrella.unmute' : 'umbrella.mute')" :aria-pressed="userMuted" @click="toggleMute"><UiGlyph :name="userMuted ? 'mute' : 'sound'" :fallback="userMuted ? '🔇' : '🔊'" /></button>
+      <FullscreenButton />
     </div>
     <div v-else class="hud" :class="{ timed: clockSpace > 0 }" :style="clockSpace ? { '--clock-space': `${clockSpace}px` } : undefined">
       <!-- The designer's jam playtest (from the editor): English, like the other designer tools. -->
@@ -1546,6 +1549,7 @@ onUnmounted(() => {
 <button class="hud-btn" :aria-label="t('umbrella.pause.open')" @click="openPause"><UiGlyph name="pause" fallback="⏸" /></button>
       <button v-if="communityEnabled && communityUnlocked(cleared)" class="hud-btn wide" :aria-label="t('umbrella.community.open')" @click="showCommunity = true"><UiGlyph name="globe" fallback="🌐" /> <span class="hud-btn-text">{{ t('umbrella.community.button') }}</span></button>
       <button class="hud-btn" :aria-label="t(userMuted ? 'umbrella.unmute' : 'umbrella.mute')" :aria-pressed="userMuted" @click="toggleMute"><UiGlyph :name="userMuted ? 'mute' : 'sound'" :fallback="userMuted ? '🔇' : '🔊'" /></button>
+      <FullscreenButton />
     </div>
     </template>
 

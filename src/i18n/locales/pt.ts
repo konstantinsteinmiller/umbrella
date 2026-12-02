@@ -60,6 +60,8 @@ export default {
     'close': "Fechar",
     'mute': "Silenciar som",
     'unmute': "Ativar som",
+    'fullscreenEnter': "Tela cheia",
+    'fullscreenExit': "Sair da tela cheia",
     'joystick': "Mover para esquerda / direita",
     'umbrellaButton': "Abrir / fechar o guarda-chuva",
     'back': "Voltar",

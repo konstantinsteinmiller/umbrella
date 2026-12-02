@@ -60,6 +60,8 @@ export default {
     'close': "Zamknij",
     'mute': "Wycisz dźwięk",
     'unmute': "Włącz dźwięk",
+    'fullscreenEnter': "Pełny ekran",
+    'fullscreenExit': "Zamknij pełny ekran",
     'joystick': "Ruch w lewo / prawo",
     'umbrellaButton': "Otwórz / zamknij parasol",
     'back': "Wstecz",

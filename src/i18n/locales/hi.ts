@@ -60,6 +60,8 @@ export default {
     'close': "बंद करें",
     'mute': "ध्वनि बंद करें",
     'unmute': "ध्वनि चालू करें",
+    'fullscreenEnter': "फ़ुल स्क्रीन",
+    'fullscreenExit': "फ़ुल स्क्रीन से बाहर निकलें",
     'joystick': "बाएँ / दाएँ चलें",
     'umbrellaButton': "छाता खोलें / बंद करें",
     'back': "वापस",
