@@ -8,6 +8,9 @@ Umbrella — changelog (newest first)
 - [x] Level editor organisation: new Warps group under Currents (Bonus Room, Player Warp with its own button) and Collectibles group (Common Coin, Umbrella Coin — renamed from Collectible, keeping its look dropdown — and Medallion). Hint Board, Float Board and Controls Board moved to Level → Old elements
 - [x] Level option "Auto Open umbrella" (Level inspector, under the screen size): on by default; off, stepping off a ledge leaves the umbrella shut until the player opens it
 - [x] Fix: the player no longer dies wedged between the corners of sloped platforms. Crushing now needs a solid that is moving into him; two platforms closing in still crush
+- [x] Level editor: the Timer is renamed "Timed trigger" (palette, inspector and its tool hint), in all 21 languages
+- [x] Player Warp option "Visible in the game" (like the Timed trigger's): the warp's blue box and arrow are drawn in play, so a designer can make visible warps; absent, it stays invisible in play
+- [x] Deploy: an earlier revision whose tag is moved to another commit is rebuilt instead of served from the build cache (revision 21 now carries this work)
 - [x] Default camera: the Screen transitions camera without the room cuts. One screen is fitted and centred on any device, nothing outside it is drawn, and it follows the player smoothly inside the world. Screen transitions, Fixed Screen and Vertical Camera levels keep their cameras
 - New strings in all 21 languages
 

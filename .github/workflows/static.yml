@@ -165,8 +165,13 @@ jobs:
           restore-keys: |
             old-revisions-v2-
 
+      # Each cached build records the commit it was built from (.tag-commit). A tag moved to another commit (a
+      # revision redeployed on purpose) no longer matches and is rebuilt. A build cached before the stamp existed is
+      # trusted and stamped, unless its revision is listed in RESTAMP (moved before the stamp existed: rebuilt once).
       - name: Build earlier revisions from their tags (only those not cached)
         working-directory: main
+        env:
+          RESTAMP: '21'
         run: |
           CUR="${{ steps.rev.outputs.n }}"
           CACHE="$GITHUB_WORKSPACE/rev-cache"
@@ -174,9 +179,19 @@ jobs:
           for TAG in $(git tag --list 'revision-*'); do
             N="${TAG#revision-}"
             [ "$N" = "$CUR" ] && continue
+            COMMIT=$(git rev-list -n1 "$TAG")
             if [ -f "$CACHE/$N/index.html" ]; then
-              echo "revision $N: restored from cache"
-              continue
+              STAMP=$(cat "$CACHE/$N/.tag-commit" 2>/dev/null || true)
+              if [ "$STAMP" = "$COMMIT" ]; then
+                echo "revision $N: restored from cache"
+                continue
+              fi
+              if [ -z "$STAMP" ] && ! echo " $RESTAMP " | grep -q " $N "; then
+                echo "$COMMIT" > "$CACHE/$N/.tag-commit"
+                echo "revision $N: restored from cache (stamped)"
+                continue
+              fi
+              echo "revision $N: its tag moved to $COMMIT, rebuilding"
             fi
             echo "::group::revision $N ($TAG)"
             rm -rf "$CACHE/$N"
@@ -188,6 +203,7 @@ jobs:
             if [ -f "../rev-$N/src/umbrella/art/clay.ts" ]; then
               (cd "../rev-$N" && VITE_APP_CLAY=true                 npx vite build --mode clay --base="/umbrella/$N/clay/" --outDir="$CACHE/$N/clay")
             fi
+            echo "$COMMIT" > "$CACHE/$N/.tag-commit"
             echo "::endgroup::"
           done
           # A revision whose tag is gone (or now the current one) must not linger from an older cache.
@@ -196,6 +212,7 @@ jobs:
             git rev-parse -q --verify "refs/tags/revision-$N" >/dev/null && [ "$N" != "$CUR" ] || rm -rf "$D"
           done
           cp -r "$CACHE"/. "$GITHUB_WORKSPACE/dist/"
+          find "$GITHUB_WORKSPACE/dist" -maxdepth 2 -name .tag-commit -delete
 
       - name: Revision index (dist/revisions.json)
         working-directory: main

@@ -1027,7 +1027,7 @@ export const drawSign = (ctx: CanvasRenderingContext2D, s: { x: number; y: numbe
 }
 
 /** The bobbing umbrella over a painted gate. */
-/** A room trigger (editor only): a dashed box, solid and arrowed where it sends the player somewhere, hollow where he arrives. */
+/** A Player Warp (the editor, and in play when made visible): a dashed box, solid and arrowed where it sends the player somewhere, hollow where he arrives. */
 export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number; h: number; channel?: number }, sends: boolean, time: number) => {
   ctx.save()
   // Player Warps are blue in the editor (the Bonus Room pipe is the green one).
@@ -1520,7 +1520,8 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   for (const c of w.level.checkpoints ?? []) drawCheckpoint(ctx, c, (w.level.checkpoints ?? []).indexOf(c) === w.checkpoint, w.time)
   for (const g of w.level.gates ?? []) {
     // A room trigger is not seen in play; the editor shows its box.
-    if (g.instant) { if (opts.showHidden) drawRoomTrigger(ctx, g, g.link !== undefined, w.time); continue }
+    // Player Warps show in play only when the designer made them visible (the editor always shows them).
+    if (g.instant) { if (opts.showHidden || (g.visible && g.link !== undefined)) drawRoomTrigger(ctx, g, g.link !== undefined, w.time); continue }
     const pl = w.player
     const at = pl.x < g.x + g.w && pl.x + pl.w > g.x && pl.y < g.y + g.h && pl.y + pl.h > g.y
     drawGate(ctx, g, w.time, at && !pl.open && w.phase === 'play')

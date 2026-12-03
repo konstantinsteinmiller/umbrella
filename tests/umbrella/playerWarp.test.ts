@@ -54,6 +54,8 @@ describe('Player Warp', () => {
     const l = parseLevel({ ...base, gates: [{ ...warp, cut: true }, exit] })
     expect(l?.gates?.[0]).toMatchObject({ channel: 1, cut: true })
     expect(parseLevel({ ...base, gates: [{ ...warp, channel: 'x' }, exit] })).toBeNull()
+    expect(parseLevel({ ...base, gates: [{ ...warp, visible: true }, exit] })?.gates?.[0]?.visible).toBe(true)
+    expect(parseLevel({ ...base, gates: [{ ...warp, visible: 1 }, exit] })).toBeNull()
   })
 })
 

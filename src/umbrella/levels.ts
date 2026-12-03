@@ -182,6 +182,8 @@ export interface GateDef {
   channel?: number
   /** A Player Warp that cuts straight to the exit, without the black fade. Absent: the fade. */
   cut?: boolean
+  /** A Player Warp drawn in the game (its blue box and arrow), like a visible Timed trigger. Absent: invisible in play; the editor always shows it. */
+  visible?: boolean
 }
 
 /** A hint board: a paper board hung from two lanterns showing the SPACE key and a big arrow pointing

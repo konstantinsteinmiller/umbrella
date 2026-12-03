@@ -1700,7 +1700,7 @@ const setGateTarget = (v: string) => {
 /** A room trigger needs a second player start, where he arrives: ticking one on a gate nothing leads to makes that arrival gate beside it (drag it to the spot). */
 const setInstant = (g: GateDef, on: boolean) => {
   setFlag(g, 'instant', on)
-  if (!on) { delete g.arriveOpen; delete g.channel; delete g.cut; return }
+  if (!on) { delete g.arriveOpen; delete g.channel; delete g.cut; delete g.visible; return }
   const list = (level.value.gates ??= [])
   if (g.link !== undefined || list.some((o) => o.link === list.indexOf(g))) return
   list.push({ x: Math.min(g.x + g.w + 60, level.value.world.w - g.w), y: g.y, w: g.w, h: g.h, to: g.to, instant: true })
@@ -3019,6 +3019,7 @@ onUnmounted(() => {
               </label>
               <label class="check"><input type="checkbox" :checked="!selectedGate.cut" @change="setFlag(selectedGate, 'cut', !($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.warpFade') }}</label>
               <label class="check"><input type="checkbox" :checked="!!selectedGate.arriveOpen" @change="setFlag(selectedGate, 'arriveOpen', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateArriveOpen') }}</label>
+              <label class="check"><input type="checkbox" :checked="!!selectedGate.visible" @change="setFlag(selectedGate, 'visible', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.timerVisible') }}</label>
             </template>
             <p class="hint">{{ t(selectedGate.instant ? 'umbrellaEditor.gateInstantHint' : 'umbrellaEditor.gateHint') }}</p>
           </template>
