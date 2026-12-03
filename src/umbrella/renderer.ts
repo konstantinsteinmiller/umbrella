@@ -7,7 +7,7 @@
 // every such line folds away
 // (tests/umbrella/vectorGolden.test.ts pins the vector path call for call).
 
-import { channelOn, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
+import { channelOn, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
 import { drawPrickbait, drawPweeg, drawUmbrella, drawWalldorf, heldAt, type PweegLook, type PweegPose } from './characters'
 import type { Tuning } from './tuning'
 import { spikeAngle } from './spikeGeometry'
@@ -21,6 +21,7 @@ import { frameFocus } from './cameraFocus'
 import { cloudPath } from './cloudShape'
 import { PUFF_FADE, puffLayout, puffRand, type Puff } from './puffs'
 import { isTurned } from './turnedBox'
+import { prependBaseUrl } from '@/utils/function'
 import { beamFigure, beamProgress, drawBeamColumn, drawBeamSparkles } from './beam'
 
 /** One colour per button channel: a button and everything it switches share it. */
@@ -190,8 +191,42 @@ export const roomCameraAt = (w: World, dt: number): { x: number; y: number } => 
   return pos()
 }
 
+/**
+ * The default camera (every level without Screen transitions, Fixed Screen or Vertical Camera): the room camera without
+ * the rooms. One screen (`view`, or the whole world when it has none) is fitted and centred, whatever the device, and
+ * only that screen is drawn (the bars beside it stay dark). Instead of cutting from room to room it follows the player
+ * continuously, kept inside the world's edges.
+ */
+export const usesDefaultCamera = (l: { world: { w: number; h: number }; view?: { w: number; h: number }; screenTransitions?: boolean; fixedScreen?: boolean; verticalCamera?: boolean }): boolean =>
+  !hasRooms(l) && !l.fixedScreen && !l.verticalCamera
+/** How quickly the default camera catches up with the player (1/s): quick, so he never leaves the screen. */
+export const DEFAULT_CAM_FOLLOW = 9
+const defaultCams = new WeakMap<World, { x: number; y: number }>()
+/** The default camera's screen: its size in world units (never bigger than the world). */
+export const defaultScreen = (l: { world: { w: number; h: number }; view?: { w: number; h: number } }): { w: number; h: number } =>
+  ({ w: Math.min(l.view?.w ?? l.world.w, l.world.w), h: Math.min(l.view?.h ?? l.world.h, l.world.h) })
+/** Where the default camera's screen sits (world units, top-left) this frame; `dt` 0 reads it without advancing. */
+export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } => {
+  const { w: ww, h: wh } = w.level.world
+  const v = defaultScreen(w.level)
+  const pl = w.player
+  const goal = {
+    x: Math.max(0, Math.min(ww - v.w, pl.x + pl.w / 2 - v.w / 2)),
+    y: Math.max(0, Math.min(wh - v.h, pl.y + pl.h / 2 - v.h / 2))
+  }
+  let c = defaultCams.get(w)
+  if (!c) defaultCams.set(w, (c = { ...goal }))
+  else if (dt > 0) {
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * DEFAULT_CAM_FOLLOW)
+    c.x += (goal.x - c.x) * k
+    c.y += (goal.y - c.y) * k
+  }
+  return { x: c.x, y: c.y }
+}
+
 /** Forget where the follow camera was: the next frame looks straight at the player (after he was moved across the level). */
 export const snapCamera = (w: World): void => {
+  defaultCams.delete(w)
   followed.delete(w)
   leans.delete(w)
   topFollow.delete(w)
@@ -219,6 +254,13 @@ export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 
     const s = Math.min(cw / ww, fh / wh)
     return { s, ox: (cw - ww * s) / 2, oy: (fh - wh * s) / 2 }
   }
+  if (usesDefaultCamera(w.level)) {
+    const v = defaultScreen(w.level)
+    const s = Math.min(cw / v.w, fh / v.h)
+    const at = defaultCameraAt(w, dt)
+    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s }
+  }
+  // Vertical Camera levels keep the follow camera below (open to the sky above the level's top).
   // A whole-world level on a landscape screen: a static view zoomed on what is in it (cameraFocus.ts), so the start
   // and the finish are in view from the first frame, with little empty space at the sides and none below the
   // out-of-bounds line. (An open-top level keeps its sliding view below.)
@@ -863,6 +905,79 @@ export const drawStar = (ctx: CanvasRenderingContext2D, s: { x: number; y: numbe
   ctx.restore()
 }
 
+/** A common coin: a small gold disc spinning about its upright axis (a row ripples, its phase follows x), with a rim, an
+ *  embossed bar and a glint. `ghost`: the faint outline the editor shows while a drag is placing coins. */
+/** The common coin's picture for now: a black and white copy of the shop coin (loaded on first use; drawn as vector until then). */
+export const COMMON_COIN_SRC = 'images/props/coin-bw_128x128.webp'
+let coinImg: HTMLImageElement | null | undefined
+const commonCoinImage = (): HTMLImageElement | null => {
+  if (coinImg === undefined) {
+    if (typeof Image === 'undefined') return (coinImg = null)
+    coinImg = new Image()
+    coinImg.decoding = 'async'
+    coinImg.src = prependBaseUrl(COMMON_COIN_SRC)
+  }
+  return coinImg && coinImg.complete && coinImg.naturalWidth > 0 ? coinImg : null
+}
+
+export const drawCoin = (ctx: CanvasRenderingContext2D, c: { x: number; y: number }, time: number, ghost = false) => {
+  const r = COIN_R
+  const turn = Math.cos(time * 3.2 + c.x * 0.018 + c.y * 0.007)
+  // Never thinner than its edge: a coin side-on still reads as a coin.
+  const sx = Math.max(0.16, Math.abs(turn))
+  const cx = c.x
+  const cy = c.y + (ghost ? 0 : Math.sin(time * 3 + c.x * 0.02) * 1.5)
+  ctx.save()
+  if (ghost) {
+    ctx.globalAlpha = 0.55
+    ctx.strokeStyle = '#facc15'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+    return
+  }
+  const img = commonCoinImage()
+  if (img) {
+    // The picture, squeezed sideways as it turns (a little bigger than the hit circle: its rim is drawn inside the image).
+    const d = r * 2.3
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, cx - (d * sx) / 2, cy - d / 2, d * sx, d)
+    ctx.restore()
+    return
+  }
+  // The thickness: a darker disc a little to the side the coin turns from.
+  const edge = Math.sign(turn || 1) * (1 - sx) * r * 0.35
+  ctx.fillStyle = '#9a6400'
+  ctx.beginPath()
+  ctx.ellipse(cx + edge, cy, r * sx + 1, r, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#f0b40c'
+  ctx.strokeStyle = '#5b3a00'
+  ctx.lineWidth = 1.6
+  ctx.beginPath()
+  ctx.ellipse(cx, cy, r * sx, r, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  // The face: a lighter inset with a raised bar down the middle.
+  ctx.fillStyle = '#ffe066'
+  ctx.beginPath()
+  ctx.ellipse(cx, cy, r * sx * 0.68, r * 0.68, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#d99a06'
+  ctx.fillRect(cx - Math.max(0.8, r * sx * 0.14), cy - r * 0.42, Math.max(1.6, r * sx * 0.28), r * 0.84)
+  // A glint on the lit side while it faces the player.
+  if (sx > 0.55) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
+    ctx.beginPath()
+    ctx.ellipse(cx - r * sx * 0.42, cy - r * 0.42, r * sx * 0.16, r * 0.2, 0.5, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 /** A warp pipe, as in Super Mario Bros.: a green tube with a rim and a swirling dark mouth. */
 export const drawGate = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number; h: number }, time: number, hint = false) => {
   const rimH = Math.min(22, g.h * 0.35)
@@ -913,10 +1028,11 @@ export const drawSign = (ctx: CanvasRenderingContext2D, s: { x: number; y: numbe
 
 /** The bobbing umbrella over a painted gate. */
 /** A room trigger (editor only): a dashed box, solid and arrowed where it sends the player somewhere, hollow where he arrives. */
-export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number; h: number }, sends: boolean, time: number) => {
+export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number; h: number; channel?: number }, sends: boolean, time: number) => {
   ctx.save()
-  ctx.fillStyle = '#b36bff'
-  ctx.strokeStyle = '#b36bff'
+  // Player Warps are blue in the editor (the Bonus Room pipe is the green one).
+  ctx.fillStyle = '#3b8cff'
+  ctx.strokeStyle = '#3b8cff'
   ctx.globalAlpha = sends ? 0.22 : 0.1
   ctx.fillRect(g.x, g.y, g.w, g.h)
   ctx.globalAlpha = 0.9
@@ -929,6 +1045,13 @@ export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(sends ? '⇨' : '☺', g.x + g.w / 2, g.y + g.h / 2) // ☺: the room's second player start
+  // Fired by a channel: a dot in the channel's colour in the top left corner.
+  if (sends && g.channel !== undefined) {
+    ctx.fillStyle = channelColor(g.channel)
+    ctx.beginPath()
+    ctx.arc(g.x + 12, g.y + 12, 7, 0, Math.PI * 2)
+    ctx.fill()
+  }
   ctx.restore()
 }
 
@@ -1354,12 +1477,15 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   }
   ctx.setTransform(s, 0, 0, s, ox, oy)
   // Room camera in play: only the player's room (or the slide between two) shows; the bars beside it stay dark, not the next room.
-  const clipRoom = !cam && hasRooms(w.level)
+  // The default camera likewise shows only its screen.
+  const clipRoom = !cam && (hasRooms(w.level) || usesDefaultCamera(w.level))
   if (clipRoom) {
-    const at = roomCameraAt(w, 0)
+    const rooms = hasRooms(w.level)
+    const at = rooms ? roomCameraAt(w, 0) : defaultCameraAt(w, 0)
+    const v = rooms ? w.level.view! : defaultScreen(w.level)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(at.x, at.y, w.level.view!.w, w.level.view!.h)
+    ctx.rect(at.x, at.y, v.w, v.h)
     ctx.clip()
   }
   // A painted sky is shown as painted, untinted inside and outside the level: a veil outside the
@@ -1401,6 +1527,7 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   }
   // A picked-up collectible is gone: no greyed-out copy stays behind to distract (the HUD badge counts it).
   ;(w.level.stars ?? []).forEach((st, i) => { if (!w.starsGot[i]) drawStar(ctx, st, false, w.time, i * 1.7) })
+  ;(w.level.coins ?? []).forEach((c, i) => { if (!w.coinsGot[i]) drawCoin(ctx, c, w.time) })
   if (w.level.medallion && !w.medallionGot) drawMedallion(ctx, w.level.medallion, false, w.time)
 
   // Zoomed-out levels scale the labels back up so they stay readable.

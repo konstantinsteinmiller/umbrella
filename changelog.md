@@ -1,5 +1,16 @@
 Umbrella — changelog (newest first)
 
+== Revision 21 — 2026-12-03 ==
+- [x] Common coins and the wallet: a coin counter top left (opposite the Umbrella Coin badge) counts 0–999,999 in the player's language and is kept in the save (cloud saves carry it). Coins come back and pay out on every run of a campaign level; a checkpoint revive keeps the ones already taken. Editor tests, player and community levels count up for the visit only. Coins spin and bob and chime, the chime stepping up in pitch along a quick run. For now a coin is a black and white copy of the shop coin picture
+- [x] Level editor, Common Coin tool (E): a click places one coin, a drag fills the box with a grid of coins 40 px apart (outlined while dragging). One click on a coin of a grid selects the whole group; a double-click (or "Pick single coins") opens it so single coins can be selected and deleted to make a shape
+- [x] Player Warp (the room trigger, now blue in the editor): touching it moves the player to its exit; with "Activated by" set to a button channel it fires the moment that channel turns on, wherever the player is. "Black fade transition" (off: a straight cut) and "Umbrella open if in the air" stay in its inspector
+- [x] Obscured triggers: a button, touch timer or Player Warp more than half covered by a solid platform (a shut door included) or a solid/bouncy Walldorf does not work; in cheat mode a debug log bottom left says "Trigger Obscured". No campaign trigger is covered at the start
+- [x] Level editor organisation: new Warps group under Currents (Bonus Room, Player Warp with its own button) and Collectibles group (Common Coin, Umbrella Coin — renamed from Collectible, keeping its look dropdown — and Medallion). Hint Board, Float Board and Controls Board moved to Level → Old elements
+- [x] Level option "Auto Open umbrella" (Level inspector, under the screen size): on by default; off, stepping off a ledge leaves the umbrella shut until the player opens it
+- [x] Fix: the player no longer dies wedged between the corners of sloped platforms. Crushing now needs a solid that is moving into him; two platforms closing in still crush
+- [x] Default camera: the Screen transitions camera without the room cuts. One screen is fitted and centred on any device, nothing outside it is drawn, and it follows the player smoothly inside the world. Screen transitions, Fixed Screen and Vertical Camera levels keep their cameras
+- New strings in all 21 languages
+
 == Revision 24 — 2026-12-02 ==
 - [x] Level editor: Room trigger and Room player start tools in the Build palette (Shift+R / Shift+S). Drag the trigger box, the tool then switches to the room start: click where the player arrives (on a platform he stands ready, in the air he falls in); the two link by themselves. Selections read Room trigger / Room player start instead of Bonus Room, the arrival point shows a ☺. A problem is listed when room triggers exist but Screen transitions is off. New strings in all 21 languages
 

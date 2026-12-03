@@ -48,7 +48,7 @@ import { DEFAULT_TUNING, type Tuning } from '@/umbrella/tuning'
 import { applyTuning, createTuningGui, exportTuning, type TuningExport, type TuningGui } from '@/umbrella/tuningGui'
 import { createEnemyCues, ENEMY_BED_IDLE } from '@/umbrella/enemySounds'
 import { levelSoundBuffer, preloadLevelSounds, type LevelSoundSlot } from '@/umbrella/levelSounds'
-import { playCoinPickup, playEnemySfx, playLevelBuffer, playSfx, setAudioLevels, setAudioMuted, unlockAudio, updateAmbience, updateEnemyBed } from '@/umbrella/audio'
+import { playCoinPickup, playCommonCoin, playEnemySfx, playLevelBuffer, playSfx, setAudioLevels, setAudioMuted, unlockAudio, updateAmbience, updateEnemyBed } from '@/umbrella/audio'
 import { AMBIENCE_IDLE, type AmbienceState } from '@/umbrella/soundKit'
 import { getState, setState } from '@/use/useEpicState'
 import { mobileCheck } from '@/utils/function'
@@ -66,13 +66,15 @@ import UiGlyph from '@/components/umbrella/ornaments/UiGlyph.vue'
 import PanelOrnaments from '@/components/umbrella/ornaments/PanelOrnaments.vue'
 import HangingLantern from '@/components/umbrella/ornaments/HangingLantern.vue'
 import CollectIcon from '@/components/umbrella/CollectIcon.vue'
+import CoinIcon from '@/components/umbrella/CoinIcon.vue'
+import { bankCoins, formatWallet, wallet, WALLET_MAX } from '@/umbrella/coinWallet'
 import MedallionIcon from '@/components/umbrella/MedallionIcon.vue'
 import OrnDivider from '@/components/umbrella/ornaments/OrnDivider.vue'
 import { actionForCode, codesFor } from '@/umbrella/keyBindings'
 import { keyLabel, loadKeyboardLayout, observeKey } from '@/umbrella/keyLabels'
 import { setLessonKeys } from '@/umbrella/lessonArt'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 // The lantern build dresses the menus, HUD and touch controls in its art (umbrella/ui/theme.ts).
 provide(UI_THEME, uiTheme)
@@ -304,7 +306,26 @@ const medallionsGot = ref<Record<number, boolean>>(getState<Record<number, boole
 const bestTimes = ref<Record<number, number>>(getState<Record<number, number>>('umb_best_times', {}))
 /** The HUD's view of this level's medallion (null: the level has none). */
 const hudMedal = ref<{ color: MedallionColor; got: boolean } | null>(null)
+// ── Common coins: the wallet (coinWallet.ts), top left. A campaign level pays into it on every run; an editor test or
+//    a player / community level only counts on top of it for this visit (anyone can build a level full of coins). ──
+const banksCoins = () => !testing && !playing.value && !customReturn
+/** Coins taken this visit on levels that do not pay into the wallet. */
+const visitCoins = ref(0)
+/** Bumped on each pickup so the coin badge pops. */
+const coinPop = ref(0)
+/** The level on screen has coins (the counter shows on it even while the wallet is empty). */
+const levelHasCoins = ref(false)
+const hudCoins = computed(() => Math.min(WALLET_MAX, wallet.value + visitCoins.value))
+const hudCoinsText = computed(() => formatWallet(hudCoins.value, locale.value))
+const showCoins = computed(() => hudCoins.value > 0 || levelHasCoins.value)
+const takeCoins = (n: number) => {
+  if (banksCoins()) bankCoins(n)
+  else visitCoins.value += n
+  coinPop.value++
+}
 const syncStars = () => {
+  const hasCoins = (world.level.coins?.length ?? 0) > 0
+  if (levelHasCoins.value !== hasCoins) levelHasCoins.value = hasCoins
   const md = world.level.medallion
   const nextMedal = md ? { color: md.color, got: world.medallionGot } : null
   if (hudMedal.value?.color !== nextMedal?.color || hudMedal.value?.got !== nextMedal?.got) {
@@ -379,26 +400,31 @@ const startRoomFade = (dest: GateDef, open: boolean) => {
   togglePending = false
   playSfx('arrive', { hazard: 'mine', duration: 0.5, pan: playerPan() })
 }
+/** The player at a Player Warp's exit: feet on its bottom middle, still, umbrella as the warp says (open: he arrives
+ *  with it open, which a landing at once shuts again, so it stays open only when he arrives in the air). */
+const placeAtWarp = (dest: GateDef, open: boolean) => {
+  const pl = world.player
+  const at = gateExit(dest)
+  pl.x = at.x - pl.w / 2
+  pl.y = at.y - pl.h
+  pl.vx = pl.vy = 0
+  pl.open = open
+  pl.grounded = false
+  pl.standing = -1
+  pl.fallTime = 0
+  world.gate = -1
+  // Arriving inside a trigger does not set it off again: he has to leave it first.
+  const gates = world.level.gates ?? []
+  world.gateInside = gates.map((g) => g === dest)
+  snapCamera(world)
+}
 /** One tick of the fade: the world holds still, and at the darkest moment the player is somewhere else. */
 const stepRoomFade = () => {
   const f = roomFade!
   f.t += DT
   if (!f.moved && f.t >= ROOM_FADE_OUT) {
     f.moved = true
-    const pl = world.player
-    const at = gateExit(f.dest)
-    pl.x = at.x - pl.w / 2
-    pl.y = at.y - pl.h
-    pl.vx = pl.vy = 0
-    pl.open = f.open
-    pl.grounded = false
-    pl.standing = -1
-    pl.fallTime = 0
-    world.gate = -1
-    // Arriving inside a trigger does not set it off again: he has to leave it first.
-    const gates = world.level.gates ?? []
-    world.gateInside = gates.map((g) => g === f.dest)
-    snapCamera(world)
+    placeAtWarp(f.dest, f.open)
   }
   if (f.t >= ROOM_FADE_OUT + ROOM_FADE_IN) roomFade = null
 }
@@ -410,7 +436,12 @@ const roomFadeAlpha = (): number => {
 }
 const enterGate = (gate: GateDef) => {
   const dest = linkedGate(gate)
-  if (dest && gate.instant) { startRoomFade(dest, !!gate.arriveOpen); return }
+  // A Player Warp: behind the black fade, or (its transition off) a straight cut.
+  if (dest && gate.instant) {
+    if (gate.cut) { placeAtWarp(dest, !!gate.arriveOpen); playSfx('arrive', { hazard: 'mine', duration: 0.35, pan: playerPan() }) }
+    else startRoomFade(dest, !!gate.arriveOpen)
+    return
+  }
   if (dest) { warpToGate(gate, dest); return }
   const to = LEVELS.findIndex((l) => l.id === gate.to)
   if (to < 0) return
@@ -571,6 +602,20 @@ watch(clockEl, (el) => {
   clockSizer = new ResizeObserver(() => { clockSpace.value = Math.ceil(el.getBoundingClientRect().width) })
   clockSizer.observe(el)
 })
+/** The coin wallet on screen, measured too: a timed level's bar (which spans the width) keeps clear of it on the left. */
+const coinEl = ref<HTMLElement | null>(null)
+const coinSpace = ref(0)
+let coinSizer: ResizeObserver | null = null
+watch(coinEl, (el) => {
+  coinSizer?.disconnect()
+  coinSizer = null
+  coinSpace.value = 0
+  if (!el || typeof ResizeObserver === 'undefined') return
+  coinSizer = new ResizeObserver(() => { coinSpace.value = Math.ceil(el.getBoundingClientRect().width) })
+  coinSizer.observe(el)
+})
+/** The top bar's style: room for the clock on the right and the coin wallet on the left (timed levels only). */
+const hudStyle = computed(() => (clockSpace.value ? { '--clock-space': `${clockSpace.value}px`, ...(coinSpace.value ? { '--coin-space': `${coinSpace.value}px` } : {}) } : undefined))
 const timeLeft = ref(0)
 // ── Door timers (a level's timer elements): an LCD readout top right, shown while one is held or counting ──
 const doorTimer = ref<{ left: number; span: number; held: boolean } | null>(null)
@@ -755,7 +800,7 @@ const fail = () => {
   if (playing.value) canRate.value = true
   const cp = world.checkpoint
   if (cp < 0) { restart(); return }
-  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, medallionGot: world.medallionGot, puffs: world.puffs })
+  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, coinsGot: world.coinsGot, medallionGot: world.medallionGot, puffs: world.puffs })
   brokenFlash.value = false
   roomFade = null
   resetPlayerPose()
@@ -807,10 +852,36 @@ const playOwnSound = (slot: LevelSoundSlot, pan: number): boolean => {
   playLevelBuffer(buf, pan)
   return true
 }
+// ── The designer's debug log (cheat mode only), bottom left: advisories from the running level. Dev-only, not translated. ──
+const DEBUG_LOG_MAX = 5
+const DEBUG_LOG_MS = 6000
+const debugLines = ref<{ id: number; text: string }[]>([])
+let debugId = 0
+const debugLog = (text: string) => {
+  const id = ++debugId
+  debugLines.value = [...debugLines.value, { id, text }].slice(-DEBUG_LOG_MAX)
+  window.setTimeout(() => { debugLines.value = debugLines.value.filter((l) => l.id !== id) }, DEBUG_LOG_MS)
+}
+/** Coins taken one after another (each within COIN_CHAIN_S of the last) step their pitch up. */
+const COIN_CHAIN_S = 0.6
+let coinChain = 0
+let lastCoinAt = -Infinity
 const onEvents = (events: GameEvent[], vyBefore: number) => {
   const pan = playerPan()
   const pl = world.player
+  let coinSound = false
   for (const e of events) {
+    // A trigger that would have fired but is covered by something solid (engine.ts obscured): the designer's log says so.
+    if (e === 'obscured') { if (editorUnlocked.value) debugLog('Trigger Obscured'); continue }
+    // A common coin: one chime per tick however many went at once (the counter takes them all).
+    if (e === 'coin') {
+      if (coinSound) continue
+      coinSound = true
+      coinChain = world.time - lastCoinAt <= COIN_CHAIN_S ? coinChain + 1 : 0
+      lastCoinAt = world.time
+      if (!playCommonCoin(pan, coinChain)) playSfx('step', { intensity: 0.35, quick: true, pan })
+      continue
+    }
     // A life point lost: the hit sound (the level's own, if it has one), and the run goes on.
     if (e === 'hurt') {
       if (!playOwnSound('hit', pan)) { const k = touchedHazard(); playSfx('hit', { hazard: (k === 'fan' ? 'mine' : k) as 'pillar' | 'mine' | 'spikes' | undefined, pan }) }
@@ -1047,6 +1118,7 @@ const tick = () => {
   playtestStats.tick(statsLevel(), world, input, events, DT, touchedHazard)
   onEvents(events, vyBefore)
   if (events.includes('star') || events.includes('medallion')) syncStars()
+  if (events.includes('coin')) takeCoins(events.reduce((n, e) => (e === 'coin' ? n + 1 : n), 0))
   enemyCues(events)
   // Failure resets the level at the spawn point, or revives at the last checkpoint.
   if (world.phase === 'out') die()
@@ -1457,6 +1529,7 @@ const onPlay = () => {
 onUnmounted(() => {
   stopStickListeners()
   clockSizer?.disconnect()
+  coinSizer?.disconnect()
   setStillSkyCanvas(null, null)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
@@ -1519,7 +1592,7 @@ onUnmounted(() => {
     <!-- Designer tools behind the "cmonc" cheat: English only, like the lil-gui panel. -->
     <button v-if="introOn && skipShown" class="intro-skip u-btn" @click.stop="endIntro">{{ t('umbrella.intro.skip') }}</button>
     <template v-if="!introOn">
-    <div v-if="testing" class="hud" :class="{ timed: clockSpace > 0 }" :style="clockSpace ? { '--clock-space': `${clockSpace}px` } : undefined">
+    <div v-if="testing" class="hud" :class="{ timed: clockSpace > 0 }" :style="hudStyle">
       <button class="hud-btn wide" @click="backToEditor">◀ Editor</button>
       <button class="hud-btn" aria-label="Previous level" @click="stepTest(-1)">‹</button>
       <span class="hud-level">{{ testName || 'TEST LEVEL' }}</span>
@@ -1530,7 +1603,7 @@ onUnmounted(() => {
       <button class="hud-btn" :aria-label="t(userMuted ? 'umbrella.unmute' : 'umbrella.mute')" :aria-pressed="userMuted" @click="toggleMute"><UiGlyph :name="userMuted ? 'mute' : 'sound'" :fallback="userMuted ? '🔇' : '🔊'" /></button>
       <FullscreenButton />
     </div>
-    <div v-else-if="playing" class="hud" :class="{ timed: clockSpace > 0 }" :style="clockSpace ? { '--clock-space': `${clockSpace}px` } : undefined">
+    <div v-else-if="playing" class="hud" :class="{ timed: clockSpace > 0 }" :style="hudStyle">
       <button class="hud-btn" :aria-label="t('umbrella.back')" @click="leaveCustom"><UiGlyph name="prev" fallback="‹" /></button>
       <span class="hud-level custom" :title="playing.name">{{ playing.name }}</span>
       <button class="hud-btn" :aria-label="t('umbrella.selectLevel')" @click="showLevels = true"><svg class="grid-ico" viewBox="0 0 18 18" aria-hidden="true"><rect v-for="k in 9" :key="k" :x="((k - 1) % 3) * 6 + 0.6" :y="Math.floor((k - 1) / 3) * 6 + 0.6" width="4.8" height="4.8" rx="1.3" /></svg></button>
@@ -1539,7 +1612,7 @@ onUnmounted(() => {
       <button class="hud-btn" :aria-label="t(userMuted ? 'umbrella.unmute' : 'umbrella.mute')" :aria-pressed="userMuted" @click="toggleMute"><UiGlyph :name="userMuted ? 'mute' : 'sound'" :fallback="userMuted ? '🔇' : '🔊'" /></button>
       <FullscreenButton />
     </div>
-    <div v-else class="hud" :class="{ timed: clockSpace > 0 }" :style="clockSpace ? { '--clock-space': `${clockSpace}px` } : undefined">
+    <div v-else class="hud" :class="{ timed: clockSpace > 0 }" :style="hudStyle">
       <!-- The designer's jam playtest (from the editor): English, like the other designer tools. -->
       <button v-if="jamTest" class="hud-btn wide jam-test" title="Back to the editor" @click="endJamTest">◀ Jam test</button>
       <button class="hud-btn" :aria-label="t('umbrella.prevLevel')" @click="stepLevel(-1)"><UiGlyph name="prev" fallback="‹" /></button>
@@ -1573,15 +1646,21 @@ onUnmounted(() => {
       />
     </Transition>
 
-    <div v-if="editorUnlocked && !testing && editorAllowed" class="designer-tools" :class="{ 'above-stick': touchUI }">
-      <button class="open-editor" @click="openEditor">OPEN EDITOR</button>
-      <!-- Which art the game is drawn in: picking one reloads the game in it (artMode.ts). -->
-      <label v-if="artSwitch" class="art-mode">
-        <span>Art</span>
-        <select :value="artMode" aria-label="Art style" @change="pickArt">
-          <option v-for="m in ART_MODES" :key="m.id" :value="m.id">{{ m.label }}</option>
-        </select>
-      </label>
+    <div v-if="editorUnlocked && ((!testing && editorAllowed) || debugLines.length)" class="designer-tools" :class="{ 'above-stick': touchUI }">
+      <!-- The debug log: advisories from the level (e.g. a trigger that is covered and so does not work). Cheat mode only. -->
+      <ul v-if="debugLines.length" class="debug-log" role="log" aria-live="polite">
+        <li v-for="l in debugLines" :key="l.id">⚠ {{ l.text }}</li>
+      </ul>
+      <template v-if="!testing && editorAllowed">
+        <button class="open-editor" @click="openEditor">OPEN EDITOR</button>
+        <!-- Which art the game is drawn in: picking one reloads the game in it (artMode.ts). -->
+        <label v-if="artSwitch" class="art-mode">
+          <span>Art</span>
+          <select :value="artMode" aria-label="Art style" @change="pickArt">
+            <option v-for="m in ART_MODES" :key="m.id" :value="m.id">{{ m.label }}</option>
+          </select>
+        </label>
+      </template>
     </div>
     <!-- The controls, in the bottom right, for the first three campaign levels. -->
     <ul v-if="showControls" ref="controlsEl" class="controls" :aria-label="t('umbrella.controls')">
@@ -1629,8 +1708,13 @@ onUnmounted(() => {
         @contextmenu.prevent
       ><UmbrellaStateIcon :open="!umbrellaOpen" /></button>
     </template>
-    <!-- Life points (a level's `lives`): a totem and the count, top left, on levels that give more than one. -->
-    <div v-if="hudLives && started && !introOn" :key="'lives' + hudLives" class="lives-badge" role="status" :aria-label="t('umbrella.lives', { n: hudLives })">
+    <!-- The coin wallet (coinWallet.ts): the player's wealth, top left, opposite the collectible badge; it pops with every coin. -->
+    <div v-if="showCoins && started && !introOn" ref="coinEl" class="coin-badge" role="status" :aria-label="t('umbrella.coins', { n: hudCoinsText })">
+      <span :key="'c' + coinPop" class="coin-glyph"><CoinIcon :size="24" /></span>
+      <span class="coin-count" aria-hidden="true">{{ hudCoinsText }}</span>
+    </div>
+    <!-- Life points (a level's `lives`): a totem and the count, top left (under the coins), on levels that give more than one. -->
+    <div v-if="hudLives && started && !introOn" :key="'lives' + hudLives" class="lives-badge" :class="{ below: showCoins }" role="status" :aria-label="t('umbrella.lives', { n: hudLives })">
       <TotemIcon :size="34" />
       <span class="lives-count" aria-hidden="true">{{ hudLives }}</span>
     </div>
@@ -1850,6 +1934,18 @@ onUnmounted(() => {
   z-index: 2;
 }
 .designer-tools.above-stick { bottom: 170px; }
+.debug-log {
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border: 1px solid rgba(255, 196, 61, 0.8);
+  border-radius: 8px;
+  background: rgba(7, 10, 20, 0.82);
+  color: #ffd66b;
+  font: 700 13px ui-monospace, Consolas, monospace;
+  pointer-events: none;
+}
+.debug-log li + li { margin-top: 2px; }
 .art-mode {
   display: flex;
   align-items: center;
@@ -2016,7 +2112,7 @@ onUnmounted(() => {
 /* A timed level: the bar keeps clear of the clock in the top right corner, centred in the room left
    of it and wrapping to a second row where that room runs out (it ran under the clock before). */
 .hud.timed {
-  left: calc(8px + env(safe-area-inset-left, 0px));
+  left: calc(var(--coin-space, -12px) + 20px + env(safe-area-inset-left, 0px));
   right: calc(var(--clock-space, 160px) + 20px + env(safe-area-inset-right, 0px));
   transform: none;
   flex-wrap: wrap;
@@ -2261,6 +2357,44 @@ html[lang^='ar'] .chapter-title { letter-spacing: 0; }
   font-weight: 800;
   pointer-events: none;
   animation: collect-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+/* Under the coin wallet when both are up. */
+.lives-badge.below { top: calc(62px + env(safe-area-inset-top, 0px)); }
+/* The coin wallet: a dark pill with a gold rim in the top left corner (opposite the gilded collectible badge),
+   digits that keep their width while counting, and the coin popping on every pickup. */
+.coin-badge {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  color: #fff3a8;
+  background: rgba(22, 33, 56, 0.88);
+  border: 2px solid #facc15;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  font-weight: 800;
+  pointer-events: none;
+}
+.coin-glyph { display: inline-flex; animation: coin-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.coin-glyph svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.6)); }
+.coin-count {
+  font-size: 20px;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #000, 0 0 4px rgba(0, 0, 0, 0.8);
+}
+@keyframes coin-pop { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+/* A small landscape phone: the corner badges shrink so the centred top bar keeps its room. */
+@media (max-height: 430px) and (max-width: 900px) {
+  .coin-badge { height: 34px; padding: 0 10px 0 4px; gap: 4px; }
+  .coin-count { font-size: 17px; }
+  .lives-badge.below { top: calc(54px + env(safe-area-inset-top, 0px)); }
 }
 /* The collectible badge: a gilded pill in the top right corner. */
 .collect-badge {

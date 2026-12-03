@@ -29,7 +29,7 @@ import overridesFromDisk from 'virtual:campaign-overrides'
 import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
-import { parseLives, COLLECT_SHAPES, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
+import { parseLives, COLLECT_SHAPES, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
 
@@ -71,9 +71,11 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.timers && (!Array.isArray(l.timers) || !l.timers.every((m) => isRect(m) && num(m.channel) && num(m.duration) && m.duration > 0 && (m.trigger === undefined || num(m.trigger)) && (m.onCollision === undefined || typeof m.onCollision === 'boolean') && (m.onRelease === undefined || typeof m.onRelease === 'boolean') && (m.visible === undefined || typeof m.visible === 'boolean')))) return null
   if (l.checkpoints && (!Array.isArray(l.checkpoints) || !l.checkpoints.every((c) => !!c && num(c.x) && num(c.y)))) return null
   if (l.stars && (!Array.isArray(l.stars) || !l.stars.every((s) => !!s && num(s.x) && num(s.y) && (s.shape === undefined || COLLECT_SHAPES.includes(s.shape))))) return null
+  if (l.coins && (!Array.isArray(l.coins) || l.coins.length > MAX_COINS || !l.coins.every((c) => !!c && num(c.x) && num(c.y) && (c.group === undefined || num(c.group))))) return null
   if (l.medallion !== undefined && (!l.medallion || !num(l.medallion.x) || !num(l.medallion.y) || !MEDALLION_COLORS.includes(l.medallion.color))) return null
-  if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link)) && (g.instant === undefined || typeof g.instant === 'boolean') && (g.arriveOpen === undefined || typeof g.arriveOpen === 'boolean')))) return null
+  if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link)) && (g.instant === undefined || typeof g.instant === 'boolean') && (g.arriveOpen === undefined || typeof g.arriveOpen === 'boolean') && (g.channel === undefined || num(g.channel)) && (g.cut === undefined || typeof g.cut === 'boolean')))) return null
   if (l.fixedScreen !== undefined && typeof l.fixedScreen !== 'boolean') return null
+  if (l.noAutoOpen !== undefined && typeof l.noAutoOpen !== 'boolean') return null
   if (l.screenTransitions !== undefined && typeof l.screenTransitions !== 'boolean') return null
   if (l.verticalCamera !== undefined && typeof l.verticalCamera !== 'boolean') return null
   if (l.ceiling !== undefined && !num(l.ceiling)) return null

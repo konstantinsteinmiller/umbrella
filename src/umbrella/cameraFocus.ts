@@ -10,7 +10,7 @@
 // showing anything outside the world (the bottom edge of the view never goes below the world's bottom,
 // the out-of-bounds line), and never smaller than the whole-world fit.
 
-import { PLAYER_H, PLAYER_W, STAR_R } from './engine'
+import { COIN_R, PLAYER_H, PLAYER_W, STAR_R } from './engine'
 import { SIGN_H, SIGN_W, type LevelDef, type Motion } from './levels'
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
@@ -50,6 +50,7 @@ export const levelFocus = (l: LevelDef): Box => {
   for (const p of l.platforms) addMover(p)
   for (const h of l.hazards ?? []) addMover(h)
   for (const s of l.stars ?? []) add(s.x - STAR_R, s.y - STAR_R, STAR_R * 2, STAR_R * 2)
+  for (const c of l.coins ?? []) add(c.x - COIN_R, c.y - COIN_R, COIN_R * 2, COIN_R * 2)
   if (l.medallion) add(l.medallion.x - STAR_R, l.medallion.y - STAR_R, STAR_R * 2, STAR_R * 2)
   for (const c of l.checkpoints ?? []) add(c.x - 20, c.y - 50, 40, 50)
   for (const x of [...(l.buttons ?? []), ...(l.timers ?? []), ...(l.gates ?? []), ...(l.pictures ?? [])]) add(x.x, x.y, x.w, x.h)

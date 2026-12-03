@@ -138,6 +138,16 @@ export const playCoinPickup = (pan = 0): boolean => {
   return true
 }
 
+/** A common coin picked up: the same recording, brighter and lighter (coins come in runs), its pitch stepping up a little
+ *  along a run (`step` 0, 1, 2…, wrapping). False while the recording is not there. */
+export const playCommonCoin = (pan = 0, step = 0): boolean => {
+  const e = engine
+  if (!coin) return false
+  if (!e || !live(e)) return true
+  e.playBuffer(coin, pan, 0.55, 1.35 * 2 ** ((step % 6) / 24))
+  return true
+}
+
 /** An enemy one-shot (enemySounds.ts), behind the same gate as `playSfx`. */
 export const playEnemySfx = (name: EnemySfxName, params?: EnemySfxParams): void => {
   const e = engine

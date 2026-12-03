@@ -118,7 +118,7 @@ export interface World {
   /** Per channel: how long its current timed run lasts (s), so a countdown door knows how far along it is. */
   channelSpan: Record<number, number>
   /** Per timer: its trigger channel was on last tick, and the player was inside last tick (a start is the first touch). */
-  timers: { prevIn: boolean; down: boolean; held?: boolean }[]
+  timers: { prevIn: boolean; down: boolean; held?: boolean; blocked?: boolean }[]
   /** Per button: a one-time button has been pressed already (later presses do nothing). */
   buttonsUsed?: boolean[]
   /** The last checkpoint touched (index into level.checkpoints), or -1. */
@@ -129,6 +129,8 @@ export interface World {
   invincible: number
   /** Which of level.stars are collected. */
   starsGot: boolean[]
+  /** Which of level.coins are taken this run. */
+  coinsGot: boolean[]
   /** The level's medallion has been picked up this run. */
   medallionGot: boolean
   /** Removable clouds: per platform index, the world time each puff was touched (Infinity: still there, -Infinity: gone
@@ -144,12 +146,14 @@ export interface World {
   gateInside: boolean[]
   /** The gate entered this run (index into level.gates), or -1. */
   gate: number
+  /** Per gate: its channel was on last tick (a channel-fired Player Warp fires as the channel turns on). */
+  gateChannel: boolean[]
   /** The player has walked or toggled the umbrella since this world began (the input that starts a
    *  timed level's clock): a following mine waits until then, so a slow start is never blown up. */
   moved: boolean
 }
 
-export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt'
+export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'coin' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt' | 'obscured'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -228,6 +232,9 @@ export const checkpointBox = (c: CheckpointDef) => ({ x: c.x - CHECKPOINT_W / 2,
 /** A star's touch box, centred on its point. */
 export const STAR_R = 16
 export const starBox = (s: { x: number; y: number }) => ({ x: s.x - STAR_R, y: s.y - STAR_R, w: STAR_R * 2, h: STAR_R * 2 })
+/** A common coin: drawn this big, and touched within this box (centred on its point). */
+export const COIN_R = 11
+export const coinBox = (c: { x: number; y: number }) => ({ x: c.x - COIN_R, y: c.y - COIN_R, w: COIN_R * 2, h: COIN_R * 2 })
 /** Where the player stands when returned out of a gate: its bottom middle. */
 export const gateExit = (g: GateDef) => ({ x: g.x + g.w / 2, y: g.y + g.h })
 
@@ -320,6 +327,8 @@ export const poseMovers = (w: World, t: number, tuning?: Tuning): void => {
 export interface WorldOptions {
   /** Stars already collected (kept across a checkpoint revive). */
   starsGot?: boolean[]
+  /** Coins already taken (kept across a checkpoint revive; a restart brings them all back). */
+  coinsGot?: boolean[]
   /** Medallion already collected / puffs already gone (kept across a revive or restart of the same level). */
   medallionGot?: boolean
   puffs?: Record<number, number[]>
@@ -366,6 +375,7 @@ export const createWorld = (level: LevelDef, size = { w: PLAYER_W, h: PLAYER_H }
     lives: parseLives(level.lives) ?? 1,
     invincible: 0,
     starsGot: (level.stars ?? []).map((_, i) => !!opts.starsGot?.[i]),
+    coinsGot: (level.coins ?? []).map((_, i) => !!opts.coinsGot?.[i]),
     medallionGot: !!opts.medallionGot,
     puffs: freshPuffs(level, opts.puffs),
     puffBack: {},
@@ -373,6 +383,7 @@ export const createWorld = (level: LevelDef, size = { w: PLAYER_W, h: PLAYER_H }
     dropIgnore: -1,
     gateInside: (level.gates ?? []).map(() => open),
     gate: -1,
+    gateChannel: (level.gates ?? []).map(() => false),
     moved: false,
     level,
     time: 0,
@@ -417,6 +428,25 @@ const SLOPE_SNAP = 10
 
 const overlaps = (ax: number, ay: number, aw: number, ah: number, b: { x: number; y: number; w: number; h: number }) =>
   ax < b.x + b.w && ax + aw > b.x && ay < b.y + b.h && ay + ah > b.y
+
+/** More than this share of a trigger's box under something solid and the trigger is obscured. */
+export const OBSCURED_SHARE = 0.5
+/** Is this trigger box (a button, a touch timer, a Player Warp) obscured, i.e. mostly covered by something solid right
+ *  now: a platform that is there (not a removable cloud or a one-way ledge, a shut door included) or a solid / bouncy
+ *  Walldorf? An obscured trigger does not work. A button standing on a floor is not covered by it (they only touch). */
+export const obscured = (w: World, r: { x: number; y: number; w: number; h: number }): boolean => {
+  const area = r.w * r.h
+  if (area <= 0) return false
+  let covered = 0
+  const add = (b: { x: number; y: number; w: number; h: number }) => {
+    const ox = Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)
+    const oy = Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y)
+    if (ox > 0 && oy > 0) covered += ox * oy
+  }
+  for (const p of w.platforms) if (!p.oneWay && platformActive(w, p)) add(p)
+  for (const h of w.hazards) if (h.kind === 'pillar' && contactOf(h) !== 'deadly') add(h)
+  return covered > area * OBSCURED_SHARE
+}
 
 /** Wind strength 0..1 at the player: fades in over the top `edge` px of an
  *  updraft (and the matching leading edge of the others), so an open umbrella
@@ -961,8 +991,13 @@ pl.standing = standing
 
   // Caught between two platforms closing in on each other (or one and a wall): the pushes out of each cancel, so he
   // stays sunk into one of them, deeper every tick. Standing against a ledge never sinks him in.
+  // Only something closing in crushes: a solid at him that moved this tick. In still geometry (a sloped platform's
+  // corner over a floor, two slopes meeting) he can be wedged a few px deep without anything squeezing him.
   let crushed = false
-  for (let i = 0; i < solids.length && !crushed; i++) {
+  const around = { x: pl.x - 2, y: pl.y - 2, w: pl.w + 4, h: pl.h + 4 }
+  const closingIn = solids.some((s, i) => (s.dx !== 0 || s.dy !== 0) && solid(i) && i !== w.dropIgnore && !oneWay(i) &&
+    embedDepth(around, s, i < w.platforms.length && isTurned(s)) > 0)
+  for (let i = 0; i < solids.length && !crushed && closingIn; i++) {
     if (!solid(i) || i === w.dropIgnore || oneWay(i)) continue
     crushed = embedDepth(pl, solids[i]!, i < w.platforms.length && isTurned(solids[i]!)) > CRUSH_DEPTH
   }
@@ -1037,7 +1072,9 @@ pl.standing = standing
   for (let i = 0; i < buttons.length; i++) {
     const b = buttons[i]!
     const down = overlaps(pl.x, pl.y, pl.w, pl.h, colOf(b))
-    if (down && !w.buttonsDown[i] && !(b.once && w.buttonsUsed?.[i])) {
+    // An obscured button does not work (the press is reported, so the designer's log can say why).
+    if (down && !w.buttonsDown[i] && !(b.once && w.buttonsUsed?.[i]) && obscured(w, colOf(b))) events.push('obscured')
+    else if (down && !w.buttonsDown[i] && !(b.once && w.buttonsUsed?.[i])) {
       ;(w.buttonsUsed ??= [])[i] = true
       if (b.duration) { w.channels[b.channel] = w.time + b.duration; w.channelSpan[b.channel] = b.duration }
       else w.channels[b.channel] = channelOn(w, b.channel) ? 0 : Infinity
@@ -1052,7 +1089,12 @@ pl.standing = standing
     const st = (w.timers[i] ??= { prevIn: false, down: false })
     const own = tm.trigger !== undefined && tm.trigger !== tm.channel
     const fed = own && channelOn(w, tm.trigger)
-    const down = !!tm.onCollision && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(tm))
+    const touching = !!tm.onCollision && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(tm))
+    // A touch timer whose box is obscured is not started by touch.
+    const blocked = touching && obscured(w, colOf(tm))
+    if (blocked && !st.blocked) events.push('obscured')
+    st.blocked = blocked
+    const down = touching && !blocked
     if (tm.onRelease) {
       // Held open while a trigger button is stood on (or the box is touched); the countdown starts on stepping off.
       const held = down || (own && buttons.some((b, k) => b.channel === tm.trigger && w.buttonsDown[k]))
@@ -1092,6 +1134,19 @@ pl.standing = standing
     if (!overlaps(ib.x, ib.y, ib.w, ib.h, box) && !(ub && overlaps(ub.x, ub.y, ub.w, ub.h, box))) continue
     w.starsGot[i] = true
     events.push('star')
+  }
+  // Common coins: taken like a star, one 'coin' event each (several can go in one tick).
+  const coins = w.level.coins ?? []
+  if (coins.length) {
+    const ib = itemBox(pl)
+    const ub = pl.open ? umbrellaBox(pl) : null
+    for (let i = 0; i < coins.length; i++) {
+      if (w.coinsGot[i]) continue
+      const box = coinBox(coins[i]!)
+      if (!overlaps(ib.x, ib.y, ib.w, ib.h, box) && !(ub && overlaps(ub.x, ub.y, ub.w, ub.h, box))) continue
+      w.coinsGot[i] = true
+      events.push('coin')
+    }
   }
   // The medallion: one coin per level, taken like a star.
   const md = w.level.medallion
@@ -1142,12 +1197,24 @@ pl.standing = standing
   }
   const gates = w.level.gates ?? []
   for (let i = 0; i < gates.length; i++) {
-    // A room trigger (`instant`) works by touch and only when it leads somewhere; the umbrella opens the others.
+    // A Player Warp (`instant`) works by touch, or by its channel turning on, and only when it leads somewhere;
+    // the umbrella opens the others (Bonus Room pipes). An obscured warp does not work.
     const g = gates[i]!
-    const inside = (g.instant ? g.link !== undefined : pl.open) && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(g))
+    const warp = !!g.instant && g.link !== undefined
+    if (warp && g.channel !== undefined) {
+      const on = channelOn(w, g.channel)
+      if (on && !w.gateChannel[i] && w.gate < 0) {
+        if (obscured(w, colOf(g))) events.push('obscured')
+        else { w.gate = i; events.push('gate') }
+      }
+      w.gateChannel[i] = on
+      w.gateInside[i] = false
+      continue
+    }
+    const inside = (g.instant ? warp : pl.open) && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(g))
     if (inside && !w.gateInside[i] && w.gate < 0) {
-      w.gate = i
-      events.push('gate')
+      if (warp && obscured(w, colOf(g))) events.push('obscured')
+      else { w.gate = i; events.push('gate') }
     }
     w.gateInside[i] = inside
   }
@@ -1172,8 +1239,8 @@ pl.standing = standing
     }
   }
 
-  // Stepping off a platform opens the umbrella automatically.
-  if (wasGrounded && !pl.grounded && !pl.open && !pl.broken) {
+  // Stepping off a platform opens the umbrella automatically (unless the level turns Auto Open off).
+  if (wasGrounded && !pl.grounded && !pl.open && !pl.broken && !w.level.noAutoOpen) {
     pl.open = true
     pl.autoShow = 0
   } else if (pl.autoShow >= 0) {

@@ -230,6 +230,8 @@
 /* ── The collectible badge and the clock ────────────────────────────────────── */
 .ui-lantern .collect-badge { box-shadow: 0 0 0 2px #2a1d3a, 0 0 0 4px #7e1a17, 0 0 0 5px #2a1d3a, 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 170, 70, 0.5); }
 .ui-lantern .collect-glyph { background: radial-gradient(circle at 35% 30%, #3a3180, #15112e); }
+.ui-lantern .coin-badge { background: rgba(26, 22, 56, 0.88); border-color: #e8b450; box-shadow: 0 0 0 1px #2a1d3a, 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 170, 70, 0.35); }
+.ui-theme .coin-count { font-family: var(--u-font); }
 
 /* The clock, in each style's own hand: the face, hand, digits and bar too, not just the plate. */
 .ui-theme .clock-time { font-family: var(--u-font); font-weight: 800; }

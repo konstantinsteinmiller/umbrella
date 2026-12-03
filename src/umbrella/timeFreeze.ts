@@ -37,7 +37,9 @@ const fork = (w: World): World => ({
   buttonsDown: [...w.buttonsDown],
   buttonsUsed: w.buttonsUsed && [...w.buttonsUsed],
   starsGot: [...w.starsGot],
+  coinsGot: [...w.coinsGot],
   gateInside: [...w.gateInside],
+  gateChannel: [...w.gateChannel],
   platforms: w.platforms.map((p) => ({ ...p })),
   hazards: w.hazards.map((h) => ({ ...h })),
   player: { ...w.player }

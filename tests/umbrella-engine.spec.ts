@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createWorld, step, type GameEvent, type Input, type World } from '@/umbrella/engine'
 import { LEVELS } from '@/umbrella/levels'
-import { cameraFor, leanOf, previewFinish, PORTRAIT_FILL, PORTRAIT_ZOOM } from '@/umbrella/renderer'
+import { cameraFor, previewFinish } from '@/umbrella/renderer'
 import { DEFAULT_TUNING as T } from '@/umbrella/tuning'
 
 const DT = 1 / 120
@@ -217,34 +217,18 @@ describe('umbrella engine', () => {
     expect(Math.min(...seen)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...seen)).toBeLessThanOrEqual(2780 - 1280 + 1e-6)
     expect(Math.max(...seen)).toBeGreaterThan(1200)
-    // A portrait phone zooms in past the screen's full width and is centred vertically.
-    const tall = cameraFor(w, 390, 844)
-    const screenH = w.level.view?.h ?? w.level.world.h
-    expect(tall.s).toBeCloseTo(Math.max((390 / 1280) * PORTRAIT_ZOOM, (844 * PORTRAIT_FILL) / screenH))
-    expect(tall.oy).toBeGreaterThan(0)
   })
 
-  it('portrait screens zoom a one-screen level in until it fills PORTRAIT_FILL of the height and follow the player sideways inside the world; landscape frames what is in the level', () => {
+  it('the default camera fits one screen whole and centred on any device (the room camera without rooms)', () => {
     const w = level(1)
     const { w: ww, h: wh } = w.level.world
-    // Landscape: a static view on what is in the level, never smaller than the whole-world fit.
-    const wide = cameraFor(w, 1280, 720)
-    expect(wide.s).toBeGreaterThanOrEqual(Math.min(1280 / ww, 720 / wh) - 1e-9)
-    const phone = cameraFor(w, 390, 844)
-    expect(phone.s).toBeCloseTo(Math.max(Math.min(390 / ww, 844 / wh) * PORTRAIT_ZOOM, (844 * PORTRAIT_FILL) / wh))
-    // The level's height fills most of the screen's.
-    expect((wh * phone.s) / 844).toBeGreaterThanOrEqual(PORTRAIT_FILL - 1e-9)
-    // The screen shows less than the world's width: the view stays inside the world …
-    expect(phone.ox).toBeLessThanOrEqual(0)
-    expect(phone.ox).toBeGreaterThanOrEqual(390 - ww * phone.s - 1e-6)
-    // … and is centred vertically, the level's height fitting with room to spare.
-    expect(phone.oy).toBeCloseTo((844 - wh * phone.s) / 2)
-    // A player at the right end of the level brings the camera there.
-    const far = level(1)
-    far.player.x = ww - far.player.w - 10
-    expect(cameraFor(far, 390, 844).ox).toBeCloseTo(390 - ww * phone.s)
+    for (const [cw, ch] of [[1280, 720], [390, 844], [1024, 768]] as const) {
+      const cam = cameraFor(w, cw, ch)
+      expect(cam.s).toBeCloseTo(Math.min(cw / ww, ch / wh))
+      expect(cam.ox).toBeCloseTo((cw - ww * cam.s) / 2)
+      expect(cam.oy).toBeCloseTo((ch - wh * cam.s) / 2)
+    }
   })
-
   it('a proximity-triggered Walldorf waits, strikes once at an airborne player in range, faster with speed; non-hostile never hurts', () => {
     const lungeAt = (extra: object, harmless = false) => createWorld({
       id: 99, world: { w: 1280, h: 720 }, spawn: { x: 160, y: 400 },
@@ -275,30 +259,6 @@ describe('umbrella engine', () => {
     const safe = lungeAt({}, true)
     safe.player.x = 520; safe.player.y = 280; safe.player.grounded = false
     expect(run(safe, 3, (s) => { s.player.vy = 0; return {} })).not.toContain('hit')
-  })
-})
-
-describe('portrait camera look-ahead', () => {
-  const centreSeen = (cam: { s: number; ox: number }) => (-cam.ox + 390 / 2) / cam.s
-  it('leans the way the player moves, so what lies ahead is on screen', () => {
-    for (const dir of [1, -1]) {
-      const w = level(1)
-      const pl = w.player
-      pl.x = w.level.world.w / 2 - pl.w / 2
-      pl.vx = 0
-      cameraFor(w, 390, 844, 0)
-      pl.vx = dir * 220
-      let cam = cameraFor(w, 390, 844, 1 / 60)
-      for (let i = 0; i < 240; i++) cam = cameraFor(w, 390, 844, 1 / 60)
-      const ahead = (centreSeen(cam) - (pl.x + pl.w / 2)) * dir
-      // He stays in the quarter of the screen behind the way he moves — or the camera stands at the
-      // level's edge (zoomed out, the view covers most of the level's width).
-      const vw = 390 / cam.s
-      const px = pl.x + pl.w / 2
-      const room = dir > 0 ? w.level.world.w - vw / 2 - px : px - vw / 2
-      expect(ahead).toBeGreaterThan(Math.min(vw * 0.25, room) - 1)
-      expect(ahead).toBeGreaterThan(0)
-    }
   })
 })
 
@@ -413,43 +373,6 @@ describe('a chasing mine waits for the first move', () => {
   })
 })
 
-describe('landscape camera (Super Mario World style)', () => {
-  // The scrolling level 27 on a 1280 x 720 landscape screen: walk in, quick back-and-forth, then walk on.
-  const CW = 1280
-  const CH = 720
-  const pattern = (t: number): Partial<Input> =>
-    t < 1.2 ? { right: true } : t < 3.2 ? (Math.floor(t / 0.25) % 2 === 0 ? { right: true } : { left: true }) : t < 4.2 ? { left: true } : { right: true }
-  const runCam = () => {
-    const w = level(27)
-    const out: { t: number; cam: number; player: number }[] = []
-    for (let i = 0; i < 6 / DT && w.phase === 'play'; i++) {
-      const t = i * DT
-      step(w, { left: false, right: false, toggle: false, ...pattern(t) }, DT, T)
-      const cam = cameraFor(w, CW, CH, DT)
-      const pl = w.player
-      out.push({ t, cam: leanOf(w) + pl.x + pl.w / 2, player: pl.x + pl.w / 2 })
-    }
-    return out
-  }
-
-  it('holds still through a quick back-and-forth, leads ~14 % ahead walking, and turns when walked back', () => {
-    const r = runCam()
-    const vw = CW / cameraFor(level(27), CW, CH, 0).s
-    if (process.env.LEAN_CSV) require('node:fs').writeFileSync(process.env.LEAN_CSV, r.map((p) => `${p.t.toFixed(3)},${p.cam.toFixed(1)},${p.player.toFixed(1)}`).join('\n'))
-    // A quick back-and-forth never swings the camera back: it only follows where the player ends up
-    // (he creeps forward here, each forward step comes first), always the same way, never reversing.
-    const quick = r.filter((p) => p.t > 1.8 && p.t < 3.2)
-    for (let i = 1; i < quick.length; i++) expect(quick[i]!.cam - quick[i - 1]!.cam).toBeGreaterThan(-0.5)
-    // Walking right: the camera ahead of the player by the lead (plus a little spring lag).
-    const walking = r.filter((p) => p.t > 1.0 && p.t < 1.2)
-    for (const p of walking) expect(p.cam - p.player).toBeGreaterThan(vw * 0.07)
-    // Walked back: the camera turns to lead the other way…
-    expect(Math.min(...r.filter((p) => p.t > 4).map((p) => p.cam - p.player))).toBeLessThan(-vw * 0.03)
-    // …gliding across, never faster than its turn cap (320 px/s, or a little over the player's speed).
-    for (let i = 1; i < r.length; i++) expect(Math.abs(r[i]!.cam - r[i - 1]!.cam) / DT).toBeLessThan(420)
-  })
-})
-
 describe('portrait: a level entered from another one first shows its finish', () => {
   const PW = 390
   const PH = 844
@@ -462,19 +385,6 @@ describe('portrait: a level entered from another one first shows its finish', ()
     const start = view(cameraFor(w, PW, PH, 0))
     return { w, fin, startShowsFinish: inView(start, fin.x + fin.w / 2, fin.y) }
   }
-
-  it('rests on the finish for 2 s, then swings to the player within a second', () => {
-    const { fin, startShowsFinish } = far()
-    expect(startShowsFinish).toBe(false)
-    const w = level(27)
-    previewFinish(w)
-    let cam = cameraFor(w, PW, PH, 0)
-    for (let i = 0; i < 60; i++) cam = cameraFor(w, PW, PH, 1 / 60)
-    expect(inView(view(cam), fin.x + fin.w / 2, fin.y)).toBe(true)
-    for (let i = 0; i < 120; i++) cam = cameraFor(w, PW, PH, 1 / 60)
-    const pl = w.player
-    expect(inView(view(cam), pl.x + pl.w / 2, pl.y + pl.h / 2)).toBe(true)
-  })
 
   it('is cut short by the first move', () => {
     const w = level(27)

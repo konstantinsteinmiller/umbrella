@@ -140,6 +140,13 @@ export const DEFAULT_COLLECT_SHAPE: CollectShape = 'umbrella'
  *  a level remembers the best count. */
 export interface StarDef { x: number; y: number; shape?: CollectShape }
 
+/** A common coin centred on (x, y): each pickup adds one to the player's wallet (the wealth counter, kept for good; it pays
+ *  out again on every run of the level). `group`: coins placed together in the editor (one drag) share a number, so a
+ *  click there selects them all. Absent: a coin of its own. */
+export interface CoinDef { x: number; y: number; group?: number }
+/** At most this many coins in one level (a shared level is untrusted, and a drag in the editor stops here too). */
+export const MAX_COINS = 2000
+
 /** The six medallions: one may hide in a level, to be set into a secret door's facet later. */
 export type MedallionColor = 'red' | 'blue' | 'green' | 'purple' | 'pink' | 'orange'
 export const MEDALLION_COLORS: MedallionColor[] = ['red', 'blue', 'green', 'purple', 'pink', 'orange']
@@ -168,8 +175,13 @@ export interface GateDef {
   /** A room trigger (with `link`): touching the box, umbrella shut or open, moves the player to the linked gate at once
    *  behind a black fade. Invisible in play. Without `link` it is only a place to arrive at. */
   instant?: boolean
-  /** On the sending trigger: he arrives with the umbrella open (falling into the room); absent: standing ready, umbrella shut. */
+  /** On the sending trigger: he arrives with the umbrella open if he is in the air (landing shuts it); absent: umbrella shut. */
   arriveOpen?: boolean
+  /** A Player Warp (`instant` with `link`) fired by a channel instead of by touch: when a button (or timer) switches this
+   *  channel on, the player is moved to the exit, wherever he is. Absent: touching the box fires it. */
+  channel?: number
+  /** A Player Warp that cuts straight to the exit, without the black fade. Absent: the fade. */
+  cut?: boolean
 }
 
 /** A hint board: a paper board hung from two lanterns showing the SPACE key and a big arrow pointing
@@ -284,6 +296,8 @@ export interface LevelDef {
   spawn: Vec
   /** The player starts with the umbrella already open. */
   spawnOpen?: boolean
+  /** Auto Open off: stepping off a ledge leaves the umbrella shut (he falls until the player opens it). Absent: it opens by itself. */
+  noAutoOpen?: boolean
   platforms: PlatformDef[]
   winds: WindDef[]
   hazards?: HazardDef[]
@@ -291,6 +305,8 @@ export interface LevelDef {
   timers?: TimerDef[]
   checkpoints?: CheckpointDef[]
   stars?: StarDef[]
+  /** Common coins: the wallet's (absent: none). */
+  coins?: CoinDef[]
   /** The level's one medallion coin (absent: none). */
   medallion?: MedallionDef
   gates?: GateDef[]

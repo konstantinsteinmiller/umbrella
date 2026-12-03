@@ -28,9 +28,10 @@ import { useI18n } from 'vue-i18n'
 import { applyLocaleDirection } from '@/i18n'
 import { useRouter } from 'vue-router'
 import { isTurned, spikeAngle, spikeBounds } from '@/umbrella/spikeGeometry'
-import { ARROW_DEFAULT_ANGLE, ARROW_SIZE, LESSON_H, LESSON_KINDS, LESSON_W, PICTURE_PAD_MAX, CHANNELS, COLLECT_SHAPES, DEFAULT_COLLECT_SHAPE, LEVELS, MEDALLION_COLORS, type MedallionColor, type MedallionDef, PICTURE_H, PICTURE_W, SIGN_H, SIGN_W, type ArrowDef, type LessonDef, type LessonKind, type PictureDef, type SignDef, type ButtonDef, type TimerDef, type CollectShape, type CheckpointDef, type GateDef, type HazardDef, type LevelDef, type Motion, type PlatformDef, type StarDef, type Vec, type WalldorfContact, type WindDef, type WindDir } from '@/umbrella/levels'
-import { checkpointBox, contactOf, createWorld, starBox, DEFAULT_TRIGGER_RADIUS, DEFAULT_TRIGGER_REACH, motionRad, poseMovers, step, triggerZone, TRIGGER_MARGIN, type Input, type World } from '@/umbrella/engine'
-import { cameraFor, channelColor, render, type Camera } from '@/umbrella/renderer'
+import { ARROW_DEFAULT_ANGLE, ARROW_SIZE, LESSON_H, LESSON_KINDS, LESSON_W, PICTURE_PAD_MAX, CHANNELS, COLLECT_SHAPES, DEFAULT_COLLECT_SHAPE, LEVELS, MEDALLION_COLORS, type MedallionColor, type MedallionDef, PICTURE_H, PICTURE_W, SIGN_H, SIGN_W, type ArrowDef, type LessonDef, type LessonKind, type PictureDef, type SignDef, type ButtonDef, type TimerDef, type CollectShape, type CheckpointDef, type GateDef, type HazardDef, type LevelDef, type Motion, type PlatformDef, type StarDef, type CoinDef, MAX_COINS, type Vec, type WalldorfContact, type WindDef, type WindDir } from '@/umbrella/levels'
+import { checkpointBox, coinBox, COIN_R, contactOf, createWorld, starBox, DEFAULT_TRIGGER_RADIUS, DEFAULT_TRIGGER_REACH, motionRad, poseMovers, step, triggerZone, TRIGGER_MARGIN, type Input, type World } from '@/umbrella/engine'
+import { cameraFor, channelColor, drawCoin, render, type Camera } from '@/umbrella/renderer'
+import { coinGrid, coinsBounds, nextCoinGroup } from '@/umbrella/coinGrid'
 import { arrowBox, pictureInset } from '@/umbrella/pictureArt'
 import { addImage, IMAGE_ACCEPT, imageIdsOf, levelImage, looksLikeImage, uploadPending } from '@/umbrella/levelImages'
 import { addSound, levelSoundBuffer, LEVEL_SOUND_SLOTS, SOUND_ACCEPT, SOUND_MAX_SECONDS, uploadPendingSounds, type LevelSoundSlot } from '@/umbrella/levelSounds'
@@ -91,11 +92,11 @@ import {
 import { historyKey, localSave, localSaves, localVersion, localVersions, mergeSaves, mergeVersions, SAVE_LIMIT, type HistoryVersion, type SaveVersion } from '@/umbrella/levelHistory'
 
 type Tool =
-  | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
+  | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'coin' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
   | 'wind-up' | 'wind-down' | 'wind-left' | 'wind-right' | 'super'
   | 'pillar' | 'mine' | 'fan' | 'spikes-up' | 'spikes-down'
 
-type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons'
+type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons'
 type Entity = { group: Group; i: number }
 /** `arm`: a swing's rest point (sets its arc angle and rope); `phase`: a circle's start pin. */
 type HandleKey = 'a' | 'b' | 'center' | 'pivot' | 'arm' | 'phase' | 'turn' | 'rotate'
@@ -125,16 +126,8 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'finish', icon: '🏁', keys: { key: 'f' } },
     { id: 'spawn', icon: '☺', keys: { key: 's' } },
     { id: 'checkpoint', icon: '⚑', keys: { key: 'c' } },
-    { id: 'star', icon: '★', keys: { key: 't' } },
-    { id: 'medallion', icon: '🪙', keys: { key: 'u' } },
-    { id: 'gate', icon: '⛩', keys: { key: 'g' } },
-    { id: 'room-trigger', icon: '⇨', keys: { key: 'r', shift: true } },
-    { id: 'room-start', icon: '⇩', keys: { key: 's', shift: true } },
-    { id: 'sign', icon: '🏮', keys: { key: 'n' } },
-    { id: 'sign-float', icon: '🎐', keys: { key: 'n', shift: true } },
     { id: 'arrow', icon: '⬇', keys: { key: 'a' } },
-    { id: 'picture', icon: '🖼', keys: { key: 'i' }, designer: true },
-    { id: 'lesson', icon: '⌨', keys: { key: 'k' }, designer: true }
+    { id: 'picture', icon: '🖼', keys: { key: 'i' }, designer: true }
   ] },
   { id: 'currents', tools: [
     { id: 'wind-up', icon: '↑', keys: { key: '1' } },
@@ -142,6 +135,16 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'wind-left', icon: '←', keys: { key: '3' } },
     { id: 'wind-right', icon: '→', keys: { key: '4' } },
     { id: 'super', icon: '⇈', keys: { key: '5' } }
+  ] },
+  // The Player Warp tool places the warp, then (as Player Warp exit) where the player comes out.
+  { id: 'warps', tools: [
+    { id: 'gate', icon: '⛩', keys: { key: 'g' } },
+    { id: 'room-trigger', icon: '⇨', keys: { key: 'r', shift: true } }
+  ] },
+  { id: 'collectibles', tools: [
+    { id: 'coin', icon: '◉', keys: { key: 'e' } },
+    { id: 'star', icon: '★', keys: { key: 't' } },
+    { id: 'medallion', icon: '🪙', keys: { key: 'u' } }
   ] },
   { id: 'hazards', tools: [
     { id: 'pillar', icon: '▮', keys: { key: 'p' } },
@@ -156,7 +159,17 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'door', icon: '🚪', keys: { key: 'l' } }
   ] }
 ]
-const TOOLS = TOOL_GROUPS.flatMap((g) => g.tools)
+/** Not in the palette: the Player Warp's second step (its tool switches to it), and the old boards, archived under
+ *  Level → Old elements (levels that have them keep them; they can still be placed from there). */
+const STEP_TOOLS: (typeof TOOL_GROUPS)[number]['tools'] = [
+  { id: 'room-start', icon: '⇩', keys: { key: 's', shift: true } }
+]
+const ARCHIVED_TOOLS: (typeof TOOL_GROUPS)[number]['tools'] = [
+  { id: 'sign', icon: '🏮', keys: { key: 'n' } },
+  { id: 'sign-float', icon: '🎐', keys: { key: 'n', shift: true } },
+  { id: 'lesson', icon: '⌨', keys: { key: 'k' }, designer: true }
+]
+const TOOLS = [...TOOL_GROUPS.flatMap((g) => g.tools), ...STEP_TOOLS, ...ARCHIVED_TOOLS]
 
 const SCREEN = { w: 1280, h: 720 }
 /** `view`: the presets that scroll; the 2×/3× ones zoom out to show everything. */
@@ -193,7 +206,36 @@ const selection = ref<Selection>(null)
 /** Several things selected at once (two or more). While it is in use `selection` is empty, so no single-item handles or properties show. */
 const multi = ref<Selection[]>([])
 // A replaced level (open, new, undo) makes the group's positions meaningless.
-watch(() => level.value, () => { multi.value = [] })
+watch(() => level.value, () => { multi.value = []; openGroup.value = null })
+/** Coins placed together (one drag of the Coin tool) share a group: a click on one selects them all. A double-click
+ *  opens the group: then its coins show their own boxes and are picked one by one, until a click lands elsewhere. */
+const openGroup = ref<number | null>(null)
+watch(tool, () => { openGroup.value = null })
+const coinGroupOf = (sel: Selection): number | undefined =>
+  (sel?.type === 'entity' && sel.group === 'coins' ? level.value.coins?.[sel.i]?.group : undefined)
+const groupMembers = (g: number): Selection[] =>
+  (level.value.coins ?? []).flatMap((c, i) => (c.group === g ? [{ type: 'entity', group: 'coins', i } as Selection] : []))
+/** What a click on `sel` picks: a coin of a closed group stands for its whole group. */
+const widenSel = (sel: Selection): Selection[] => {
+  const g = coinGroupOf(sel)
+  if (g === undefined || g === openGroup.value) return sel ? [sel] : []
+  return groupMembers(g)
+}
+/** The coin group that is selected whole right now (a closed group, nothing else with it), or undefined. */
+const selectedCoinGroup = computed((): number | undefined => {
+  void level.value.coins?.length
+  const set = multi.value
+  if (set.length < 2) return undefined
+  const g = coinGroupOf(set[0]!)
+  if (g === undefined || g === openGroup.value || !set.every((m) => coinGroupOf(m) === g)) return undefined
+  return groupMembers(g).length === set.length ? g : undefined
+})
+const pickSingleCoins = () => {
+  const g = selectedCoinGroup.value
+  if (g === undefined) return
+  openGroup.value = g
+  setSelectionSet([])
+}
 /** Touch has no Shift key: with this on, a tap adds to the selection and an empty drag draws the selection box. */
 const multiMode = ref(false)
 const sameSel = (a: Selection, b: Selection): boolean => !!a && !!b && a.type === b.type && (a.type === 'spawn' || (b.type === 'entity' && a.group === b.group && a.i === b.i))
@@ -276,9 +318,9 @@ const redo = () => {
 }
 
 // ── Geometry helpers ──
-const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef)[] =>
+const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef)[] =>
   g === 'platforms' ? L.platforms : g === 'winds' ? L.winds : g === 'hazards' ? (L.hazards ??= []) : g === 'buttons' ? (L.buttons ??= []) : g === 'timers' ? (L.timers ??= [])
-    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : (L.checkpoints ??= [])
+    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : (L.checkpoints ??= [])
 const listOf = (g: Group) => listIn(level.value, g)
 const hazards = () => (level.value.hazards ??= [])
 const entityOf = (e: Entity) => listOf(e.group)[e.i]
@@ -307,6 +349,7 @@ const shownRect = (e: Entity): { x: number; y: number; w: number; h: number } =>
             : e.group === 'pictures' ? level.value.pictures![e.i]!
             : e.group === 'lessons' ? level.value.lessons![e.i]!
             : e.group === 'stars' ? starBox(level.value.stars![e.i]!)
+            : e.group === 'coins' ? coinBox(level.value.coins![e.i]!)
             : e.group === 'medallions' ? starBox(level.value.medallion!)
               : checkpointBox(level.value.checkpoints![e.i]!)
 
@@ -434,7 +477,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const r = shownRect(cur)
     const gr = grabRadius()
     if (cur.group === 'arrows' && Math.hypot(p.x - turnHandle(level.value.arrows![cur.i]!).x, p.y - turnHandle(level.value.arrows![cur.i]!).y) <= gr * 1.15) return { sel: cur, handle: 'turn' }
-    if (cur.group !== 'checkpoints' && cur.group !== 'stars' && cur.group !== 'medallions') {
+    if (cur.group !== 'checkpoints' && cur.group !== 'stars' && cur.group !== 'coins' && cur.group !== 'medallions') {
       const k = knobOf(cur)
       if (Math.hypot(p.x - k.x, p.y - k.y) <= gr) return { sel: cur, resize: true }
     }
@@ -452,7 +495,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const near = nearSmall(p)
     if (near) return { sel: near }
   }
-  for (const group of ['medallions', 'stars', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) if (inside(localOf(p, { group, i }), shownRect({ group, i }), 3)) return { sel: { type: 'entity', group, i } }
   }
@@ -470,7 +513,7 @@ const nearSmall = (p: Vec): Selection => {
   const sp = level.value.spawn
   const dSpawn = distToRect(p, { x: sp.x - tuning.playerWidth / 2, y: sp.y - tuning.playerHeight, w: tuning.playerWidth, h: tuning.playerHeight })
   if (dSpawn <= bestD) { best = { type: 'spawn' }; bestD = dSpawn }
-  for (const group of ['medallions', 'stars', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms'] as Group[]) {
+  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) {
       const d = distToRect(localOf(p, { group, i }), shownRect({ group, i }))
@@ -487,6 +530,7 @@ const usedChannelFree = (L: LevelDef): number => {
   for (let c = 1; c <= CHANNELS; c++) if (!used.has(c)) return c
   return 1
 }
+const coinLimitText = () => t('umbrellaEditor.coinLimit', { n: MAX_COINS })
 const place = (t: Tool, a: Vec, b: Vec) => {
   const x = snapV(Math.min(a.x, b.x))
   const y = snapV(Math.min(a.y, b.y))
@@ -559,6 +603,24 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       const list = (L.stars ??= [])
       list.push({ x: snapV(a.x), y: snapV(a.y), shape: collectShape.value })
       sel = { type: 'entity', group: 'stars', i: list.length - 1 }
+      break
+    }
+    case 'coin': {
+      // A click: one coin of its own. A drag: the box filled with a grid of coins, one group (selected whole).
+      const list = (L.coins ??= [])
+      const room = MAX_COINS - list.length
+      if (room <= 0) { flash(coinLimitText()); break }
+      const pts = dragged ? coinGrid(a, b, room, (v) => snapV(v)) : [{ x: snapV(a.x), y: snapV(a.y) }]
+      // A second click on the same spot (a double-click) does not stack a coin on the first.
+      if (pts.length === 1 && list.some((c) => Math.abs(c.x - pts[0]!.x) < 1 && Math.abs(c.y - pts[0]!.y) < 1)) break
+      const group = pts.length > 1 ? nextCoinGroup(list) : undefined
+      const first = list.length
+      for (const q of pts) list.push(group === undefined ? { x: q.x, y: q.y } : { x: q.x, y: q.y, group })
+      if (pts.length > 1) {
+        setSelectionSet(pts.map((_, k) => ({ type: 'entity', group: 'coins', i: first + k })))
+        return
+      }
+      sel = { type: 'entity', group: 'coins', i: first }
       break
     }
     case 'medallion': {
@@ -712,14 +774,16 @@ const onPointerDown = (e: PointerEvent) => {
     return
   }
   const hit = hitTest(p)
-  // Shift / Ctrl / Cmd (or the multi-select mode on a touch screen) adds to the selection or takes from it.
+  // A press anywhere but on the open coin group closes it.
+  if (openGroup.value !== null && coinGroupOf(hit.sel) !== openGroup.value) openGroup.value = null
+  // Shift / Ctrl / Cmd (or the multi-select mode on a touch screen) adds to the selection or takes from it
+  // (a closed coin group goes in or out whole).
   if (e.shiftKey || e.ctrlKey || e.metaKey || multiMode.value) {
     if (hit.sel) {
       const set = currentSet()
-      const at = set.findIndex((o) => sameSel(o, hit.sel!))
-      if (at >= 0) set.splice(at, 1)
-      else set.push(hit.sel)
-      setSelectionSet(set)
+      const picked = widenSel(hit.sel)
+      if (picked.every((m) => set.some((o) => sameSel(o, m)))) setSelectionSet(set.filter((o) => !picked.some((m) => sameSel(o, m))))
+      else setSelectionSet([...set, ...picked])
     } else drag = { mode: 'marquee', start: p, now: p, base: currentSet() }
     return
   }
@@ -729,6 +793,13 @@ const onPointerDown = (e: PointerEvent) => {
     return
   }
   multi.value = []
+  // A coin of a closed group: the whole group is selected, and dragging moves it.
+  const whole = widenSel(hit.sel)
+  if (whole.length > 1) {
+    setSelectionSet(whole)
+    drag = { mode: 'moveMany', start: p, snapshot: cloneLevel(level.value), targets: [...multi.value] }
+    return
+  }
   // A mouse drag on empty ground draws a selection box (a finger there pans the view).
   if (!hit.sel && e.pointerType === 'mouse') { selection.value = null; drag = { mode: 'marquee', start: p, now: p, base: [] }; return }
   selection.value = hit.sel
@@ -761,7 +832,7 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
   const out: Selection[] = []
   const sp = level.value.spawn
   if (inside({ x: sp.x, y: sp.y - tuning.playerHeight / 2 }, box)) out.push({ type: 'spawn' })
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       if (inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, box)) out.push({ type: 'entity', group, i })
@@ -807,7 +878,7 @@ const onPointerMove = (e: PointerEvent) => {
     return
   }
   if (drag.mode === 'resize') {
-    if (drag.target.group === 'checkpoints' || drag.target.group === 'stars' || drag.target.group === 'medallions') return
+    if (drag.target.group === 'checkpoints' || drag.target.group === 'stars' || drag.target.group === 'coins' || drag.target.group === 'medallions') return
     const ent = entityOf(drag.target)! as PlatformDef
     if (drag.target.group === 'arrows') {
       // An arrow is sized from its centre: the green corner sets half its side.
@@ -892,7 +963,15 @@ const onPointerUp = (e?: PointerEvent) => {
 }
 
 const onDoubleClick = (e: MouseEvent) => {
-  if (!hitTest(toWorld(e as PointerEvent)).sel) fitView()
+  const hit = hitTest(toWorld(e as PointerEvent))
+  // A coin of a group: open the group, so its coins can be picked (and removed) one by one; this one is picked.
+  const g = coinGroupOf(hit.sel)
+  if (tool.value === 'select' && g !== undefined && groupMembers(g).length > 1) {
+    openGroup.value = g
+    setSelectionSet([hit.sel])
+    return
+  }
+  if (!hit.sel) fitView()
 }
 
 // ── Keys ──
@@ -946,12 +1025,20 @@ const moveOne = (s: Selection, dx: number, dy: number) => {
 /** A copy of the selection, a little down and to the right. */
 const duplicateSelection = () => {
   const made: Selection[] = []
+  // Copied coins of a group form a new group of their own.
+  const regroup = new Map<number, number>()
+  let freeGroup = nextCoinGroup(level.value.coins)
   for (const s of currentSet()) {
     if (s?.type !== 'entity') continue
     const ent = entityOf(s)
     if (!ent || s.group === 'medallions') continue
     const copy = JSON.parse(JSON.stringify(ent)) as PlatformDef
     delete copy.finish
+    const cg = (copy as unknown as CoinDef).group
+    if (s.group === 'coins' && cg !== undefined) {
+      if (!regroup.has(cg)) regroup.set(cg, freeGroup++)
+      ;(copy as unknown as CoinDef).group = regroup.get(cg)
+    }
     const list = listOf(s.group) as unknown[]
     list.push(copy)
     made.push({ type: 'entity', group: s.group, i: list.length - 1 })
@@ -976,7 +1063,7 @@ const commands: Record<string, Command> = {
   redo: { keys: [{ key: 'y', mod: true }, { key: 'z', mod: true, shift: true }], run: () => redo(), enabled: () => redoStack.value.length > 0 },
   duplicate: { keys: [{ key: 'd', mod: true }], run: () => duplicateSelection(), enabled: hasEntity },
   delete: { keys: [{ key: 'delete' }, { key: 'backspace' }], run: () => removeSelection(), enabled: hasEntity },
-  deselect: { keys: [{ key: 'escape' }], run: () => { selection.value = null; multi.value = []; tool.value = 'select' } },
+  deselect: { keys: [{ key: 'escape' }], run: () => { selection.value = null; multi.value = []; openGroup.value = null; tool.value = 'select' } },
   multiSelect: { run: () => { multiMode.value = !multiMode.value }, checked: () => multiMode.value },
   fit: { keys: [{ key: '0' }], run: () => fitView() },
   zoomIn: { keys: [{ key: '+' }, { key: '=' }], run: () => zoomBy(1.25) },
@@ -1037,7 +1124,7 @@ const menus = computed(() => [
   { id: 'file', items: ['new', 'open', 'save', '-', 'importLevel', 'exportLevel', '-', 'back'] },
   { id: 'edit', items: ['undo', 'redo', '-', 'duplicate', 'delete', 'multiSelect', 'deselect'] },
   { id: 'view', items: ['fullscreen', 'fit', 'zoomIn', 'zoomOut', '-', 'snap', 'animate', 'mobile', ...(isLantern ? ['-', 'paperWind'] : [])] },
-  { id: 'level', items: ['test', 'prevLevel', 'nextLevel', ...(designer.value ? ['history'] : []), '-', 'share', ...(communityEnabled ? ['submit'] : [])] },
+  { id: 'level', items: ['test', 'prevLevel', 'nextLevel', ...(designer.value ? ['history'] : []), '-', 'share', ...(communityEnabled ? ['submit'] : []), '-', '>old'] },
   ...(designer.value ? [{ id: 'campaign', items: ['campaignOverwrite', 'campaignReplace', 'campaignRevert', 'reorder', '-', 'sync', 'password', '-', 'exportLibrary', 'importLibrary'] }] : []),
   { id: 'help', items: ['shortcuts'] }
 ])
@@ -1082,7 +1169,15 @@ const fsTools = computed(() => visibleToolGroups.value.flatMap((g) => g.tools))
 const fsHint = computed(() => status.value || problems.value[0] || toolHint.value)
 
 const openMenu = ref<string | null>(null)
-const toggleMenu = (id: string) => { openMenu.value = openMenu.value === id ? null : id }
+const toggleMenu = (id: string) => { openMenu.value = openMenu.value === id ? null : id; oldOpen.value = false }
+/** Level → Old elements: the archived tools, in a submenu that unfolds in the list. */
+const oldOpen = ref(false)
+const archivedTools = computed(() => ARCHIVED_TOOLS.filter((x) => !x.designer || designer.value))
+const pickArchived = (id: Tool) => {
+  tool.value = id
+  openMenu.value = null
+  oldOpen.value = false
+}
 /** Once a menu is open, pointing at another opens that one (like a desktop menu bar). */
 const hoverMenu = (id: string) => { if (openMenu.value) openMenu.value = id }
 const onDocPointer = (e: PointerEvent) => {
@@ -1391,6 +1486,11 @@ const setLevelFlag = (key: 'fixedScreen' | 'verticalCamera' | 'screenTransitions
   else delete level.value[key]
   if (key === 'screenTransitions' && on) { delete level.value.fixedScreen; delete level.value.verticalCamera }
 }
+/** Auto Open (on unless the level turns it off): stepping off a ledge opens the umbrella by itself. */
+const setAutoOpen = (on: boolean) => {
+  if (on) delete level.value.noAutoOpen
+  else level.value.noAutoOpen = true
+}
 const setSpawnOpen = (on: boolean) => {
   if (on) level.value.spawnOpen = true
   else delete level.value.spawnOpen
@@ -1501,7 +1601,7 @@ const setAngle = (pf: { angle?: number }, deg: number) => {
     delete (pf as PlatformDef).dropThrough
   }
 }
-const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen', on: boolean) => {
+const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen' | 'cut', on: boolean) => {
   const o = ent as Record<string, unknown>
   if (on) o[key] = true
   else delete o[key]
@@ -1578,14 +1678,14 @@ const setLedge = (p: PlatformDef, key: 'oneWay' | 'dropThrough', on: boolean) =>
 }
 const selectedGate = computed(() => (selected.value?.group === 'gates' ? (selected.value.ent as GateDef) : null))
 const selectedCheckpoint = computed(() => (selected.value?.group === 'checkpoints' ? (selected.value.ent as CheckpointDef) : null))
-const rectKeys = computed(() => (selected.value?.group === 'checkpoints' || selected.value?.group === 'stars' || selected.value?.group === 'medallions' || selected.value?.group === 'arrows' ? (['x', 'y'] as const) : (['x', 'y', 'w', 'h'] as const)))
+const rectKeys = computed(() => (selected.value?.group === 'checkpoints' || selected.value?.group === 'stars' || selected.value?.group === 'coins' || selected.value?.group === 'medallions' || selected.value?.group === 'arrows' ? (['x', 'y'] as const) : (['x', 'y', 'w', 'h'] as const)))
 const selectedKind = computed(() => {
   const s = selected.value
   if (!s) return ''
   if (s.group === 'hazards') return (s.ent as HazardDef).kind
   if (s.group === 'winds') return (s.ent as WindDef).super ? 'super' : 'wind'
   if (s.group === 'platforms') return (s.ent as PlatformDef).finish ? 'finish' : (s.ent as PlatformDef).door ? 'door' : (s.ent as PlatformDef).cloud ? 'cloud' : 'platform'
-  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'stars' ? 'star' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
+  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
 })
 /** The campaign levels a gate can lead to, for its dropdown. */
 /** The other gates of this level a selected gate can lead out of. */
@@ -1600,11 +1700,17 @@ const setGateTarget = (v: string) => {
 /** A room trigger needs a second player start, where he arrives: ticking one on a gate nothing leads to makes that arrival gate beside it (drag it to the spot). */
 const setInstant = (g: GateDef, on: boolean) => {
   setFlag(g, 'instant', on)
-  if (!on) { delete g.arriveOpen; return }
+  if (!on) { delete g.arriveOpen; delete g.channel; delete g.cut; return }
   const list = (level.value.gates ??= [])
   if (g.link !== undefined || list.some((o) => o.link === list.indexOf(g))) return
   list.push({ x: Math.min(g.x + g.w + 60, level.value.world.w - g.w), y: g.y, w: g.w, h: g.h, to: g.to, instant: true })
   g.link = list.length - 1
+}
+/** A Player Warp fired by a button channel ('' : by touching its box). */
+const setWarpChannel = (g: GateDef, v: string) => {
+  const n = Number(v)
+  if (v === '' || !Number.isFinite(n)) delete g.channel
+  else g.channel = n
 }
 const gateTargets = computed(() => { void campaignOrder.value; return LEVELS.map((l, i) => ({ id: l.id, label: t('umbrella.level', { n: i + 1 }) })) })
 
@@ -2244,7 +2350,7 @@ const paint = (now: number) => {
   // A camouflaged removable cloud looks like any cloud: the editor marks it with a dashed outline so it is not lost.
   for (const p of world.platforms) if (p.vanish && p.camouflage) strokeRect(ctx, p, 'rgba(255,170,60,0.85)', [5 / s, 4 / s])
   // Off-world things (a lunge resting off-screen) still need an outline to grab.
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       const off = r.x < 0 || r.y < 0 || r.x + r.w > L.world.w || r.y + r.h > L.world.h
@@ -2303,8 +2409,22 @@ const paint = (now: number) => {
     })
   }
 
+  // A coin group selected whole: one box around the group, not a box per coin.
+  const wholeGroup = selectedCoinGroup.value
+  if (wholeGroup !== undefined) {
+    const box = coinsBounds((L.coins ?? []).filter((c) => c.group === wholeGroup), COIN_R, 4)
+    if (box) strokeRect(ctx, box, '#4ade80')
+  }
+  // The open coin group (double-clicked): a dashed gold box around it and each coin's own box, to pick them one by one.
+  if (openGroup.value !== null) {
+    const members = (L.coins ?? []).filter((c) => c.group === openGroup.value)
+    const box = coinsBounds(members, COIN_R, 8)
+    if (box) strokeRect(ctx, box, 'rgba(250,204,21,0.9)', [8 / s, 5 / s])
+    for (const c of members) strokeRect(ctx, coinBox(c), 'rgba(255,255,255,0.7)', [3 / s, 3 / s])
+  }
   // A group: every member outlined (no single-item handles while there are several).
   for (const m of multi.value) {
+    if (wholeGroup !== undefined) break
     if (m?.type === 'entity' && entityOf(m)) {
       const r = shownRect(m)
       const c = centerOf(r)
@@ -2367,7 +2487,7 @@ const paint = (now: number) => {
       ctx.fillText(`${deg}°`, rh.x + hs + cssPx(6), rh.y)
       ctx.fillStyle = '#4ade80'
     }
-    if (sel.group !== 'checkpoints') {
+    if (sel.group !== 'checkpoints' && sel.group !== 'coins') {
       const k = knobOf(sel)
       if (coarse.value) {
         // On a finger the knob stands off the corner on a short stalk.
@@ -2405,6 +2525,10 @@ const paint = (now: number) => {
   if (drag?.mode === 'create') {
     const a = drag.start, b = drag.now
     strokeRect(ctx, { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) }, '#60a5fa', [6 / s, 4 / s])
+    // The Coin tool: the coins the drag will place, as outlines.
+    if (drag.tool === 'coin' && (Math.abs(b.x - a.x) > 6 || Math.abs(b.y - a.y) > 6)) {
+      for (const q of coinGrid(a, b, Math.max(0, MAX_COINS - (L.coins?.length ?? 0)), (v) => snapV(v))) drawCoin(ctx, q, 0, true)
+    }
   }
 }
 /** The screen a scrolling level opens on: one view centred on the spawn, kept inside the world. */
@@ -2548,6 +2672,20 @@ onUnmounted(() => {
           <div v-if="openMenu === m.id" class="menu-list" role="menu">
             <template v-for="(id, i) in m.items" :key="`${m.id}-${i}`">
               <div v-if="id === '-'" class="menu-sep" role="separator" />
+              <template v-else-if="id === '>old'">
+                <button class="menu-item" role="menuitem" aria-haspopup="true" :aria-expanded="oldOpen" @click="oldOpen = !oldOpen">
+                  <span class="menu-check" />
+                  <span class="menu-label">{{ t('umbrellaEditor.menu.oldElements') }}</span>
+                  <span class="menu-sub">{{ oldOpen ? '▾' : '▸' }}</span>
+                </button>
+                <template v-if="oldOpen">
+                  <button v-for="tl in archivedTools" :key="tl.id" class="menu-item sub" role="menuitem" @click="pickArchived(tl.id)">
+                    <span class="menu-check">{{ tool === tl.id ? '✓' : '' }}</span>
+                    <span class="menu-label">{{ tl.icon }} {{ toolLabel(tl.id) }}</span>
+                    <kbd>{{ fmtKeys(tl.keys) }}</kbd>
+                  </button>
+                </template>
+              </template>
               <button v-else class="menu-item" role="menuitem" :disabled="!cmdEnabled(id)" @click="runCmd(id)">
                 <span class="menu-check">{{ commands[id]?.checked?.() ? '✓' : '' }}</span>
                 <span class="menu-label">{{ cmdLabel(id) }}</span>
@@ -2713,6 +2851,7 @@ onUnmounted(() => {
           <label class="row">{{ t('umbrellaEditor.prop.screenH') }} <input v-model.number="level.view.h" class="field num" type="number" min="100" step="10" /></label>
         </div>
         <p class="hint">{{ t(level.view ? 'umbrellaEditor.scrollHint' : 'umbrellaEditor.wholeHint') }}</p>
+        <label class="check" :title="t('umbrellaEditor.autoOpenHint')"><input type="checkbox" :checked="!level.noAutoOpen" @change="setAutoOpen(($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.autoOpen') }}</label>
         <label class="check" :class="{ off: !scrolls }" :title="t('umbrellaEditor.screenTransitionsHint')"><input type="checkbox" :disabled="!scrolls" :checked="!!level.screenTransitions" @change="setLevelFlag('screenTransitions', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.screenTransitions') }}</label>
         <label class="check" :class="{ off: !!level.screenTransitions }" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :disabled="!!level.screenTransitions" :checked="!!level.verticalCamera" @change="setLevelFlag('verticalCamera', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.verticalCamera') }}</label>
         <p class="hint">{{ t('umbrellaEditor.screenTransitionsHint') }}</p>
@@ -2736,14 +2875,24 @@ onUnmounted(() => {
 
         <div class="head">{{ t('umbrellaEditor.selectionTitle') }}</div>
         <template v-if="multi.length > 1">
-          <div class="kind">{{ t('umbrellaEditor.multiSelected', { n: multi.length }) }}</div>
-          <p class="hint">{{ t('umbrellaEditor.multiHint') }}</p>
+          <template v-if="selectedCoinGroup !== undefined">
+            <div class="kind">{{ t('umbrellaEditor.coinGroup', { n: multi.length }) }}</div>
+            <p class="hint">{{ t('umbrellaEditor.coinGroupHint') }}</p>
+            <div class="row actions">
+              <button class="btn" @click="pickSingleCoins">⬚ {{ t('umbrellaEditor.coinGroupOpen') }}</button>
+            </div>
+          </template>
+          <template v-else>
+            <div class="kind">{{ t('umbrellaEditor.multiSelected', { n: multi.length }) }}</div>
+            <p class="hint">{{ t('umbrellaEditor.multiHint') }}</p>
+          </template>
           <div class="row actions">
             <button class="btn" @click="runCmd('duplicate')">⧉ {{ t('umbrellaEditor.cmd.duplicate') }} <kbd>{{ cmdKeys('duplicate') }}</kbd></button>
             <button class="btn red" @click="runCmd('delete')">🗑 {{ t('umbrellaEditor.cmd.delete') }} <kbd>{{ cmdKeys('delete') }}</kbd></button>
           </div>
         </template>
-        <p v-else-if="!selected" class="hint">{{ t(selection?.type === 'spawn' ? 'umbrellaEditor.spawnSelected' : 'umbrellaEditor.nothingSelected') }}</p>
+        <p v-else-if="!selected" class="hint">{{ t(selection?.type === 'spawn' ? 'umbrellaEditor.spawnSelected' : openGroup !== null ? 'umbrellaEditor.coinGroupPicking' : 'umbrellaEditor.nothingSelected') }}</p>
+        <p v-if="selected?.group === 'coins' && openGroup !== null" class="hint">{{ t('umbrellaEditor.coinGroupPicking') }}</p>
         <template v-if="selection?.type === 'spawn'">
           <div class="pair">
             <label class="row">x <input v-model.number="level.spawn.x" class="field num" type="number" /></label>
@@ -2861,7 +3010,16 @@ onUnmounted(() => {
               </select>
             </label>
             <label class="check"><input type="checkbox" :checked="!!selectedGate.instant" @change="setInstant(selectedGate, ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateInstant') }}</label>
-            <label v-if="selectedGate.instant && selectedGate.link !== undefined" class="check"><input type="checkbox" :checked="!!selectedGate.arriveOpen" @change="setFlag(selectedGate, 'arriveOpen', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateArriveOpen') }}</label>
+            <template v-if="selectedGate.instant && selectedGate.link !== undefined">
+              <label class="row">{{ t('umbrellaEditor.prop.warpTrigger') }}
+                <select class="field" :value="selectedGate.channel ?? ''" @change="setWarpChannel(selectedGate, ($event.target as HTMLSelectElement).value)">
+                  <option value="">{{ t('umbrellaEditor.prop.warpTouch') }}</option>
+                  <option v-for="c in CHANNELS" :key="c" :value="c" :style="{ color: channelColor(c) }">● {{ t('umbrellaEditor.prop.channel', { n: c }) }}</option>
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" :checked="!selectedGate.cut" @change="setFlag(selectedGate, 'cut', !($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.warpFade') }}</label>
+              <label class="check"><input type="checkbox" :checked="!!selectedGate.arriveOpen" @change="setFlag(selectedGate, 'arriveOpen', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gateArriveOpen') }}</label>
+            </template>
             <p class="hint">{{ t(selectedGate.instant ? 'umbrellaEditor.gateInstantHint' : 'umbrellaEditor.gateHint') }}</p>
           </template>
           <template v-if="selectedTimer">
@@ -3367,6 +3525,8 @@ onUnmounted(() => {
 .menu-check { width: 12px; color: var(--accent); }
 .menu-label { flex: 1; }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+.menu-sub { opacity: 0.7; }
+.menu-item.sub { padding-left: 22px; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .body { flex: 1; min-height: 0; display: flex; }
 .panel {

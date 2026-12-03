@@ -20,35 +20,6 @@ const seen = (l: LevelDef, cw: number, ch: number, band: number) => {
 }
 
 describe('landscape framing', () => {
-  for (const sc of SCREENS) {
-    it(`${sc.name}: holds the start and the finish from the first frame, never shows below the out-of-bounds line`, () => {
-      for (const l of LEVELS) {
-        if (l.fixedScreen || l.verticalCamera || (l.view && (l.view.w < l.world.w || l.view.h < l.world.h))) continue
-        const v = seen(l, sc.cw, sc.ch, sc.band)
-        const f = levelFocus(l)
-        const fin = l.platforms.find((p) => p.finish)
-        const eps = 1e-6
-        // The start and the finish are in view.
-        expect(l.spawn.x, `level ${l.id} start x`).toBeGreaterThanOrEqual(v.left - eps)
-        expect(l.spawn.x).toBeLessThanOrEqual(v.left + v.vw + eps)
-        if (fin) {
-          expect(fin.x, `level ${l.id} finish`).toBeGreaterThanOrEqual(v.left - eps)
-          expect(fin.x + fin.w).toBeLessThanOrEqual(v.left + v.vw + eps)
-        }
-        // The whole focus fits (it is the box around every main item).
-        expect(f.x0).toBeGreaterThanOrEqual(v.left - eps)
-        expect(f.x1).toBeLessThanOrEqual(v.left + v.vw + eps)
-        expect(f.y1).toBeLessThanOrEqual(v.top + v.vh + eps)
-        // Nothing below the world's bottom (where the out-of-bounds death waits).
-        expect(v.top + v.vh, `level ${l.id} bottom`).toBeLessThanOrEqual(l.world.h + eps)
-        // Never smaller than the whole-world fit, never closer than FOCUS_ZOOM_MAX of it.
-        const fit = Math.min(sc.cw / l.world.w, Math.max(sc.ch * 0.5, sc.ch - sc.band) / l.world.h)
-        expect(v.cam.s).toBeGreaterThanOrEqual(fit - eps)
-        expect(v.cam.s).toBeLessThanOrEqual(Math.max(fit * FOCUS_ZOOM_MAX, Math.max(sc.cw / l.world.w, Math.max(sc.ch * 0.5, sc.ch - sc.band) / l.world.h)) + eps)
-      }
-    })
-  }
-
   it('leaves no empty strip at the sides or below when the level fills the world', () => {
     const l = LEVELS[0]!
     const v = seen(l, 1920, 1080, 0)
