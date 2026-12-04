@@ -11,11 +11,11 @@ Umbrella — changelog (newest first)
 - [x] Level editor: the Timer is renamed "Timed trigger" (palette, inspector and its tool hint), in all 21 languages
 - [x] Player Warp option "Visible in the game" (like the Timed trigger's): the warp's blue box and arrow are drawn in play, so a designer can make visible warps; absent, it stays invisible in play
 - [x] Deploy: an earlier revision whose tag is moved to another commit is rebuilt instead of served from the build cache (revision 21 now carries this work)
+- [x] Revision 24 is folded into revision 21 and removed: GDD.md pins the current revision to 21 (`<!-- current revision: 21 -->`, read by scripts/revision.mjs), so main deploys to /umbrella/21/; /umbrella/24/ is gone
+- [x] The fullscreen button's icon sits in the middle of its button
 - [x] Default camera: the Screen transitions camera without the room cuts. One screen is fitted and centred on any device, nothing outside it is drawn, and it follows the player smoothly inside the world. Screen transitions, Fixed Screen and Vertical Camera levels keep their cameras
+- [x] (2026-12-02) Level editor: Room trigger and Room player start tools in the Build palette (Shift+R / Shift+S). Drag the trigger box, the tool then switches to the room start: click where the player arrives (on a platform he stands ready, in the air he falls in); the two link by themselves. Selections read Room trigger / Room player start instead of Bonus Room, the arrival point shows a ☺. A problem is listed when room triggers exist but Screen transitions is off. New strings in all 21 languages (since replaced by the Player Warp)
 - New strings in all 21 languages
-
-== Revision 24 — 2026-12-02 ==
-- [x] Level editor: Room trigger and Room player start tools in the Build palette (Shift+R / Shift+S). Drag the trigger box, the tool then switches to the room start: click where the player arrives (on a platform he stands ready, in the air he falls in); the two link by themselves. Selections read Room trigger / Room player start instead of Bonus Room, the arrival point shows a ☺. A problem is listed when room triggers exist but Screen transitions is off. New strings in all 21 languages
 
 == Revision 23 — 2026-12-02 ==
 - [x] Fullscreen button at the end of the top bar (campaign, player levels, editor test): enters fullscreen like an app and turns into an exit button while fullscreen; Esc leaves too. Shown only in a browser that allows it (not in the native app, an installed web app, iPhone Safari or portal frames without fullscreen). New strings in all 21 languages

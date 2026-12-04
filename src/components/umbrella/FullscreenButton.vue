@@ -23,9 +23,12 @@ const { available, active, toggle } = useFullscreen()
 </template>
 
 <style scoped>
+/* A block in the middle of the button, like the level-grid icon: inline it sat on the text baseline, off centre. */
 .fs-ico {
-  width: 1.05em;
-  height: 1.05em;
+  display: block;
+  margin: auto;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.2;

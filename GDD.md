@@ -94,6 +94,7 @@ Administer a test in Level 1, getting from the Start to the Finish. Send the num
 Then add Level 2. Test an upward slope of an air current and how it feels. This may make us tweak the mid-air acceleration turning speed. Send the prototype in Discord.
 Then add Level 3. Test how it feels when the character drops through the air current and onto the Finish platform. 
 
+<!-- current revision: 21 -->
 ## Revision 1
 Hey bro, here's some improvements I wanted to tinker with:
 
@@ -394,6 +395,16 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 · The loading screen draws in the game's display font from the first frame.
 **Builds**
 · `pnpm build:poki-jam-playtest`: the Poki playtest build in the drawn look, playing only the jam / Playtest Build chapter.
+**Level editor**
+· Player Warp (the former room trigger, blue in the editor) with its exit: touching it, or a button switching on its channel, moves the player to the exit, with or without a black fade, umbrella open if he arrives in the air; it can be made visible in the game.
+· Common Coin tool: a click places one coin, a drag fills a box with a grid; one click selects the grid, a double-click opens it to pick single coins.
+· Palette groups Warps (Bonus Room, Player Warp) and Collectibles (Common Coin, Umbrella Coin, Medallion); the old hint boards are under Level → Old elements; the Timer is now the Timed trigger.
+· Level option Auto Open umbrella (on by default).
+**Players**
+· Common coins and a wallet counter (0–999,999, saved) top left.
+· A trigger more than half covered by something solid does not work (cheat mode logs "Trigger Obscured").
+· One camera for every level: one screen fitted on any device, following the player smoothly (Screen transitions, Fixed Screen and Vertical Camera keep theirs).
+· No more deaths when wedged between the corners of sloped platforms.
 
 ## Revision 22
 **Level design**
@@ -407,8 +418,3 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 ## Revision 23
 **Interface**
 · Fullscreen button in the top bar of the browser game (enter / exit), so it plays like an app; hidden in the native app, an installed web app and where the browser or portal refuses fullscreen.
-
-## Revision 24
-**Level editor**
-· Room trigger (Shift+R) and Room player start (Shift+S) tools: drag the trigger, then click where the player arrives (standing on a platform or falling in); selections are named by role.
-· Problem shown when room triggers exist but Screen transitions is off (the camera would not stay in each room).
