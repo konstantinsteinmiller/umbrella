@@ -57,7 +57,9 @@ describe('umbrella engine', () => {
 
   it('a long closed fall splats on landing (level 12)', () => {
     const w = level(12)
-    w.player.y += 60
+    // Just under the spawn ledge (not inside it: inside, he is now lifted back onto it).
+    const ledge = LEVELS[11]!.platforms[0]!
+    w.player.y = ledge.y + ledge.h + 1
     w.player.open = false
     const ev = run(w, 10)
     expect(ev).toContain('splat')

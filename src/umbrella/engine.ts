@@ -828,6 +828,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   }
 
   // ── Move + collide (axis-separated AABB) ──
+  const yBeforeMove = pl.y
   const wasGrounded = pl.grounded
   const impactSpeed = pl.vy
   let slam = false
@@ -882,6 +883,35 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     const fromAbove = pl.y + pl.h - p.y <= Math.max(8, pl.vy * dt + Math.abs(p.dy) + 2)
     // A one-way ledge only catches a fall: rising through it, or inside it from the side, he passes.
     if (oneWay(i) && (!fromAbove || pl.vy < 0)) continue
+    // Not a landing: he is inside it some other way. A slope's push or its downhill snap (both blind to upright
+    // platforms) can leave him a few px into a floor or a wall where a slope meets it, which this pass used to read as a
+    // bump from below and answer by moving him under the whole platform (through the floor and out of the level). Take
+    // the shallowest way out instead: sideways when he is only just inside its columns, up onto it when he is not rising
+    // and nearer its top; only a real rise into a ceiling goes under it.
+    if (!fromAbove) {
+      const up = pl.y + pl.h - p.y
+      const down = p.y + p.h - pl.y
+      const left = pl.x + pl.w - p.x
+      const right = p.x + p.w - pl.x
+      const side = Math.min(left, right)
+      if (side < down && (pl.vy < 0 || side < up)) {
+        if (left < right) {
+          pl.x = p.x - pl.w
+          if (pl.vx > 0) pl.vx = 0
+        } else {
+          pl.x = p.x + p.w
+          if (pl.vx < 0) pl.vx = 0
+        }
+        continue
+      }
+      if (pl.vy >= 0 && up <= down) {
+        pl.y = p.y - pl.h
+        pl.vy = 0
+        pl.grounded = true
+        standing = i
+        continue
+      }
+    }
     if (fromAbove) {
       pl.y = p.y - pl.h
       pl.vy = 0
@@ -1251,8 +1281,9 @@ pl.standing = standing
     }
   }
 
-  // Falling for too long in the play field (design doc) counts as out of bounds too.
-  pl.fallTime = !pl.grounded && !pl.open && pl.vy > 0 ? pl.fallTime + dt : 0
+  // Falling for too long in the play field (design doc) counts as out of bounds too. Only a tick he really went down
+  // counts: wedged in a V between a slope's steep face and a wall he is held up (not grounded, gravity still pulling).
+  pl.fallTime = !pl.grounded && !pl.open && pl.vy > 0 && pl.y > yBeforeMove + 0.5 ? pl.fallTime + dt : 0
   const fellTooLong = t.maxFallTime > 0 && pl.fallTime >= t.maxFallTime
 
   // Out of bounds: past the bottom (or far off a side) of the play field.
