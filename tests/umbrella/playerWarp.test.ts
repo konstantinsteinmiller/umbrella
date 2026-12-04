@@ -41,6 +41,14 @@ describe('Player Warp', () => {
     const heard = run(w, 3)
     expect(heard).not.toContain('button')
   })
+  it('a button set into a cloud\'s drawn puffs but on its hitbox (inset) is not obscured, and standing there presses it', () => {
+    // Level 4's channel-6 button: 14 px tall, its bottom 10 px into the pillar's drawing, 5 px above its hitbox top.
+    const pillar = { x: 250, y: 490, w: 120, h: 460, cloud: true, inset: 15 }
+    const sunk = { x: 280, y: 486, w: 60, h: 14, channel: 1 }
+    const w = createWorld({ ...base, platforms: [pillar], buttons: [sunk], spawn: { x: 310, y: 505 } }, size)
+    expect(obscured(w, sunk)).toBe(false)
+    expect(run(w, 3)).toContain('button')
+  })
   it('a one-way ledge or a removable cloud never obscures, a shut channel platform only while it is there', () => {
     const r = { x: 0, y: 0, w: 100, h: 100 }
     const mk = (p: object) => createWorld({ ...base, platforms: [floor, { x: 0, y: 0, w: 100, h: 100, ...p }] }, size)

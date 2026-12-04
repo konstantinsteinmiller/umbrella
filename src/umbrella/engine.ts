@@ -443,8 +443,10 @@ export const obscured = (w: World, r: { x: number; y: number; w: number; h: numb
     const oy = Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y)
     if (ox > 0 && oy > 0) covered += ox * oy
   }
-  for (const p of w.platforms) if (!p.oneWay && platformActive(w, p)) add(p)
-  for (const h of w.hazards) if (h.kind === 'pillar' && contactOf(h) !== 'deadly') add(h)
+  // Their collision boxes (the inset applied), not the drawings: a cloud whose drawn puffs overhang its hitbox does not
+  // bury a button set on the surface the player actually stands on.
+  for (const p of w.platforms) if (!p.oneWay && platformActive(w, p)) add(colOf(p))
+  for (const h of w.hazards) if (h.kind === 'pillar' && contactOf(h) !== 'deadly') add(colOf(h))
   return covered > area * OBSCURED_SHARE
 }
 
