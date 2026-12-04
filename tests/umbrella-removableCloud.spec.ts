@@ -24,7 +24,7 @@ describe('a removable cloud', () => {
   it('blocks nothing: the player walks straight through it and stays on the ground', () => {
     const w = createWorld(level())
     expect(platformActive(w, w.platforms[1]!)).toBe(false)
-    run(w, 2.5, { ...none, right: true })
+    run(w, 1.5, { ...none, right: true }) // past the cloud (x 420), short of the floor's end (x 740)
     expect(w.player.x).toBeGreaterThan(420)
     expect(w.player.grounded).toBe(true)
     expect(w.phase).toBe('play')

@@ -1,6 +1,7 @@
 Umbrella — changelog (newest first)
 
 == Revision 21 — 2026-12-03 ==
+- [x] (2026-12-04) Designer tuning export of 4 Dec (umbrella-tuning-2026-12-04T06-23-58.json) imported: walk speed 250 → 310, walk ramp-up 0.35 → 0.2 s, air speed 260 → 290. The per-level wind speeds and mover periods in the export (levels 1029, 1030, 1032, 1065, 1067, 1068) already matched the campaign data
 - [x] Common coins and the wallet: a coin counter top left (opposite the Umbrella Coin badge) counts 0–999,999 in the player's language and is kept in the save (cloud saves carry it). Coins come back and pay out on every run of a campaign level; a checkpoint revive keeps the ones already taken. Editor tests, player and community levels count up for the visit only. Coins spin and bob and chime, the chime stepping up in pitch along a quick run. For now a coin is a black and white copy of the shop coin picture
 - [x] Level editor, Common Coin tool (E): a click places one coin, a drag fills the box with a grid of coins 40 px apart (outlined while dragging). One click on a coin of a grid selects the whole group; a double-click (or "Pick single coins") opens it so single coins can be selected and deleted to make a shape
 - [x] Player Warp (the room trigger, now blue in the editor): touching it moves the player to its exit; with "Activated by" set to a button channel it fires the moment that channel turns on, wherever the player is. "Black fade transition" (off: a straight cut) and "Umbrella open if in the air" stay in its inspector
