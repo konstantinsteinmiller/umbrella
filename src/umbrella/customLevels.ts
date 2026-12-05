@@ -82,6 +82,11 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.signs && (!Array.isArray(l.signs) || !l.signs.every((g) => isRect(g) && (g.kind === undefined || g.kind === 'drop' || g.kind === 'float')))) return null
   if (l.arrows && (!Array.isArray(l.arrows) || !l.arrows.every((a) => !!a && num(a.x) && num(a.y) && num(a.size) && a.size > 0 && (a.angle === undefined || num(a.angle))))) return null
   if (l.pictures && (!Array.isArray(l.pictures) || !l.pictures.every((p) => isRect(p) && (p.image === undefined || isImageId(p.image)) && (p.frame === undefined || typeof p.frame === 'boolean') && (p.ropes === undefined || typeof p.ropes === 'boolean') && (p.angle === undefined || num(p.angle)) && (p.pad === undefined || (num(p.pad) && p.pad >= 0 && p.pad <= 200))))) return null
+  if (l.deathZones && (!Array.isArray(l.deathZones) || !l.deathZones.every(isRect))) return null
+  if (l.cameraWalls && (!Array.isArray(l.cameraWalls) || !l.cameraWalls.every((c) => !!c && (c.dir === 'v' || c.dir === 'h') && Number.isInteger(c.col) && Number.isInteger(c.row) && c.col >= 0 && c.row >= 0))) return null
+  const badCutscene = (c: unknown) => c !== undefined && (!c || typeof c !== 'object' || Array.isArray(c) ||
+    !Object.entries(c).every(([k, v]) => (k === 'off' ? typeof v === 'boolean' : ['pan', 'hold', 'open'].includes(k) && num(v) && v >= 0)))
+  if ((l.buttons ?? []).some((b) => badCutscene(b.cutscene)) || (l.timers ?? []).some((m) => badCutscene(m.cutscene))) return null
   if (l.lessons && (!Array.isArray(l.lessons) || !l.lessons.every((p) => isRect(p) && LESSON_KINDS.includes(p.kind) && (p.ropes === undefined || typeof p.ropes === 'boolean')))) return null
   if (l.platforms.some((p) => p.channel !== undefined && !num(p.channel))) return null
   if (l.platforms.some((p) => p.angle !== undefined && !num(p.angle))) return null

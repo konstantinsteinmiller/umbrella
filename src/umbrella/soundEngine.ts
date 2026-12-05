@@ -33,6 +33,8 @@ export interface SoundEngine {
   /** Play a recorded one-shot (a designer's uploaded effect) on the SFX bus, panned −1..1. */
   /** `rate`: playback speed (pitch with it); 1 = as recorded. */
   playBuffer: (buffer: AudioBuffer, pan?: number, gain?: number, rate?: number) => void
+  /** Stream a recording on the SFX bus until stopped: looping (`loop`), or once from `offset` s in. `killVoices` stops it too. */
+  streamBuffer: (buffer: AudioBuffer, opts?: { gain?: number; loop?: boolean; offset?: number }) => { stop: () => void }
   /** Start the wind layers (idempotent). */
   startAmbience: (at?: number) => void
   setAmbience: (s: AmbienceState, at?: number) => void
@@ -58,7 +60,7 @@ export const createSoundEngine = (ctx: BaseAudioContext, dest: AudioNode, seed: 
   let ambience: Ambience | null = null
   let composer: Composer | null = null
   let track: AudioBufferSourceNode | null = null
-  type Voice = { gains: GainNode[]; until: number }
+  type Voice = { gains: GainNode[]; until: number; srcs?: AudioBufferSourceNode[] }
   const voices = new Set<Voice>()
   let whistle: Voice | null = null
   let levels: MixLevels = { master: 1, music: 1, sfx: 1, wind: 1 }
@@ -83,7 +85,10 @@ export const createSoundEngine = (ctx: BaseAudioContext, dest: AudioNode, seed: 
       g.gain.setTargetAtTime(0, now(), 0.008)
     }
     voices.delete(v)
-    setTimeout(() => { for (const g of v.gains) g.disconnect() }, 80)
+    setTimeout(() => {
+      for (const g of v.gains) g.disconnect()
+      for (const src of v.srcs ?? []) { try { src.stop() } catch { /* never started or already stopped */ } }
+    }, 80)
   }
 
   const duck = (db: number, hold: number, at = now()) => {
@@ -149,6 +154,21 @@ export const createSoundEngine = (ctx: BaseAudioContext, dest: AudioNode, seed: 
       src.connect(dry)
       src.start(now())
       voices.add({ gains: [dry], until: now() + buffer.duration / rate + 0.2 })
+    },
+    streamBuffer: (buffer, { gain = 1, loop = false, offset = 0 } = {}) => {
+      prune()
+      const dry = ctx.createGain()
+      dry.gain.value = gain
+      dry.connect(mix.sfx.dry)
+      const src = ctx.createBufferSource()
+      src.buffer = buffer
+      src.loop = loop
+      src.connect(dry)
+      const from = Math.max(0, Math.min(buffer.duration - 0.01, offset))
+      src.start(now(), from)
+      const v: Voice = { gains: [dry], until: loop ? Infinity : now() + buffer.duration - from + 0.2, srcs: [src] }
+      voices.add(v)
+      return { stop: () => { if (voices.has(v)) retire(v) } }
     },
     startAmbience: (at = now()) => {
       if (ambience) return

@@ -18,6 +18,7 @@ import { drawSignVector } from './signArt'
 import { drawArrow, drawPicture } from './pictureArt'
 import { drawLesson } from './lessonArt'
 import { frameFocus } from './cameraFocus'
+import { clampToRegion, inRegion, regionOfView, roomAt, roomGrid, wallRegion } from './cameraWalls'
 import { cloudPath } from './cloudShape'
 import { PUFF_FADE, puffLayout, puffRand, type Puff } from './puffs'
 import { isTurned } from './turnedBox'
@@ -45,6 +46,8 @@ export interface Camera {
   s: number
   ox: number
   oy: number
+  /** The room / default camera: the one screen it shows (world units); only that is drawn. */
+  view?: { x: number; y: number; w: number; h: number }
 }
 
 /** Where each world's camera looks (smoothed); a new world (restart) snaps. */
@@ -210,11 +213,27 @@ export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } 
   const { w: ww, h: wh } = w.level.world
   const v = defaultScreen(w.level)
   const pl = w.player
-  const goal = {
+  let goal = {
     x: Math.max(0, Math.min(ww - v.w, pl.x + pl.w / 2 - v.w / 2)),
     y: Math.max(0, Math.min(wh - v.h, pl.y + pl.h / 2 - v.h / 2))
   }
   let c = defaultCams.get(w)
+  // Camera walls (cameraWalls.ts): the camera keeps to the region of rooms it is in. The player may leave it (falling past a
+  // doorway into a trap room); once he stands on ground outside it, the camera cuts to his room.
+  const g = w.level.cameraWalls?.length ? roomGrid(w.level) : null
+  if (g) {
+    const px = pl.x + pl.w / 2
+    const py = pl.y + pl.h / 2
+    const r = roomAt(g, px, py)
+    const own = wallRegion(w.level, g, r.col, r.row)
+    let region = c ? regionOfView(w.level, g, c.x, c.y) : own
+    const same = own.x0 === region.x0 && own.y0 === region.y0 && own.x1 === region.x1 && own.y1 === region.y1
+    if (c && !same && pl.grounded && !inRegion(region, px, py)) {
+      region = own
+      c = undefined
+    }
+    goal = clampToRegion(goal, v.w, v.h, region, w.level.world)
+  }
   if (!c) defaultCams.set(w, (c = { ...goal }))
   else if (dt > 0) {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * DEFAULT_CAM_FOLLOW)
@@ -222,6 +241,57 @@ export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } 
     c.y += (goal.y - c.y) * k
   }
   return { x: c.x, y: c.y }
+}
+
+// ── Camera shots: a cutscene (doorCutscene.ts) looks somewhere else for a while ──
+/** Where a cutscene points the camera: the world point to centre on, mixed over the camera's own view by `mix` (0: the
+ *  camera as it is, 1: centred on the point). */
+export interface CameraShot { x: number; y: number; mix: number }
+const shots = new WeakMap<World, CameraShot>()
+export const setCameraShot = (w: World, shot: CameraShot | null): void => { if (shot) shots.set(w, shot); else shots.delete(w) }
+
+/** The centre of what the camera shows right now (world units), or null where it never moves (a fixed screen, a whole-world view). */
+export const cameraCentre = (w: World): { x: number; y: number } | null => {
+  if (hasRooms(w.level)) {
+    const at = roomCameraAt(w, 0)
+    return { x: at.x + w.level.view!.w / 2, y: at.y + w.level.view!.h / 2 }
+  }
+  if (w.level.fixedScreen) return null
+  if (usesDefaultCamera(w.level)) {
+    const v = defaultScreen(w.level)
+    if (v.w >= w.level.world.w && v.h >= w.level.world.h) return null
+    const at = defaultCameraAt(w, 0)
+    return { x: at.x + v.w / 2, y: at.y + v.h / 2 }
+  }
+  return { x: w.player.x + w.player.w / 2, y: w.player.y + w.player.h / 2 }
+}
+
+/** One screen of the camera, in world units (what a cut-or-pan decision measures against). */
+export const cameraScreen = (w: World): { w: number; h: number } => (hasRooms(w.level) ? w.level.view! : defaultScreen(w.level))
+
+/** Where the camera centres to show this box: the room it is in (rooms), or the box's centre kept inside the world and inside
+ *  the camera walls' region around it (the default camera). Null where the camera never moves. */
+export const shotCentre = (w: World, box: { x: number; y: number; w: number; h: number }): { x: number; y: number } | null => {
+  const l = w.level
+  const bx = box.x + box.w / 2
+  const by = box.y + box.h / 2
+  if (hasRooms(l)) {
+    const v = l.view!
+    const col = Math.max(0, Math.min(Math.ceil(l.world.w / v.w - 1e-6) - 1, Math.floor(bx / v.w)))
+    const row = Math.max(0, Math.min(Math.ceil(l.world.h / v.h - 1e-6) - 1, Math.floor(by / v.h)))
+    const o = roomOrigin(col, row, v.w, v.h, l.world.w, l.world.h)
+    return { x: o.x + v.w / 2, y: o.y + v.h / 2 }
+  }
+  if (cameraCentre(w) === null) return null
+  if (!usesDefaultCamera(l)) return { x: bx, y: by }
+  const v = defaultScreen(l)
+  let at = { x: Math.max(0, Math.min(l.world.w - v.w, bx - v.w / 2)), y: Math.max(0, Math.min(l.world.h - v.h, by - v.h / 2)) }
+  const g = l.cameraWalls?.length ? roomGrid(l) : null
+  if (g) {
+    const r = roomAt(g, bx, by)
+    at = clampToRegion(at, v.w, v.h, wallRegion(l, g, r.col, r.row), l.world)
+  }
+  return { x: at.x + v.w / 2, y: at.y + v.h / 2 }
 }
 
 /** Forget where the follow camera was: the next frame looks straight at the player (after he was moved across the level). */
@@ -233,6 +303,22 @@ export const snapCamera = (w: World): void => {
 }
 
 export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 0): Camera => {
+  const cam = ownCamera(w, cw, ch, dt, padBottom)
+  const shot = shots.get(w)
+  if (!shot || shot.mix <= 0) return cam
+  // A cutscene's shot: the view slides from its own centre toward the shot's point.
+  const fh = isPortrait(cw, ch) ? ch : Math.max(ch * 0.5, ch - Math.max(0, padBottom))
+  const dx = (shot.x - (cw / 2 - cam.ox) / cam.s) * Math.min(1, shot.mix)
+  const dy = (shot.y - (fh / 2 - cam.oy) / cam.s) * Math.min(1, shot.mix)
+  return {
+    s: cam.s,
+    ox: cam.ox - dx * cam.s,
+    oy: cam.oy - dy * cam.s,
+    ...(cam.view ? { view: { ...cam.view, x: cam.view.x + dx, y: cam.view.y + dy } } : {})
+  }
+}
+
+const ownCamera = (w: World, cw: number, ch: number, dt: number, padBottom: number): Camera => {
   const { w: ww, h: wh } = w.level.world
   const view = w.level.view
   const whole = !view || (view.w >= ww && view.h >= wh)
@@ -248,7 +334,7 @@ export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 
     const v = w.level.view!
     const s = Math.min(cw / v.w, fh / v.h)
     const at = roomCameraAt(w, dt)
-    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s }
+    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s, view: { x: at.x, y: at.y, w: v.w, h: v.h } }
   }
   if (w.level.fixedScreen) {
     const s = Math.min(cw / ww, fh / wh)
@@ -258,7 +344,7 @@ export const cameraFor = (w: World, cw: number, ch: number, dt = 0, padBottom = 
     const v = defaultScreen(w.level)
     const s = Math.min(cw / v.w, fh / v.h)
     const at = defaultCameraAt(w, dt)
-    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s }
+    return { s, ox: (cw - v.w * s) / 2 - at.x * s, oy: (fh - v.h * s) / 2 - at.y * s, view: { x: at.x, y: at.y, w: v.w, h: v.h } }
   }
   // Vertical Camera levels keep the follow camera below (open to the sky above the level's top).
   // A whole-world level on a landscape screen: a static view zoomed on what is in it (cameraFocus.ts), so the start
@@ -1055,6 +1141,26 @@ export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y
   ctx.restore()
 }
 
+/** A Death Zone (the editor only; it is invisible in play): a Player Warp's dashed box in red, with a skull. */
+export const drawDeathZone = (ctx: CanvasRenderingContext2D, z: { x: number; y: number; w: number; h: number }, time: number) => {
+  ctx.save()
+  ctx.fillStyle = HAZARD
+  ctx.strokeStyle = HAZARD
+  ctx.globalAlpha = 0.18
+  ctx.fillRect(z.x, z.y, z.w, z.h)
+  ctx.globalAlpha = 0.9
+  ctx.lineWidth = 2
+  ctx.setLineDash([8, 6])
+  ctx.lineDashOffset = -time * 10
+  ctx.strokeRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2)
+  ctx.setLineDash([])
+  ctx.font = `700 ${Math.max(14, Math.min(40, Math.min(z.w, z.h) * 0.4))}px system-ui, sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('☠', z.x + z.w / 2, z.y + z.h / 2)
+  ctx.restore()
+}
+
 const drawGateHint = (ctx: CanvasRenderingContext2D, g: { x: number; y: number; w: number }, time: number): void => {
   ctx.save()
   ctx.fillStyle = '#e8fff3'
@@ -1478,14 +1584,12 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   ctx.setTransform(s, 0, 0, s, ox, oy)
   // Room camera in play: only the player's room (or the slide between two) shows; the bars beside it stay dark, not the next room.
   // The default camera likewise shows only its screen.
-  const clipRoom = !cam && (hasRooms(w.level) || usesDefaultCamera(w.level))
+  const clipRoom = !cam && !!camera.view
   if (clipRoom) {
-    const rooms = hasRooms(w.level)
-    const at = rooms ? roomCameraAt(w, 0) : defaultCameraAt(w, 0)
-    const v = rooms ? w.level.view! : defaultScreen(w.level)
+    const v = camera.view!
     ctx.save()
     ctx.beginPath()
-    ctx.rect(at.x, at.y, v.w, v.h)
+    ctx.rect(v.x, v.y, v.w, v.h)
     ctx.clip()
   }
   // A painted sky is shown as painted, untinted inside and outside the level: a veil outside the
@@ -1526,6 +1630,7 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     const at = pl.x < g.x + g.w && pl.x + pl.w > g.x && pl.y < g.y + g.h && pl.y + pl.h > g.y
     drawGate(ctx, g, w.time, at && !pl.open && w.phase === 'play')
   }
+  if (opts.showHidden) for (const z of w.level.deathZones ?? []) drawDeathZone(ctx, z, w.time)
   // A picked-up collectible is gone: no greyed-out copy stays behind to distract (the HUD badge counts it).
   ;(w.level.stars ?? []).forEach((st, i) => { if (!w.starsGot[i]) drawStar(ctx, st, false, w.time, i * 1.7) })
   ;(w.level.coins ?? []).forEach((c, i) => { if (!w.coinsGot[i]) drawCoin(ctx, c, w.time) })

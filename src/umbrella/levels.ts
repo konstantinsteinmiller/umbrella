@@ -102,7 +102,35 @@ export interface ButtonDef {
   duration?: number
   /** One-time only: it works the first time it is pressed and never again (a toggle stays as that press left it). */
   once?: boolean
+  /** The Timed Door cutscene this button plays when its countdown opens a door (doorCutscene.ts). Absent: on, default times. */
+  cutscene?: DoorCutsceneDef
 }
+
+/** A Timed Door cutscene: pressing a timed door's button freezes the game, the camera pans to the door (or cuts to it when it
+ *  is a full screen away or more), holds while the door opens, goes back, and the game runs on with the countdown starting
+ *  then. Every time in seconds; absent fields take DOOR_CUTSCENE_DEFAULTS. */
+export interface DoorCutsceneDef {
+  /** No cutscene: the countdown starts at once, as before. */
+  off?: boolean
+  /** The camera's move to the door, and back (s). */
+  pan?: number
+  /** How long the camera rests on the door, the door opening included (s). */
+  hold?: number
+  /** How long the door takes to open, inside the hold (s). */
+  open?: number
+}
+export const DOOR_CUTSCENE_DEFAULTS = { pan: 0.6, hold: 1.5, open: 0.5 } as const
+/** The editor's input ranges for the cutscene times (s). */
+export const DOOR_CUTSCENE_MAX = 10
+
+/** A Death Zone: a box that resets the player (to the level start, or the last checkpoint) the moment he touches it, like a
+ *  fall out of the world. Placed off screen, so a fall need not run on for screens before it ends. Invisible in play. */
+export interface DeathZoneDef { x: number; y: number; w: number; h: number }
+
+/** A camera constraint: one edge of one room (a `view`-sized cell of the level's screen grid) that the camera never shows
+ *  past. `v`: the vertical edge on the LEFT of room (col, row); `h`: the horizontal edge on the TOP of room (col, row). The
+ *  player can still cross it; the camera stays in the room it is in until he stands on ground beyond it, dies or warps. */
+export interface CameraWall { dir: 'v' | 'h'; col: number; row: number }
 
 /** A timer: a box that counts down `duration` s and holds its output `channel` on meanwhile (off again at 0), so a door,
  *  platform or current on that channel is open / active until the time is up. It starts when the `trigger` channel (a
@@ -127,6 +155,8 @@ export interface TimerDef {
   onRelease?: boolean
   /** Drawn in the game (a box and a clock). Absent: invisible in play; the editor always shows it. */
   visible?: boolean
+  /** The Timed Door cutscene this timer plays when its countdown opens a door. Absent: on, default times. */
+  cutscene?: DoorCutsceneDef
 }
 
 /** A checkpoint flag standing on (x, y): touch it and a death respawns you there. */
@@ -320,6 +350,10 @@ export interface LevelDef {
   pictures?: PictureDef[]
   /** Controls boards: animated how-to-play lessons (decoration). */
   lessons?: LessonDef[]
+  /** Death Zones: touching one resets the player like a fall out of the world. */
+  deathZones?: DeathZoneDef[]
+  /** Camera constraints: room edges the camera never shows past (the default camera on a scrolling level). */
+  cameraWalls?: CameraWall[]
   /** Sound effects the designer uploaded (.ogg, levelSounds.ts): the id of a file in the levels bucket per game event,
    *  played instead of the built-in sound on this level. */
   sounds?: Partial<Record<LevelSoundSlot, string>>

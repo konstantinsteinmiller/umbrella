@@ -5,7 +5,7 @@
 
 import { boxHitsSpikes } from './spikeGeometry'
 import { parseLives } from './levels'
-import type { CheckpointDef, GateDef, HazardDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
+import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
 import { puffLayout, puffTouched } from './puffs'
 import type { Tuning } from './tuning'
@@ -95,6 +95,8 @@ export interface Player {
    *  shown or heard (-1: none). Landing within AUTO_OPEN_SHOW of it — a hop over a small gap —
    *  never draws or sounds the open/close at all; the physics is unchanged. */
   autoShow: number
+  /** He is in the air on a fall bounce (Tuning.fallBounce): the next landing never bounces again. */
+  bounced?: boolean
 }
 /** How long after an automatic open the umbrella is shown and heard opening (s). */
 export const AUTO_OPEN_SHOW = 0.12
@@ -151,9 +153,15 @@ export interface World {
   /** The player has walked or toggled the umbrella since this world began (the input that starts a
    *  timed level's clock): a following mine waits until then, so a slow start is never blown up. */
   moved: boolean
+  /** Countdowns that began this tick (a timed button pressed, a timer started or held open): which channel, and what started
+   *  it. The scene plays a Timed Door cutscene for one that opens a shut door (doorCutscene.ts). Emptied every tick. */
+  started?: CountdownStart[]
 }
 
-export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'coin' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt' | 'obscured'
+/** A countdown that began this tick: its channel, and the button or timer (index into the level's list) that started it. */
+export interface CountdownStart { channel: number; button?: number; timer?: number }
+
+export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'coin' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt' | 'obscured' | 'bounce' | 'death-zone'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -204,6 +212,24 @@ export const doorShut = (w: World, p: PlatformDef): number => {
   const span = w.channelSpan[p.channel!]
   return span && Number.isFinite(left) ? Math.max(0, Math.min(1, 1 - left / span)) : 0
 }
+
+/** Sets countdown door `i` (index into w.platforms, a door with `fullH`) to this shut share (0 open, 1 shut): its height, and
+ *  its box kept hanging from its top edge (a turned door keeps that edge in place too). */
+export const placeDoor = (w: World, i: number, shut: number): void => {
+  const p = w.platforms[i]
+  const o = w.level.platforms[i]
+  if (!p || !o || p.fullH === undefined) return
+  const h = p.fullH * Math.max(0, Math.min(1, shut))
+  const a = isTurned(o) ? ((o.angle ?? 0) * Math.PI) / 180 : 0
+  const drop = (p.fullH - h) / 2
+  p.h = h
+  p.x = o.x + o.w / 2 + drop * Math.sin(a) - p.w / 2
+  p.y = o.y + p.fullH / 2 - drop * Math.cos(a) - h / 2
+}
+
+/** Is the player touching a Death Zone? */
+export const inDeathZone = (pl: { x: number; y: number; w: number; h: number }, zones: DeathZoneDef[] | undefined): boolean =>
+  !!zones && zones.some((z) => overlaps(pl.x, pl.y, pl.w, pl.h, z))
 
 /** A switched platform is solid (and drawn) only while its channel says so. */
 export const platformActive = (w: World, p: PlatformDef): boolean =>
@@ -636,6 +662,8 @@ const inTrigger = (m: Extract<Motion, { kind: 'lunge' }>, h: { w: number; h: num
 
 export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[] => {
   const events: GameEvent[] = []
+  // A fresh list per tick (never emptied in place: a headless fork of this world shares the array).
+  if (w.started) w.started = undefined
   if (input.left || input.right || input.toggle) w.moved = true
   w.time += dt
   w.phaseTime += dt
@@ -697,16 +725,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // Countdown doors: open when their channel turns on, lowering from the top edge until it runs out.
   // The door hangs from its top edge, so a turned door keeps that edge in place while it lowers (its box turns about
   // its centre, and the centre moves as the height shrinks).
-  w.platforms.forEach((p, i) => {
-    if (p.fullH === undefined) return
-    const o = w.level.platforms[i]!
-    const h = p.fullH * doorShut(w, p)
-    const a = isTurned(o) ? ((o.angle ?? 0) * Math.PI) / 180 : 0
-    const drop = (p.fullH - h) / 2
-    p.h = h
-    p.x = o.x + o.w / 2 + drop * Math.sin(a) - p.w / 2
-    p.y = o.y + p.fullH / 2 - drop * Math.cos(a) - h / 2
-  })
+  w.platforms.forEach((p, i) => { if (p.fullH !== undefined) placeDoor(w, i, doorShut(w, p)) })
   // Harmless enemies are solid: you bump into and stand on them like platforms.
   // A switched-off platform stays in the list (indices stay stable) but is skipped.
   const solids: (Platform | Hazard)[] = [...w.platforms, ...w.hazards.filter((h) => contactOf(h) === 'solid')].map(colOf)
@@ -1108,7 +1127,11 @@ pl.standing = standing
     if (down && !w.buttonsDown[i] && !(b.once && w.buttonsUsed?.[i]) && obscured(w, colOf(b))) events.push('obscured')
     else if (down && !w.buttonsDown[i] && !(b.once && w.buttonsUsed?.[i])) {
       ;(w.buttonsUsed ??= [])[i] = true
-      if (b.duration) { w.channels[b.channel] = w.time + b.duration; w.channelSpan[b.channel] = b.duration }
+      if (b.duration) {
+        w.channels[b.channel] = w.time + b.duration
+        w.channelSpan[b.channel] = b.duration
+        ;(w.started ??= []).push({ channel: b.channel, button: i })
+      }
       else w.channels[b.channel] = channelOn(w, b.channel) ? 0 : Infinity
       events.push('button')
     }
@@ -1131,7 +1154,7 @@ pl.standing = standing
       // Held open while a trigger button is stood on (or the box is touched); the countdown starts on stepping off.
       const held = down || (own && buttons.some((b, k) => b.channel === tm.trigger && w.buttonsDown[k]))
       if (held) {
-        if (!st.held) events.push('button')
+        if (!st.held) { events.push('button'); (w.started ??= []).push({ channel: tm.channel, timer: i }) }
         w.channels[tm.channel] = Infinity
         w.channelSpan[tm.channel] = 0
       } else if (st.held) {
@@ -1143,6 +1166,7 @@ pl.standing = standing
       w.channels[tm.channel] = w.time + tm.duration
       w.channelSpan[tm.channel] = tm.duration
       events.push('button')
+      ;(w.started ??= []).push({ channel: tm.channel, timer: i })
     }
     st.prevIn = fed
     st.down = down
@@ -1257,6 +1281,20 @@ pl.standing = standing
       events.push('splat')
       return events
     }
+    // Kirby's fall bounce: a fall fast enough to have turned him sideways (the fall pose), but short of the splat, throws him
+    // back up once at a share of his landing speed. Never on the finish (that landing wins), never twice in a row.
+    const onFinish = standing < w.platforms.length && !!w.platforms[standing]!.finish
+    const bounce = t.fallBounce > 0 && !pl.open && !pl.bounced && !onFinish && impactSpeed >= t.terminalVelocity * t.fallPoseSideways
+    if (bounce) {
+      const p = solids[standing]
+      pl.vy = -impactSpeed * t.fallBounce + Math.min(0, p?.dy ?? 0) / dt
+      pl.grounded = false
+      pl.standing = -1
+      pl.bounced = true
+      events.push('bounce')
+      return events
+    }
+    pl.bounced = false
     events.push('land')
     if (pl.open) {
       pl.open = false
@@ -1293,6 +1331,10 @@ pl.standing = standing
   if (fellTooLong || pl.y > wh + 40 || pl.x + pl.w < -t.outOfBoundsMargin || pl.x > ww + t.outOfBoundsMargin) {
     setPhase(w, 'out')
     events.push('out')
+  } else if (inDeathZone(pl, w.level.deathZones)) {
+    // A Death Zone ends the run like the fall it stands in for: the same reset, to the start or the last checkpoint.
+    setPhase(w, 'out')
+    events.push('out', 'death-zone')
   }
   return events
 }

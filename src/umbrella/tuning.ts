@@ -83,6 +83,9 @@ export interface Tuning {
   fallPoseSideways: number
   /** How quickly the fall pose rotates (1/s). */
   fallPoseEase: number
+  /** Landing from a fall fast enough to have turned him sideways (fallPoseSideways) but under the splat speed, he bounces
+   *  once: up at this share of his landing speed (Kirby's fall bounce). 0 = never. */
+  fallBounce: number
   /** Mix levels (1 = as designed): everything, the score, the one-shots, the wind bed. */
   masterVolume: number
   musicVolume: number
@@ -132,6 +135,7 @@ export const GAME_TUNING: Tuning = {
   walldorfChargeKnock: 0.5,
   fallPoseSideways: 0.6,
   fallPoseEase: 3,
+  fallBounce: 0.25,
   // Set from the level report (scripts/sfx/render-umbrella-sounds.mjs, 2026-10): the effects 3 dB
   // under their design level so a first play is never loud (win -17.9, a fast open -19.2 LUFS max
   // momentary), the wind with them, and the music track (bg-cozy.ogg) a quiet bed about 8 dB under
@@ -187,6 +191,7 @@ export const TUNING_RANGES: Record<keyof Tuning, [min: number, max: number, step
   walldorfChargeKnock: [0, 2, 0.05],
   fallPoseSideways: [0.1, 1, 0.01],
   fallPoseEase: [1, 40, 0.5],
+  fallBounce: [0, 0.8, 0.01],
   masterVolume: [0, 2, 0.05],
   musicVolume: [0, 2, 0.05],
   sfxVolume: [0, 2, 0.05],
@@ -204,7 +209,7 @@ export const TUNING_GROUPS: Record<string, (keyof Tuning)[]> = {
   'Super Stream': ['superStreamScale', 'superStreamBuildTime', 'superClosedResistance', 'wallSplatSpeed'],
   Enemies: ['enemySpeedScale', 'hitboxInset', 'lungeRest', 'lungeStrike', 'lungeHold', 'walldorfBounce', 'walldorfChargeKnock'],
   'Moving platforms': ['platformSpeedScale'],
-  'Fall pose': ['fallPoseSideways', 'fallPoseEase'],
+  'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce'],
   'Reset / audio': ['splatReset', 'winHold', 'outOfBoundsMargin', 'maxFallTime', 'whistleFade'],
   Audio: ['masterVolume', 'musicVolume', 'sfxVolume', 'windVolume']
 }

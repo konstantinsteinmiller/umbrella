@@ -15,7 +15,9 @@ import {
   activeTimeLimit, campaignOrder, chapterRanges, customLevels, customPlay, editorUnlocked, isJamBuild, jamPlay, keepSharedLevel,
   setEditorUnlocked, setJamTest, startLevelIndex, testLevel, testLevelLabel, type CustomPlay
 } from '@/umbrella/customLevels'
-import { checkpointBox, createWorld, gateExit, hudTimer, starBox, liveWinds, step, windInfluence, type GameEvent, type Input, type World } from '@/umbrella/engine'
+import { checkpointBox, createWorld, gateExit, hudTimer, placeDoor, starBox, liveWinds, step, windInfluence, type GameEvent, type Input, type World } from '@/umbrella/engine'
+import { beginDoorShow, doorShot, doorShutAt, openStart, showDone, type DoorShow } from '@/umbrella/doorCutscene'
+import { createCountdownAudio, doorCountdownLeft } from '@/umbrella/countdownAudio'
 import { clearLevelParam, decodeLevel, levelParam } from '@/umbrella/levelCode'
 import { communityEnabled, communityUnlocked, countPlay } from '@/umbrella/community'
 import { artLayer, paintedGame } from '@/umbrella/kite'
@@ -38,7 +40,7 @@ import UmbrellaStateIcon from '@/components/umbrella/UmbrellaStateIcon.vue'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { createIntro, INTRO_ENABLED, type Intro } from '@/umbrella/intro'
 import { splashGone } from '@/use/useSplash'
-import { previewingFinish, previewFinish, render, resetPlayerPose, roomSliding, snapCamera } from '@/umbrella/renderer'
+import { cameraCentre, cameraScreen, previewingFinish, previewFinish, render, resetPlayerPose, roomSliding, setCameraShot, shotCentre, snapCamera } from '@/umbrella/renderer'
 import { advanceBeam, beamProgress, endBeam, startBeam } from '@/umbrella/beam'
 import { setSignTouch } from '@/umbrella/signArt'
 import { playtestStats, type QuitState } from '@/umbrella/playtestStats'
@@ -434,6 +436,55 @@ const roomFadeAlpha = (): number => {
   if (!f) return 0
   return f.t < ROOM_FADE_OUT ? f.t / ROOM_FADE_OUT : Math.max(0, 1 - (f.t - ROOM_FADE_OUT) / ROOM_FADE_IN)
 }
+// ── Timed Door cutscene (umbrella/doorCutscene.ts): a timed door's button freezes the game while the camera shows the door
+//    opening; the countdown starts when it is over (the world's clock stood still meanwhile) ──
+let doorShow: DoorShow | null = null
+/** Channels whose cutscene this level visit has shown already: a retry (a death, a revive) races without it. The
+ *  editor's test shows it every time. */
+const seenDoorShows = new Set<number>()
+let seenDoorLevel: number | null = null
+/** The Timed Door countdown's sound (umbrella/countdownAudio.ts): heard, not seen. */
+const countdownAudio = createCountdownAudio()
+const applyDoorShow = () => {
+  const s = doorShow!
+  setCameraShot(world, s.target ? { ...s.target, mix: doorShot(s).mix } : null)
+  const shut = doorShutAt(s)
+  for (const i of s.doors) placeDoor(world, i, shut)
+}
+/** A countdown that began this tick and opens a shut door starts the cutscene (the first such one). */
+const startDoorShow = () => {
+  const starts = world.started
+  if (!starts?.length || doorShow || roomFade || warp || world.phase !== 'play') return
+  if (seenDoorLevel !== world.level.id) { seenDoorShows.clear(); seenDoorLevel = world.level.id }
+  for (const st of starts) {
+    if (!testing && seenDoorShows.has(st.channel)) continue
+    const show = beginDoorShow(world, st, { centre: cameraCentre(world), screen: cameraScreen(world) }, (b) => shotCentre(world, b))
+    if (!show) continue
+    seenDoorShows.add(st.channel)
+    doorShow = show
+    held.left = held.right = false
+    togglePending = false
+    applyDoorShow()
+    return
+  }
+}
+/** One tick of the cutscene: the world holds still, the camera and the doors move. */
+const stepDoorShow = () => {
+  const s = doorShow!
+  const before = s.t
+  s.t += DT
+  const from = openStart(s)
+  if (before < from && s.t >= from) playSfx('arrive', { hazard: 'pillar', duration: Math.max(0.3, s.open) })
+  if (showDone(s)) { endDoorShow(); return }
+  applyDoorShow()
+}
+const endDoorShow = () => {
+  if (!doorShow) return
+  setCameraShot(world, null)
+  doorShow = null
+  // Keys pressed during the cutscene do not carry over as a stuck move.
+  togglePending = false
+}
 const enterGate = (gate: GateDef) => {
   const dest = linkedGate(gate)
   // A Player Warp: behind the black fade, or (its transition off) a straight cut.
@@ -762,6 +813,7 @@ const reload = (opts: { at?: { x: number; y: number } } = {}) => {
   const same = world.level.id === levelDef().id ? { puffs: world.puffs, medallionGot: world.medallionGot } : {}
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { ...same, ...opts })
   roomFade = null
+  doorShow = null
   resetPlayerPose()
   // Beam in at the spawn; not when coming back out of a gate (`at`: he arrives by the current).
   if (!opts.at) startBeam(world, 'respawn')
@@ -803,6 +855,7 @@ const fail = () => {
   world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, coinsGot: world.coinsGot, medallionGot: world.medallionGot, puffs: world.puffs })
   brokenFlash.value = false
   roomFade = null
+  doorShow = null
   resetPlayerPose()
   startBeam(world, 'respawn')
   hideRevive()
@@ -887,6 +940,14 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
       if (!playOwnSound('hit', pan)) { const k = touchedHazard(); playSfx('hit', { hazard: (k === 'fan' ? 'mine' : k) as 'pillar' | 'mine' | 'spikes' | undefined, pan }) }
       continue
     }
+    // The fall bounce sounds like the landing it is (the level's own landing sound, if it has one), a little lighter.
+    if (e === 'bounce') {
+      stepDist = 0
+      if (!playOwnSound('land', pan)) playSfx('land', { intensity: 0.8 * clamp01(vyBefore / (tuning.terminalVelocity * tuning.splatFraction)), pan })
+      continue
+    }
+    // A Death Zone is a fall cut short: its 'out' (just before) already whistles.
+    if (e === 'death-zone') continue
     // A designer's uploaded sound replaces the built-in one for these events (the effects around it still run).
     if (e !== 'bump' && e !== 'charge-bump' && e !== 'mine-clash' && playOwnSound(e, pan)) {
       if (e === 'win') { danceHops = 0; if (timeLimit.value) showRating(timeStars(timeLeft.value, timeLimit.value)) }
@@ -1085,6 +1146,7 @@ const onVisibility = () => { if (document.visibilityState === 'hidden') onPageHi
 const tick = () => {
   if (deathAdHold || timeFrozen.value) return
   if (roomFade) { stepRoomFade(); return }
+  if (doorShow) { stepDoorShow(); return }
   if (!warp && holdForBeam()) return
   if (!warp && world.phase === 'play' && freezeEligible() && ++freezeCheck % 3 === 0 && isLastChanceInCurrent(world, tuning)) {
     beginFreeze()
@@ -1120,6 +1182,7 @@ const tick = () => {
   if (events.includes('star') || events.includes('medallion')) syncStars()
   if (events.includes('coin')) takeCoins(events.reduce((n, e) => (e === 'coin' ? n + 1 : n), 0))
   enemyCues(events)
+  startDoorShow()
   // Failure resets the level at the spawn point, or revives at the last checkpoint.
   if (world.phase === 'out') die()
   else if (world.phase === 'splat' && world.phaseTime >= (mineDeath ? Math.max(tuning.splatReset, MINE_DEATH_HOLD) : tuning.splatReset)) die()
@@ -1174,6 +1237,9 @@ const frame = (now: number) => {
     updateAmbience(isGamePaused.value || intro || timeFrozen.value ? AMBIENCE_IDLE : ambience())
     const frozen = isGamePaused.value || !!intro || timeFrozen.value || showLevels.value || showCommunity.value || showRate.value || showPause.value
     updateEnemyBed(frozen ? ENEMY_BED_IDLE : enemyCueTracker.bed(world, tuning, DT))
+    // The Timed Door countdown ticks only while the game runs (never under a cutscene, a pause, an ad or a mute).
+    const ticking = started.value && !frozen && !chapterCard.value && !audioMuted.value && !doorShow && !roomFade && !warp && world.phase === 'play'
+    countdownAudio.update(doorCountdownLeft(world), ticking)
   }
   const lives = (world.level.lives ?? 1) > 1 ? world.lives : 0
   if (hudLives.value !== lives) hudLives.value = lives
@@ -1185,6 +1251,13 @@ const frame = (now: number) => {
     if (rating.value) placeRating(cam)
     checkSeeThrough(cam, now)
     if (warp) drawWarp(ctx, cam, warp)
+    // A Timed Door cutscene's cut: a quick white flash hides the camera's jump.
+    const flash = doorShow ? doorShot(doorShow).flash : 0
+    if (flash > 0) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.fillStyle = `rgba(255, 255, 255, ${flash})`
+      ctx.fillRect(0, 0, el.width, el.height)
+    }
     const dark = roomFadeAlpha()
     if (dark > 0) {
       ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -1527,6 +1600,7 @@ const onPlay = () => {
   begin()
 }
 onUnmounted(() => {
+  countdownAudio.stop()
   stopStickListeners()
   clockSizer?.disconnect()
   coinSizer?.disconnect()

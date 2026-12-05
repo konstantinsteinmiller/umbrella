@@ -28,6 +28,8 @@ import { useI18n } from 'vue-i18n'
 import { applyLocaleDirection } from '@/i18n'
 import { useRouter } from 'vue-router'
 import { isTurned, spikeAngle, spikeBounds } from '@/umbrella/spikeGeometry'
+import { DOOR_CUTSCENE_DEFAULTS, DOOR_CUTSCENE_MAX, type DeathZoneDef } from '@/umbrella/levels'
+import { hasWall, pruneWalls, roomGrid, toggleWall, type RoomGrid } from '@/umbrella/cameraWalls'
 import { ARROW_DEFAULT_ANGLE, ARROW_SIZE, LESSON_H, LESSON_KINDS, LESSON_W, PICTURE_PAD_MAX, CHANNELS, COLLECT_SHAPES, DEFAULT_COLLECT_SHAPE, LEVELS, MEDALLION_COLORS, type MedallionColor, type MedallionDef, PICTURE_H, PICTURE_W, SIGN_H, SIGN_W, type ArrowDef, type LessonDef, type LessonKind, type PictureDef, type SignDef, type ButtonDef, type TimerDef, type CollectShape, type CheckpointDef, type GateDef, type HazardDef, type LevelDef, type Motion, type PlatformDef, type StarDef, type CoinDef, MAX_COINS, type Vec, type WalldorfContact, type WindDef, type WindDir } from '@/umbrella/levels'
 import { checkpointBox, coinBox, COIN_R, contactOf, createWorld, starBox, DEFAULT_TRIGGER_RADIUS, DEFAULT_TRIGGER_REACH, motionRad, poseMovers, step, triggerZone, TRIGGER_MARGIN, type Input, type World } from '@/umbrella/engine'
 import { cameraFor, channelColor, drawCoin, render, type Camera } from '@/umbrella/renderer'
@@ -93,10 +95,11 @@ import { historyKey, localSave, localSaves, localVersion, localVersions, mergeSa
 
 type Tool =
   | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'coin' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
+  | 'death-zone' | 'camera-wall'
   | 'wind-up' | 'wind-down' | 'wind-left' | 'wind-right' | 'super'
   | 'pillar' | 'mine' | 'fan' | 'spikes-up' | 'spikes-down'
 
-type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons'
+type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons' | 'deathZones'
 type Entity = { group: Group; i: number }
 /** `arm`: a swing's rest point (sets its arc angle and rope); `phase`: a circle's start pin. */
 type HandleKey = 'a' | 'b' | 'center' | 'pivot' | 'arm' | 'phase' | 'turn' | 'rotate'
@@ -119,14 +122,15 @@ interface Keys { key: string; mod?: boolean; shift?: boolean; alt?: boolean }
 
 /** The tool palette, grouped by purpose; every tool has a one-key shortcut. */
 const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /** The designer's only (the picture board stores its image on the levels bucket). */ designer?: boolean }[] }[] = [
-  { id: 'build', tools: [
+  { id: 'layout', tools: [
     { id: 'select', icon: '⬚', keys: { key: 'v' } },
     { id: 'platform', icon: '▬', keys: { key: 'b' } },
     { id: 'cloud', icon: '☁', keys: { key: 'o' } },
     { id: 'finish', icon: '🏁', keys: { key: 'f' } },
     { id: 'spawn', icon: '☺', keys: { key: 's' } },
     { id: 'checkpoint', icon: '⚑', keys: { key: 'c' } },
-    { id: 'arrow', icon: '⬇', keys: { key: 'a' } },
+    { id: 'death-zone', icon: '☠', keys: { key: 'd' } },
+    { id: 'camera-wall', icon: '⛶', keys: { key: 'q' } },
     { id: 'picture', icon: '🖼', keys: { key: 'i' }, designer: true }
   ] },
   { id: 'currents', tools: [
@@ -165,6 +169,8 @@ const STEP_TOOLS: (typeof TOOL_GROUPS)[number]['tools'] = [
   { id: 'room-start', icon: '⇩', keys: { key: 's', shift: true } }
 ]
 const ARCHIVED_TOOLS: (typeof TOOL_GROUPS)[number]['tools'] = [
+  // The standalone arrow left the palette (Revision 25): levels that have arrows keep them.
+  { id: 'arrow', icon: '⬇', keys: { key: 'a' } },
   { id: 'sign', icon: '🏮', keys: { key: 'n' } },
   { id: 'sign-float', icon: '🎐', keys: { key: 'n', shift: true } },
   { id: 'lesson', icon: '⌨', keys: { key: 'k' }, designer: true }
@@ -318,9 +324,9 @@ const redo = () => {
 }
 
 // ── Geometry helpers ──
-const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef)[] =>
+const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef | DeathZoneDef)[] =>
   g === 'platforms' ? L.platforms : g === 'winds' ? L.winds : g === 'hazards' ? (L.hazards ??= []) : g === 'buttons' ? (L.buttons ??= []) : g === 'timers' ? (L.timers ??= [])
-    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : (L.checkpoints ??= [])
+    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : g === 'deathZones' ? (L.deathZones ??= []) : (L.checkpoints ??= [])
 const listOf = (g: Group) => listIn(level.value, g)
 const hazards = () => (level.value.hazards ??= [])
 const entityOf = (e: Entity) => listOf(e.group)[e.i]
@@ -348,6 +354,7 @@ const shownRect = (e: Entity): { x: number; y: number; w: number; h: number } =>
             : e.group === 'arrows' ? arrowBox(level.value.arrows![e.i]!)
             : e.group === 'pictures' ? level.value.pictures![e.i]!
             : e.group === 'lessons' ? level.value.lessons![e.i]!
+            : e.group === 'deathZones' ? level.value.deathZones![e.i]!
             : e.group === 'stars' ? starBox(level.value.stars![e.i]!)
             : e.group === 'coins' ? coinBox(level.value.coins![e.i]!)
             : e.group === 'medallions' ? starBox(level.value.medallion!)
@@ -495,7 +502,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const near = nearSmall(p)
     if (near) return { sel: near }
   }
-  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms', 'deathZones', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) if (inside(localOf(p, { group, i }), shownRect({ group, i }), 3)) return { sel: { type: 'entity', group, i } }
   }
@@ -688,6 +695,13 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       sel = { type: 'entity', group: 'lessons', i: list.length - 1 }
       break
     }
+    case 'death-zone': {
+      // A box (drag to size it; a click drops a wide one centred on it), usually below the screens the player sees.
+      const list = (L.deathZones ??= [])
+      list.push(dragged ? { x, y, w: w(400), h: h(160) } : { x: snapV(a.x - 200), y: snapV(a.y - 80), w: 400, h: 160 })
+      sel = { type: 'entity', group: 'deathZones', i: list.length - 1 }
+      break
+    }
     case 'checkpoint': {
       const list = (L.checkpoints ??= [])
       list.push({ x: snapV(a.x), y: snapV(a.y) })
@@ -769,6 +783,12 @@ const onPointerDown = (e: PointerEvent) => {
     if (hit.sel?.type === 'entity') { selection.value = hit.sel; removeSelection() }
     return
   }
+  if (tool.value === 'camera-wall') {
+    // A click on a room edge (a dotted line of the screen grid) turns it into a camera wall, or back.
+    const edge = edgeAt(p)
+    if (edge && toggleWall(level.value, edge.dir, edge.col, edge.row)) hoverEdge.value = edge
+    return
+  }
   if (tool.value !== 'select') {
     drag = { mode: 'create', tool: tool.value, start: p, now: p }
     return
@@ -832,7 +852,7 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
   const out: Selection[] = []
   const sp = level.value.spawn
   if (inside({ x: sp.x, y: sp.y - tuning.playerHeight / 2 }, box)) out.push({ type: 'spawn' })
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       if (inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, box)) out.push({ type: 'entity', group, i })
@@ -853,6 +873,12 @@ const onPointerMove = (e: PointerEvent) => {
       pinch = now
       return
     }
+  }
+  if (tool.value === 'camera-wall' && !drag) {
+    const edge = edgeAt(toWorld(e))
+    const cur = hoverEdge.value
+    if (edge?.dir !== cur?.dir || edge?.col !== cur?.col || edge?.row !== cur?.row) hoverEdge.value = edge
+    return
   }
   if (!drag) return
   if (drag.mode === 'pan') {
@@ -1642,6 +1668,81 @@ const setClosing = (p: PlatformDef, on: boolean) => {
   rebuildWorld()
 }
 const selectedButton = computed(() => (selected.value?.group === 'buttons' ? (selected.value.ent as ButtonDef) : null))
+// ── Timed Door cutscene (umbrella/doorCutscene.ts): a timed button's or a timer's own times ──
+/** Does this trigger open a countdown door (a door on its channel)? Only then does it play a cutscene. */
+const opensDoor = (channel: number): boolean => level.value.platforms.some((p) => p.closing && p.channel === channel)
+const setCutsceneOn = (owner: ButtonDef | TimerDef, on: boolean) => {
+  const c = { ...(owner.cutscene ?? {}) }
+  if (on) delete c.off
+  else c.off = true
+  if (Object.keys(c).length) owner.cutscene = c
+  else delete owner.cutscene
+}
+/** One of the cutscene's times (s); empty sets it back to the default. */
+const setCutsceneTime = (owner: ButtonDef | TimerDef, key: 'pan' | 'hold' | 'open', v: string) => {
+  const c = { ...(owner.cutscene ?? {}) }
+  const n = Number(v)
+  if (v === '' || !Number.isFinite(n) || n < 0) delete c[key]
+  else c[key] = Math.min(DOOR_CUTSCENE_MAX, Math.round(n * 100) / 100)
+  if (Object.keys(c).length) owner.cutscene = c
+  else delete owner.cutscene
+}
+const cutsceneOwner = computed((): ButtonDef | TimerDef | null => {
+  const b = selectedButton.value
+  if (b) return b.duration && opensDoor(b.channel) ? b : null
+  const m = selectedTimer.value
+  return m && opensDoor(m.channel) ? m : null
+})
+
+// ── Camera walls (umbrella/cameraWalls.ts): the camera-wall tool lights the room edge under the pointer; a click toggles it ──
+type Edge = { dir: 'v' | 'h'; col: number; row: number }
+const CAMERA_SIDE_GLYPH = { left: '◧', top: '⬒', right: '◨', bottom: '⬓' } as const
+const hoverEdge = ref<Edge | null>(null)
+watch(tool, (tl) => { if (tl !== 'camera-wall') hoverEdge.value = null })
+/** The inner room edge nearest the pointer, within a grab's reach, or null. */
+const edgeAt = (p: Vec): Edge | null => {
+  const g = roomGrid(level.value)
+  if (!g) return null
+  const reach = grabRadius()
+  const col = Math.round(p.x / g.vw)
+  const row = Math.round(p.y / g.vh)
+  const dx = Math.abs(p.x - col * g.vw)
+  const dy = Math.abs(p.y - row * g.vh)
+  const inX = p.x >= 0 && p.x <= level.value.world.w
+  const inY = p.y >= 0 && p.y <= level.value.world.h
+  const v = col > 0 && col < g.cols && dx <= reach && inY ? { dir: 'v' as const, col, row: Math.min(g.rows - 1, Math.max(0, Math.floor(p.y / g.vh))), d: dx } : null
+  const h = row > 0 && row < g.rows && dy <= reach && inX ? { dir: 'h' as const, col: Math.min(g.cols - 1, Math.max(0, Math.floor(p.x / g.vw))), row, d: dy } : null
+  const best = v && h ? (v.d <= h.d ? v : h) : v ?? h
+  return best ? { dir: best.dir, col: best.col, row: best.row } : null
+}
+/** An edge's line in world units. */
+const edgeLine = (e: Edge, g: RoomGrid): [Vec, Vec] =>
+  e.dir === 'v'
+    ? [{ x: e.col * g.vw, y: e.row * g.vh }, { x: e.col * g.vw, y: Math.min(level.value.world.h, (e.row + 1) * g.vh) }]
+    : [{ x: e.col * g.vw, y: e.row * g.vh }, { x: Math.min(level.value.world.w, (e.col + 1) * g.vw), y: e.row * g.vh }]
+/** The rooms of the grid with their four edges, for the inspector's table (outer edges: null, the world stops the camera there). */
+const cameraRooms = computed(() => {
+  void level.value.cameraWalls?.length
+  const g = roomGrid(level.value)
+  if (!g) return []
+  const out: { col: number; row: number; sides: { key: 'left' | 'top' | 'right' | 'bottom'; edge: Edge | null; on: boolean }[] }[] = []
+  for (let row = 0; row < g.rows; row++) {
+    for (let col = 0; col < g.cols; col++) {
+      const edges: [('left' | 'top' | 'right' | 'bottom'), Edge | null][] = [
+        ['left', col > 0 ? { dir: 'v', col, row } : null],
+        ['top', row > 0 ? { dir: 'h', col, row } : null],
+        ['right', col + 1 < g.cols ? { dir: 'v', col: col + 1, row } : null],
+        ['bottom', row + 1 < g.rows ? { dir: 'h', col, row: row + 1 } : null]
+      ]
+      out.push({ col, row, sides: edges.map(([key, edge]) => ({ key, edge, on: !!edge && hasWall(level.value.cameraWalls, edge.dir, edge.col, edge.row) })) })
+    }
+  }
+  return out
+})
+const toggleRoomSide = (e: Edge | null) => { if (e) toggleWall(level.value, e.dir, e.col, e.row) }
+const clearCameraWalls = () => { delete level.value.cameraWalls }
+// A wall that no longer sits on an inner room edge (the world or the screen size changed) is dropped.
+watch(() => [level.value.world.w, level.value.world.h, level.value.view?.w, level.value.view?.h], () => pruneWalls(level.value))
 /** The look of the next collectible placed; picking a look for a selected one also makes it the default. */
 const collectShape = ref<CollectShape>(DEFAULT_COLLECT_SHAPE)
 const selectedStar = computed(() => (selected.value?.group === 'stars' ? (selected.value.ent as StarDef) : null))
@@ -1685,7 +1786,7 @@ const selectedKind = computed(() => {
   if (s.group === 'hazards') return (s.ent as HazardDef).kind
   if (s.group === 'winds') return (s.ent as WindDef).super ? 'super' : 'wind'
   if (s.group === 'platforms') return (s.ent as PlatformDef).finish ? 'finish' : (s.ent as PlatformDef).door ? 'door' : (s.ent as PlatformDef).cloud ? 'cloud' : 'platform'
-  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
+  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'deathZones' ? 'deathZone' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
 })
 /** The campaign levels a gate can lead to, for its dropdown. */
 /** The other gates of this level a selected gate can lead out of. */
@@ -1727,7 +1828,7 @@ const problems = computed(() => {
   if (switched) out.push(t('umbrellaEditor.problem.noButton'))
   const gates = L.gates ?? []
   if (gates.some((g, i) => g.instant && g.link === undefined && !gates.some((o) => o.link === i))) out.push(t('umbrellaEditor.problem.roomTriggerNoArrival'))
-  if (gates.some((g) => g.instant) && !L.screenTransitions && L.view && (L.view.w < L.world.w || L.view.h < L.world.h)) out.push(t('umbrellaEditor.problem.roomTriggerNoRooms'))
+  if (gates.some((g) => g.instant) && !L.screenTransitions && !L.cameraWalls?.length && L.view && (L.view.w < L.world.w || L.view.h < L.world.h)) out.push(t('umbrellaEditor.problem.roomTriggerNoRooms'))
   return out
 })
 
@@ -2347,10 +2448,31 @@ const paint = (now: number) => {
     ctx.textAlign = 'left'
     ctx.fillText(t('umbrellaEditor.startScreen'), start.x + 6 / s, start.y + 6 / s)
   }
+  // Camera walls: green over the room edges they sit on; the edge under the pointer (camera-wall tool) lights up green,
+  // and a wall under it is drawn bold.
+  const grid = roomGrid(L)
+  if (grid) {
+    const hov = tool.value === 'camera-wall' ? hoverEdge.value : null
+    const line = (e: Edge, width: number, color: string) => {
+      const [a, b] = edgeLine(e, grid)
+      ctx.strokeStyle = color
+      ctx.lineWidth = width / s
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+    for (const wall of L.cameraWalls ?? []) {
+      const hot = !!hov && hov.dir === wall.dir && hov.col === wall.col && hov.row === wall.row
+      line(wall, hot ? 9 : 4, hot ? '#4ade80' : 'rgba(74,222,128,0.9)')
+    }
+    if (hov && !hasWall(L.cameraWalls, hov.dir, hov.col, hov.row)) line(hov, 3, 'rgba(74,222,128,0.75)')
+    ctx.lineWidth = 1.5 / s
+  }
   // A camouflaged removable cloud looks like any cloud: the editor marks it with a dashed outline so it is not lost.
   for (const p of world.platforms) if (p.vanish && p.camouflage) strokeRect(ctx, p, 'rgba(255,170,60,0.85)', [5 / s, 4 / s])
   // Off-world things (a lunge resting off-screen) still need an outline to grab.
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       const off = r.x < 0 || r.y < 0 || r.x + r.w > L.world.w || r.y + r.h > L.world.h
@@ -2855,6 +2977,28 @@ onUnmounted(() => {
         <label class="check" :class="{ off: !scrolls }" :title="t('umbrellaEditor.screenTransitionsHint')"><input type="checkbox" :disabled="!scrolls" :checked="!!level.screenTransitions" @change="setLevelFlag('screenTransitions', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.screenTransitions') }}</label>
         <label class="check" :class="{ off: !!level.screenTransitions }" :title="t('umbrellaEditor.fixedScreenHint')"><input type="checkbox" :disabled="!!level.screenTransitions" :checked="!!level.verticalCamera" @change="setLevelFlag('verticalCamera', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.verticalCamera') }}</label>
         <p class="hint">{{ t('umbrellaEditor.screenTransitionsHint') }}</p>
+        <template v-if="cameraRooms.length">
+          <div class="head">{{ t('umbrellaEditor.cameraTitle') }}</div>
+          <p class="hint">{{ t('umbrellaEditor.cameraHint') }}</p>
+          <div v-for="r in cameraRooms" :key="`${r.col}:${r.row}`" class="row cam-room">
+            <span class="cam-name">{{ t('umbrellaEditor.cameraRoom', { c: r.col + 1, r: r.row + 1 }) }}</span>
+            <button
+              v-for="sd in r.sides"
+              :key="sd.key"
+              type="button"
+              class="mini cam-side"
+              :class="{ on: sd.on }"
+              :disabled="!sd.edge"
+              :aria-pressed="sd.on"
+              :title="t(`umbrellaEditor.cameraSide.${sd.key}`)"
+              :aria-label="`${t('umbrellaEditor.cameraRoom', { c: r.col + 1, r: r.row + 1 })}: ${t(`umbrellaEditor.cameraSide.${sd.key}`)}`"
+              @click="toggleRoomSide(sd.edge)"
+            >{{ CAMERA_SIDE_GLYPH[sd.key] }}</button>
+          </div>
+          <div v-if="level.cameraWalls?.length" class="row actions">
+            <button class="btn" @click="clearCameraWalls">{{ t('umbrellaEditor.cameraClear') }}</button>
+          </div>
+        </template>
         <label class="row"><TotemIcon :size="18" /> {{ t('umbrellaEditor.prop.lives') }} <input class="field num" type="number" min="1" :max="MAX_LIVES" step="1" :value="level.lives ?? 1" @change="setLives(+($event.target as HTMLInputElement).value)" /></label>
         <p class="hint">{{ t('umbrellaEditor.livesHint') }}</p>
         <label class="row">{{ t('umbrellaEditor.prop.timeLimit') }} <input class="field num" type="number" min="0" :max="MAX_TIME_LIMIT" step="1" :value="level.timeLimit ?? 0" @change="setTimeLimit(+($event.target as HTMLInputElement).value)" /></label>
@@ -3060,6 +3204,19 @@ onUnmounted(() => {
             </label>
             <label class="check"><input type="checkbox" :checked="!!selectedButton.once" @change="setFlag(selectedButton, 'once', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.once') }}</label>
             <p class="hint">{{ t(selectedButton.duration ? 'umbrellaEditor.timedHint' : 'umbrellaEditor.toggleHint', { s: selectedButton.duration ?? 0 }) }}</p>
+          </template>
+          <template v-if="cutsceneOwner">
+            <div class="head">{{ t('umbrellaEditor.cutsceneTitle') }}</div>
+            <label class="check"><input type="checkbox" :checked="!cutsceneOwner.cutscene?.off" @change="setCutsceneOn(cutsceneOwner, ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.cutsceneOn') }}</label>
+            <template v-if="!cutsceneOwner.cutscene?.off">
+              <label v-for="k in (['pan', 'hold', 'open'] as const)" :key="k" class="row">{{ t(`umbrellaEditor.prop.cutscene_${k}`) }}
+                <input class="field num" type="number" min="0" :max="DOOR_CUTSCENE_MAX" step="0.1" :placeholder="String(DOOR_CUTSCENE_DEFAULTS[k])" :value="cutsceneOwner.cutscene?.[k] ?? ''" @change="setCutsceneTime(cutsceneOwner, k, ($event.target as HTMLInputElement).value)" />
+              </label>
+            </template>
+            <p class="hint">{{ t('umbrellaEditor.cutsceneHint') }}</p>
+          </template>
+          <template v-if="selected.group === 'deathZones'">
+            <p class="hint">{{ t('umbrellaEditor.deathZoneHint') }}</p>
           </template>
 
           <template v-if="selectedCheckpoint">
@@ -3570,6 +3727,10 @@ onUnmounted(() => {
 .row.col { flex-direction: column; align-items: stretch; }
 .row.actions { margin-top: 8px; justify-content: flex-start; flex-wrap: wrap; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.cam-room { gap: 4px; }
+.cam-room .cam-name { flex: 1; min-width: 0; }
+.cam-side { min-width: 28px; }
+.cam-side.on { background: #16a34a; border-color: #4ade80; color: #fff; }
 .pair .row { min-width: 0; }
 .pair .field.num { width: 100%; min-width: 0; }
 .check { display: flex; align-items: center; gap: 6px; }
