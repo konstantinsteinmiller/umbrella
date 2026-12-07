@@ -114,23 +114,52 @@ describe('camera walls', () => {
     expect(clampToRegion({ x: 1280, y: 300 }, 1280, 720, { x0: 0, y0: 0, x1: 2560, y1: 720 }, l.world)).toEqual({ x: 1280, y: 0 })
   })
 
-  it('Level 6: the player drops through the trapdoor, the camera stays; standing below, it cuts to him', () => {
+  it('Level 6: the player drops through the trapdoor, the camera holds while he is in sight, then cuts to his room', () => {
     const w = createWorld(six())
     put(w, 2000, 580)
     snapCamera(w)
     expect(defaultCameraAt(w, 0)).toEqual({ x: 1280, y: 0 })
-    // Falling through the doorway into the room below: the camera holds the room above.
-    for (const y of [700, 800, 1000, 1200]) {
+    // Dropping through the doorway, still partly on screen: the camera holds the room above.
+    for (const y of [650, 700, 730]) {
       put(w, 2000, y)
       w.player.grounded = false
       for (let i = 0; i < 30; i++) defaultCameraAt(w, 1 / 60)
       expect(defaultCameraAt(w, 0).y).toBeCloseTo(0, 3)
     }
-    // Landed on the floor of the room below: the camera cuts there.
-    put(w, 2000, 1380)
+    // Landed on the floor just below the line (still in sight): the camera cuts there.
+    put(w, 2000, 740)
     w.player.grounded = true
+    expect(defaultCameraAt(w, 1 / 60).y).toBeGreaterThanOrEqual(720)
+  })
+
+  it('the bug: floating on under the umbrella below a wall never leaves him off-screen (level 7)', () => {
+    const w = createWorld(six())
+    put(w, 2000, 580)
+    snapCamera(w)
+    expect(defaultCameraAt(w, 0)).toEqual({ x: 1280, y: 0 })
+    // Gone from the screen, in the air (umbrella open over an updraft): the camera cuts to his room at once.
+    put(w, 2000, 800)
+    w.player.grounded = false
+    w.player.open = true
     const at = defaultCameraAt(w, 1 / 60)
     expect(at.y).toBeGreaterThanOrEqual(720)
+    expect(800).toBeGreaterThanOrEqual(at.y)
+    expect(800).toBeLessThanOrEqual(at.y + 720)
+    // Bobbing on the line under the updraft's lift: the camera stays in the lower room, no flip-flop.
+    for (const y of [760, 720, 700, 690, 730, 705]) {
+      put(w, 2000, y)
+      w.time += 0.1
+      defaultCameraAt(w, 1 / 60)
+      expect(defaultCameraAt(w, 0).y).toBeGreaterThanOrEqual(700)
+    }
+    // Wholly back above the line, right after a cut: held a moment; past the hold it cuts back up.
+    const cutBack = createWorld(six())
+    put(cutBack, 2000, 580); snapCamera(cutBack); defaultCameraAt(cutBack, 0)
+    put(cutBack, 2000, 800); defaultCameraAt(cutBack, 1 / 60)
+    put(cutBack, 2000, 660); cutBack.time += 0.2
+    expect(defaultCameraAt(cutBack, 1 / 60).y).toBeGreaterThanOrEqual(700)
+    cutBack.time += 1
+    expect(defaultCameraAt(cutBack, 1 / 60).y).toBeCloseTo(0, 3)
   })
 
   it('without the wall the camera follows him down as before', () => {

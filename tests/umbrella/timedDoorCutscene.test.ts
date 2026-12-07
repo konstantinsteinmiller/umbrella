@@ -6,7 +6,7 @@ import { DOOR_CUTSCENE_DEFAULTS, type LevelDef } from '@/umbrella/levels'
 import {
   beginDoorShow, CUT_FLASH, cutsceneTimes, doorShot, doorShutAt, moveTime, openStart, showDone, showLength, shutDoors, type DoorShow
 } from '@/umbrella/doorCutscene'
-import { countdownOffset, countdownSound, createCountdownAudio, doorCountdownLeft, RUNNING_OUT_AT } from '@/umbrella/countdownAudio'
+import { countdownOffset, countdownSound, createCountdownAudio, doorCountdownLeft, DOOR_CLOSE_HIT, RUNNING_OUT_AT } from '@/umbrella/countdownAudio'
 import { cameraCentre, cameraScreen, shotCentre } from '@/umbrella/renderer'
 
 const DT = 1 / 120
@@ -171,6 +171,33 @@ describe('the countdown is heard', () => {
     audio.update(5.5, true)
     audio.update(10, true)
     expect(log).toEqual(['tick 0.50', 'tick 0.00'])
+  })
+
+  it('the door-close slam lands as the door shuts, once per countdown, and rings on after it', () => {
+    const log: string[] = []
+    const audio = createCountdownAudio((kind, offset) => { log.push(`start ${kind} ${offset.toFixed(2)}`); return { stop: () => log.push(`stop ${kind}`) } })
+    for (let left = 3; left > 0; left -= 1 / 30) audio.update(left, true)
+    audio.update(null, true) // shut
+    audio.update(null, true)
+    const close = log.filter((l) => l.startsWith('start close'))
+    expect(close).toHaveLength(1)
+    expect(+close[0]!.split(' ')[2]!).toBeLessThan(1 / 30 + 1e-9) // started within a frame of DOOR_CLOSE_HIT before the shut
+    expect(log).not.toContain('stop close') // not cut when the countdown's own sound stops
+    expect(DOOR_CLOSE_HIT).toBeCloseTo(0.2)
+    // A frame step that jumps straight past the hit still slams, at the hit.
+    const jump: string[] = []
+    const b = createCountdownAudio((kind, offset) => { jump.push(`${kind} ${offset.toFixed(2)}`); return { stop: () => {} } })
+    b.update(0.25, true)
+    b.update(null, true)
+    expect(jump).toContain(`close ${DOOR_CLOSE_HIT.toFixed(2)}`)
+    // Pressed again before the shut: a new countdown, a new slam at its end; a paused game never slams.
+    const again: string[] = []
+    const c = createCountdownAudio((kind) => { again.push(kind); return { stop: () => {} } })
+    c.update(0.1, true)
+    c.update(5, true)
+    c.update(0.1, false)
+    c.update(0.05, true)
+    expect(again.filter((k) => k === 'close')).toHaveLength(2)
   })
 
   it('only countdowns that hold a door open count', () => {

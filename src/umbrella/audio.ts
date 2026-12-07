@@ -15,7 +15,7 @@
 // bus: the same gate, the same suspend under an ad (it carries on from where it
 // was when the ad closes), and the same ducking under the big one-shots as the
 // synthesised score had. The recorded effects are coin-pickup.ogg (every collectible and the medallion) and the Timed Door
-// countdown's timer_tick.ogg / timer_running_out.ogg (countdownAudio.ts), fetched after the first gesture like the coin.
+// countdown's timer_tick.ogg / timer_running_out.ogg / timed-door_close.ogg (countdownAudio.ts), fetched after the first gesture like the coin.
 //
 // THE MUSIC IS OFF FOR NOW (MUSIC_ENABLED). The track waits, unshipped, in
 // src/assets/audio/bg-cozy.ogg: nothing imports it, so no build carries it and
@@ -25,6 +25,7 @@
 import coinUrl from '@/assets/audio/coin-pickup.ogg?url'
 import tickUrl from '@/assets/audio/timer_tick.ogg?url'
 import runningOutUrl from '@/assets/audio/timer_running_out.ogg?url'
+import doorCloseUrl from '@/assets/audio/timed-door_close.ogg?url'
 import { getAudioContext, isAudioSuspended } from '@/use/useAssets'
 import { createSoundEngine, type MixLevels, type SoundEngine } from './soundEngine'
 import type { AmbienceState, SfxName, SfxParams } from './soundKit'
@@ -61,8 +62,8 @@ const loadCoin = async (e: SoundEngine): Promise<void> => {
   }
 }
 
-/** The Timed Door countdown's two recordings (countdownAudio.ts), decoded after the first gesture. */
-const countdown: { tick: AudioBuffer | null; out: AudioBuffer | null } = { tick: null, out: null }
+/** The Timed Door countdown's recordings (countdownAudio.ts), decoded after the first gesture. */
+const countdown: { tick: AudioBuffer | null; out: AudioBuffer | null; close: AudioBuffer | null } = { tick: null, out: null, close: null }
 let countdownLoading = false
 const loadCountdown = async (e: SoundEngine): Promise<void> => {
   if (countdownLoading) return
@@ -75,9 +76,10 @@ const loadCountdown = async (e: SoundEngine): Promise<void> => {
       return null
     }
   }
-  const [tick, out] = await Promise.all([one(tickUrl), one(runningOutUrl)])
+  const [tick, out, close] = await Promise.all([one(tickUrl), one(runningOutUrl), one(doorCloseUrl)])
   countdown.tick = tick
   countdown.out = out
+  countdown.close = close
 }
 
 const getEngine = (): SoundEngine | null => {
@@ -171,13 +173,16 @@ export const playCommonCoin = (pan = 0, step = 0): boolean => {
   return true
 }
 
-/** The Timed Door countdown: `tick` streams timer_tick.ogg as a loop, `out` plays timer_running_out.ogg from `offset` s in.
+/** The Timed Door countdown: `tick` streams timer_tick.ogg as a loop (at the file's own length), `out` plays
+ *  timer_running_out.ogg and `close` timed-door_close.ogg once, from `offset` s in.
  *  Null when it may not sound now (muted, gated, not yet loaded): the caller tries again next frame. */
-export const streamCountdown = (kind: 'tick' | 'out', offset = 0): { stop: () => void } | null => {
+export const streamCountdown = (kind: 'tick' | 'out' | 'close', offset = 0): { stop: () => void } | null => {
   const e = engine
   const buffer = countdown[kind]
   if (!e || !buffer || !live(e)) return null
-  return e.streamBuffer(buffer, kind === 'tick' ? { loop: true, offset, gain: 0.9 } : { offset, gain: 1 })
+  if (kind === 'tick') return e.streamBuffer(buffer, { loop: true, offset: offset % buffer.duration, gain: 0.9 })
+  if (offset >= buffer.duration) return null
+  return e.streamBuffer(buffer, { offset, gain: 1 })
 }
 
 /** An enemy one-shot (enemySounds.ts), behind the same gate as `playSfx`. */

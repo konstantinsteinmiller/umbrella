@@ -204,11 +204,14 @@ export const usesDefaultCamera = (l: { world: { w: number; h: number }; view?: {
   !hasRooms(l) && !l.fixedScreen && !l.verticalCamera
 /** How quickly the default camera catches up with the player (1/s): quick, so he never leaves the screen. */
 export const DEFAULT_CAM_FOLLOW = 9
-const defaultCams = new WeakMap<World, { x: number; y: number }>()
+const defaultCams = new WeakMap<World, { x: number; y: number; cutAt?: number }>()
 /** The default camera's screen: its size in world units (never bigger than the world). */
 export const defaultScreen = (l: { world: { w: number; h: number }; view?: { w: number; h: number } }): { w: number; h: number } =>
   ({ w: Math.min(l.view?.w ?? l.world.w, l.world.w), h: Math.min(l.view?.h ?? l.world.h, l.world.h) })
 /** Where the default camera's screen sits (world units, top-left) this frame; `dt` 0 reads it without advancing. */
+/** After the camera cut to a player gone from the screen beyond a camera wall, this long (s) must pass before it may cut so
+ *  again: a player bobbing on the line (an updraft reaching up to it) never flips the camera back and forth. */
+export const CAMERA_WALL_CUT_HOLD = 0.75
 export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } => {
   const { w: ww, h: wh } = w.level.world
   const v = defaultScreen(w.level)
@@ -218,8 +221,9 @@ export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } 
     y: Math.max(0, Math.min(wh - v.h, pl.y + pl.h / 2 - v.h / 2))
   }
   let c = defaultCams.get(w)
-  // Camera walls (cameraWalls.ts): the camera keeps to the region of rooms it is in. The player may leave it (falling past a
-  // doorway into a trap room); once he stands on ground outside it, the camera cuts to his room.
+  // Camera walls (cameraWalls.ts): the camera keeps to the region of rooms it is in. The player may leave it (dropping past a
+  // doorway into the room below): the camera holds while he is still in sight, and cuts to his room once he is gone from the
+  // screen or stands on ground outside it (floating on under the umbrella must never leave him off-screen).
   const g = w.level.cameraWalls?.length ? roomGrid(w.level) : null
   if (g) {
     const px = pl.x + pl.w / 2
@@ -228,9 +232,15 @@ export const defaultCameraAt = (w: World, dt: number): { x: number; y: number } 
     const own = wallRegion(w.level, g, r.col, r.row)
     let region = c ? regionOfView(w.level, g, c.x, c.y) : own
     const same = own.x0 === region.x0 && own.y0 === region.y0 && own.x1 === region.x1 && own.y1 === region.y1
-    if (c && !same && pl.grounded && !inRegion(region, px, py)) {
+    // Gone: wholly off the screen. Cutting back needs him wholly off the new screen (a body height across the line) and,
+    // for a gone cut, CAMERA_WALL_CUT_HOLD s since the last one.
+    const gone = !!c && (pl.y >= c.y + v.h || pl.y + pl.h <= c.y || pl.x >= c.x + v.w || pl.x + pl.w <= c.x) &&
+      w.time - (c.cutAt ?? -Infinity) >= CAMERA_WALL_CUT_HOLD
+    if (c && !same && (pl.grounded || gone) && !inRegion(region, px, py)) {
       region = own
-      c = undefined
+      goal = clampToRegion(goal, v.w, v.h, region, w.level.world)
+      defaultCams.set(w, (c = { ...goal, cutAt: w.time }))
+      return { x: c.x, y: c.y }
     }
     goal = clampToRegion(goal, v.w, v.h, region, w.level.world)
   }
@@ -713,57 +723,105 @@ export const drawPuffCloud = (ctx: CanvasRenderingContext2D, p: { x: number; y: 
 let scratch: HTMLCanvasElement | null = null
 let holeMask: HTMLCanvasElement | null = null
 interface CloudHole { cx: number; cy: number; r: number; e: number; edge: { l: boolean; r: boolean; t: boolean; b: boolean } }
-/** The cloud as it stands once every finished puff is gone, baked once per cloud (rebuilt only when another puff finishes). */
-const settledBake = new WeakMap<object, { key: string; canvas: HTMLCanvasElement }>()
+/** The cloud as it stands once every finished puff is gone, baked once per cloud. When another puff finishes only its hole is
+ *  cut from the image (`gone` says which are cut); anything else (a new size, scale or place, a cloud coming back) repaints it. */
+const settledBake = new WeakMap<object, { key: string; gone: string; canvas: HTMLCanvasElement }>()
+/** A cloud coming back (`returnAfter`): how it looked, holes and all, at the moment it started to return. */
+const returnBake = new WeakMap<object, { key: string; canvas: HTMLCanvasElement }>()
 const CLOUD_PAD = 40
 const MAX_BAKE_PIXELS = 12_000_000
 
-/** Erase the holes from a canvas already holding the cloud (its origin at p.x, p.y, PAD margin). */
-const eraseCloudHoles = (g: CanvasRenderingContext2D, p: { x: number; y: number; w: number; h: number }, holes: CloudHole[]) => {
-  g.globalCompositeOperation = 'destination-out'
-  for (const h of holes) {
-    const x = p.x + h.cx
-    const y = p.y + h.cy
-    // A soft-edged hole, so the cloud thins out into vapour instead of being cut.
-    // The cloud itself fades away in place (its alpha drops, nothing shrinks or drifts), as one single layer.
-    const R = h.r * 1.35
-    const a = Math.max(0, Math.min(1, h.e))
-    if (a <= 0.003) continue
-    // The hole's whole shape is built at full strength on a mask, then taken out once at the hole's own strength,
-    // so overlapping blobs never stack into darker bands while it fades.
-    holeMask ??= document.createElement('canvas')
-    if (holeMask.width !== g.canvas.width || holeMask.height !== g.canvas.height) { holeMask.width = g.canvas.width; holeMask.height = g.canvas.height }
-    const mg = holeMask.getContext('2d')
-    if (!mg) continue
+/** The soft blobs one hole is made of (cloud coords), the same at every strength: the puff's own, and for an edge cell a chain of
+ *  them reaching out past the box, so the cloud's overhang goes with it (round and feathered, never a rectangle). */
+const holeBlobs = (p: { x: number; y: number; w: number; h: number }, h: CloudHole): { x: number; y: number; R: number }[] => {
+  const x = p.x + h.cx
+  const y = p.y + h.cy
+  const R = h.r * 1.35
+  const out: { x: number; y: number; R: number }[] = [{ x, y, R }]
+  const step = R * 0.6
+  if (h.edge.t) for (let d = step; d <= h.cy + CLOUD_PAD; d += step) out.push({ x, y: y - d, R })
+  if (h.edge.b) for (let d = step; d <= p.h - h.cy + CLOUD_PAD; d += step) out.push({ x, y: y + d, R })
+  if (h.edge.l) for (let d = step; d <= h.cx + CLOUD_PAD; d += step) out.push({ x: x - d, y, R })
+  if (h.edge.r) for (let d = step; d <= p.w - h.cx + CLOUD_PAD; d += step) out.push({ x: x + d, y, R })
+  return out
+}
+
+/** Erase the holes from a canvas already holding the cloud (its origin at p.x, p.y, PAD margin). The cloud fades away in place
+ *  (its alpha drops, nothing shrinks or drifts). A hole's whole shape is built at full strength on a mask, then taken out at the
+ *  hole's own strength, so its overlapping blobs never stack into darker bands while it fades. Only the patch a hole covers is
+ *  touched (never the whole cloud-sized mask), and every hole at full strength goes in one pass: erasing masks one after another
+ *  leaves (1-a)(1-b), exactly what erasing their union once leaves, so the picture is the same.
+ *  `fast` (the puffs melting right now, redrawn every frame): the holes go in `FADE_STEPS` strength groups, one pass each, and
+ *  their soft masks are built at half resolution and scaled up (a feathered gradient looks the same); a big reveal has a
+ *  hundred and more melting at once. The baked, finished holes always take the exact route. */
+const FADE_STEPS = 12
+const eraseCloudHoles = (g: CanvasRenderingContext2D, p: { x: number; y: number; w: number; h: number }, holes: CloudHole[], fast = false) => {
+  if (!holes.length) return
+  holeMask ??= document.createElement('canvas')
+  if (holeMask.width < g.canvas.width || holeMask.height < g.canvas.height) {
+    holeMask.width = Math.max(holeMask.width, g.canvas.width)
+    holeMask.height = Math.max(holeMask.height, g.canvas.height)
+  }
+  const mg = holeMask.getContext('2d')
+  if (!mg) return
+  const t = g.getTransform()
+  const W = g.canvas.width
+  const H = g.canvas.height
+  const ms = fast ? 0.5 : 1
+  /** Builds these blobs on the mask (only their patch, at `ms` of device pixels) and takes the patch out of `g` at strength `a`. */
+  const pass = (blobs: { x: number; y: number; R: number }[], a: number) => {
+    if (!blobs.length || a <= 0.003) return
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const b of blobs) {
+      x0 = Math.min(x0, b.x - b.R); x1 = Math.max(x1, b.x + b.R)
+      y0 = Math.min(y0, b.y - b.R); y1 = Math.max(y1, b.y + b.R)
+    }
+    const dx0 = Math.max(0, Math.floor(x0 * t.a + t.e) - 1)
+    const dy0 = Math.max(0, Math.floor(y0 * t.d + t.f) - 1)
+    const dx1 = Math.min(W, Math.ceil(x1 * t.a + t.e) + 1)
+    const dy1 = Math.min(H, Math.ceil(y1 * t.d + t.f) + 1)
+    if (dx1 <= dx0 || dy1 <= dy0) return
+    // The patch on the mask (whole mask pixels), and the device rect it maps back onto exactly.
+    const mx0 = Math.floor(dx0 * ms)
+    const my0 = Math.floor(dy0 * ms)
+    const mw = Math.ceil(dx1 * ms) - mx0
+    const mh = Math.ceil(dy1 * ms) - my0
     mg.setTransform(1, 0, 0, 1, 0, 0)
-    mg.clearRect(0, 0, holeMask.width, holeMask.height)
-    mg.setTransform(g.getTransform())
-    const blob = (bx: number, by: number) => {
-      const eraser = mg.createRadialGradient(bx, by, 0, bx, by, R)
+    mg.clearRect(mx0, my0, mw, mh)
+    mg.setTransform(t.a * ms, t.b * ms, t.c * ms, t.d * ms, t.e * ms, t.f * ms)
+    for (const b of blobs) {
+      const eraser = mg.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.R)
       eraser.addColorStop(0, 'rgba(0,0,0,1)')
       eraser.addColorStop(0.45, 'rgba(0,0,0,0.92)')
       eraser.addColorStop(0.75, 'rgba(0,0,0,0.4)')
       eraser.addColorStop(1, 'rgba(0,0,0,0)')
       mg.fillStyle = eraser
-      mg.fillRect(bx - R, by - R, R * 2, R * 2)
+      mg.fillRect(b.x - b.R, b.y - b.R, b.R * 2, b.R * 2)
     }
-    blob(x, y)
-    // An edge cell also takes the cloud's overhang beyond the box with it: a chain of the same soft blobs reaching outward
-    // (round and feathered, never a rectangle).
-    const out = CLOUD_PAD
-    const step = R * 0.6
-    if (h.edge.t) for (let d = step; d <= h.cy + out; d += step) blob(x, y - d)
-    if (h.edge.b) for (let d = step; d <= p.h - h.cy + out; d += step) blob(x, y + d)
-    if (h.edge.l) for (let d = step; d <= h.cx + out; d += step) blob(x - d, y)
-    if (h.edge.r) for (let d = step; d <= p.w - h.cx + out; d += step) blob(x + d, y)
-    const t = g.getTransform()
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.globalAlpha = a
-    g.drawImage(holeMask, 0, 0)
+    g.globalCompositeOperation = 'destination-out'
+    g.globalAlpha = Math.min(1, a)
+    g.drawImage(holeMask!, mx0, my0, mw, mh, mx0 / ms, my0 / ms, mw / ms, mh / ms)
     g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
     g.setTransform(t)
   }
-  g.globalCompositeOperation = 'source-over'
+  const full: { x: number; y: number; R: number }[] = []
+  const steps = new Map<number, { x: number; y: number; R: number }[]>()
+  for (const h of holes) {
+    const a = Math.max(0, Math.min(1, h.e))
+    if (a >= 0.999) full.push(...holeBlobs(p, h))
+    else if (fast) {
+      const k = Math.round(a * FADE_STEPS)
+      if (k <= 0) continue
+      if (k >= FADE_STEPS) { full.push(...holeBlobs(p, h)); continue }
+      const list = steps.get(k) ?? []
+      list.push(...holeBlobs(p, h))
+      steps.set(k, list)
+    } else pass(holeBlobs(p, h), a)
+  }
+  for (const [k, blobs] of steps) pass(blobs, k / FADE_STEPS)
+  pass(full, 1)
 }
 
 /** A removable cloud that looks exactly like a normal one. `body` (the normal cloud's own drawing, returning false when it could
@@ -773,8 +831,13 @@ const eraseCloudHoles = (g: CanvasRenderingContext2D, p: { x: number; y: number;
 export const drawCamouflagedCloud = (ctx: CanvasRenderingContext2D, p: { x: number; y: number; w: number; h: number; outline?: boolean }, clocks: number[] | undefined, time: number, body: (c: CanvasRenderingContext2D) => boolean | void, back = -Infinity) => {
   const layout = puffLayout(p.w, p.h)
   const gone: CloudHole[] = []
+  /** Each gone hole's puff index (into goneKey). */
+  const goneIdx: number[] = []
   const fading: CloudHole[] = []
+  /** Holes closing as the cloud comes back: they fade in as one layer (the whole cloud over its holed self), not hole by hole. */
+  const returning: CloudHole[] = []
   let goneKey = ''
+  let returnU = 1
   const edgeOf = (pf: Puff) => ({ l: pf.x < 1, r: pf.x + pf.w > p.w - 1, t: pf.y < 1, b: pf.y + pf.h > p.h - 1 })
   for (let k = 0; k < layout.length; k++) {
     const pf = layout[k]!
@@ -784,16 +847,18 @@ export const drawCamouflagedCloud = (ctx: CanvasRenderingContext2D, p: { x: numb
     if (c < back) {
       const u = (time - back) / PUFF_FADE
       goneKey += '0'
-      if (u < 1) fading.push({ cx: pf.cx, cy: pf.cy, r: pf.r, e: 1 - u, edge: edgeOf(pf) })
+      if (u < 1) { returning.push({ cx: pf.cx, cy: pf.cy, r: pf.r, e: 1, edge: edgeOf(pf) }); returnU = Math.max(0, u) }
       continue
     }
     const el = time - c
-    if (el === Infinity || el >= PUFF_FADE) { gone.push({ cx: pf.cx, cy: pf.cy, r: pf.r, e: 1, edge: edgeOf(pf) }); goneKey += '1'; continue }
+    if (el === Infinity || el >= PUFF_FADE) { gone.push({ cx: pf.cx, cy: pf.cy, r: pf.r, e: 1, edge: edgeOf(pf) }); goneIdx.push(k); goneKey += '1'; continue }
     goneKey += '0'
     if (el <= 0) continue
     fading.push({ cx: pf.cx, cy: pf.cy, r: pf.r, e: el / PUFF_FADE, edge: edgeOf(pf) })
   }
-  if ((!gone.length && !fading.length) || typeof document === 'undefined') { body(ctx); return }
+  // Touched again while it comes back (rare): those holes close hole by hole, as the touched ones open.
+  if (returning.length && fading.length) { for (const h of returning) fading.push({ ...h, e: 1 - returnU }); returning.length = 0 }
+  if ((!gone.length && !fading.length && !returning.length) || typeof document === 'undefined') { body(ctx); return }
   if (gone.length === layout.length) return // all gone
   const m = ctx.getTransform()
   const sc = Math.max(0.5, Math.hypot(m.a, m.b))
@@ -812,22 +877,56 @@ export const drawCamouflagedCloud = (ctx: CanvasRenderingContext2D, p: { x: numb
     const g = scratch.getContext('2d')
     if (!g) { body(ctx); return }
     paintInto(g)
-    eraseCloudHoles(g, p, gone.concat(fading))
+    eraseCloudHoles(g, p, gone.concat(fading, returning.map((h) => ({ ...h, e: 1 - returnU }))))
     ctx.drawImage(scratch, 0, 0, cw, ch, p.x - CLOUD_PAD, p.y - CLOUD_PAD, cw / sc, ch / sc)
     return
   }
-  const key = `${goneKey}|${sc}|${p.x},${p.y},${p.w},${p.h},${p.outline ? 1 : 0}`
+  const key = `${sc}|${p.x},${p.y},${p.w},${p.h},${p.outline ? 1 : 0}`
   let base = settledBake.get(p)
-  if (!base || base.key !== key) {
+  if (!base || base.key !== key || base.gone !== goneKey) {
+    // Only more holes than the image already has: cut just the new ones from it.
+    const grows = !!base && base.key === key && base.gone.length === goneKey.length && [...base.gone].every((c, i) => c === '0' || goneKey[i] === '1')
     const canvas = base?.canvas ?? document.createElement('canvas')
-    canvas.width = cw
-    canvas.height = ch
-    const g = canvas.getContext('2d')
-    if (!g) { body(ctx); return }
-    const final = paintInto(g)
-    eraseCloudHoles(g, p, gone)
-    base = { key: final ? key : '', canvas }
+    if (grows) {
+      const g = canvas.getContext('2d')
+      if (!g) { body(ctx); return }
+      g.setTransform(sc, 0, 0, sc, (CLOUD_PAD - p.x) * sc, (CLOUD_PAD - p.y) * sc)
+      const was = base!.gone
+      eraseCloudHoles(g, p, gone.filter((_, j) => was[goneIdx[j]!] === '0'))
+      base = { key, gone: goneKey, canvas }
+    } else {
+      canvas.width = cw
+      canvas.height = ch
+      const g = canvas.getContext('2d')
+      if (!g) { body(ctx); return }
+      const final = paintInto(g)
+      eraseCloudHoles(g, p, gone)
+      base = { key: final ? key : '', gone: goneKey, canvas }
+    }
     settledBake.set(p, base)
+  }
+  if (returning.length) {
+    // Coming back as one piece: the cloud as it was (with these holes) under the whole cloud fading in over it.
+    const rkey = `${key}|${back}`
+    let was = returnBake.get(p)
+    if (!was || was.key !== rkey) {
+      const canvas = was?.canvas ?? document.createElement('canvas')
+      canvas.width = cw
+      canvas.height = ch
+      const g = canvas.getContext('2d')
+      if (!g) { body(ctx); return }
+      g.drawImage(base.canvas, 0, 0)
+      g.setTransform(sc, 0, 0, sc, (CLOUD_PAD - p.x) * sc, (CLOUD_PAD - p.y) * sc)
+      eraseCloudHoles(g, p, returning)
+      was = { key: rkey, canvas }
+      returnBake.set(p, was)
+    }
+    ctx.drawImage(was.canvas, 0, 0, cw, ch, p.x - CLOUD_PAD, p.y - CLOUD_PAD, cw / sc, ch / sc)
+    ctx.save()
+    ctx.globalAlpha *= returnU
+    ctx.drawImage(base.canvas, 0, 0, cw, ch, p.x - CLOUD_PAD, p.y - CLOUD_PAD, cw / sc, ch / sc)
+    ctx.restore()
+    return
   }
   if (!fading.length) {
     ctx.drawImage(base.canvas, 0, 0, cw, ch, p.x - CLOUD_PAD, p.y - CLOUD_PAD, cw / sc, ch / sc)
@@ -841,7 +940,7 @@ export const drawCamouflagedCloud = (ctx: CanvasRenderingContext2D, p: { x: numb
   g.clearRect(0, 0, cw, ch)
   g.drawImage(base.canvas, 0, 0)
   g.setTransform(sc, 0, 0, sc, (CLOUD_PAD - p.x) * sc, (CLOUD_PAD - p.y) * sc)
-  eraseCloudHoles(g, p, fading)
+  eraseCloudHoles(g, p, fading, true)
   ctx.drawImage(scratch, 0, 0, cw, ch, p.x - CLOUD_PAD, p.y - CLOUD_PAD, cw / sc, ch / sc)
 }
 

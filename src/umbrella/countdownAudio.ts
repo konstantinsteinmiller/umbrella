@@ -3,7 +3,8 @@
 // A timed door's countdown has no clock on screen (a timer's own LCD only shows where the designer asks for it): the player
 // hears it. While a countdown that holds a door open runs, timer_tick.ogg streams as a loop, its ticks landing on the whole
 // seconds left; at the 2 second mark (every Timed Door event has it) it gives way to timer_running_out.ogg, which ends with
-// the countdown. Nothing sounds while the game is frozen (a cutscene, a pause, an ad) or over: the scene says when it may.
+// the countdown. As the door is about to shut, timed-door_close.ogg plays so that its slam lands the moment it is shut (and
+// rings out after, even if the run ends there). Nothing sounds while the game is frozen (a cutscene, a pause, an ad) or over: the scene says when it may.
 
 import { channelOn, type World } from './engine'
 import { streamCountdown } from './audio'
@@ -28,7 +29,11 @@ export const doorCountdownLeft = (w: World): number | null => {
   return best
 }
 
+/** Seconds into timed-door_close.ogg where its slam hits: it starts this long before the door is shut. */
+export const DOOR_CLOSE_HIT = 0.2
+
 export type CountdownSound = 'tick' | 'out'
+export type CountdownStreamKind = CountdownSound | 'close'
 /** What should sound for this much time left. */
 export const countdownSound = (left: number | null): CountdownSound | null =>
   left === null || left <= 0 ? null : left > RUNNING_OUT_AT ? 'tick' : 'out'
@@ -37,15 +42,22 @@ export const countdownSound = (left: number | null): CountdownSound | null =>
 export const countdownOffset = (kind: CountdownSound, left: number): number =>
   kind === 'out' ? Math.max(0, RUNNING_OUT_AT - left) : (((Math.ceil(left - 1e-6) - left) % 1) + 1) % 1
 
-type Stream = (kind: CountdownSound, offset: number) => { stop: () => void } | null
+type Stream = (kind: CountdownStreamKind, offset: number) => { stop: () => void } | null
 
 /** The countdown's sound, driven by the scene every frame. `stream` is the audio module's (a test passes its own). */
 export const createCountdownAudio = (stream: Stream = streamCountdown) => {
   let cur: { kind: CountdownSound; handle: { stop: () => void } } | null = null
   let lastLeft: number | null = null
+  /** The door's slam for the countdown running now (once per countdown), and the one still ringing. */
+  let slammed = false
+  let slam: { stop: () => void } | null = null
   const stop = (): void => {
     cur?.handle.stop()
     cur = null
+  }
+  const playSlam = (offset: number): void => {
+    slammed = true
+    slam = stream('close', Math.max(0, offset))
   }
   return {
     /** `left`: doorCountdownLeft of the live world; `live`: the game is running (not frozen, paused, muted or over). */
@@ -53,6 +65,11 @@ export const createCountdownAudio = (stream: Stream = streamCountdown) => {
       const want = live ? countdownSound(left) : null
       // A countdown started again (a button pressed anew): realign from the new time.
       const restarted = left !== null && lastLeft !== null && left > lastLeft + 0.05
+      if (left === null || restarted || left > DOOR_CLOSE_HIT + 0.5) {
+        // Shut between two frames before the slam was due (a frame step can jump past it): slam now.
+        if (left === null && live && !slammed && lastLeft !== null && lastLeft <= DOOR_CLOSE_HIT + 0.1) playSlam(DOOR_CLOSE_HIT)
+        if (left !== null) slammed = false
+      } else if (live && !slammed && left <= DOOR_CLOSE_HIT) playSlam(DOOR_CLOSE_HIT - left)
       lastLeft = live ? left : null
       if (!want) { stop(); return }
       if (cur && cur.kind === want && !restarted) return
@@ -62,6 +79,9 @@ export const createCountdownAudio = (stream: Stream = streamCountdown) => {
     },
     stop(): void {
       stop()
+      slam?.stop()
+      slam = null
+      slammed = false
       lastLeft = null
     },
     /** What is sounding (for the tests). */
