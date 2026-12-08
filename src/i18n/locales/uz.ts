@@ -397,6 +397,7 @@ export default {
     'multiHint': "Butun guruhni siljitish uchun ulardan istalganini sudrang. Shift+bosish (yoki Ctrl/Cmd+bosish) bittasini qo‘shadi yoki olib tashlaydi; bo‘sh joyda ramka sudrab, ichidagilarni tanlang. Strelka tugmalari guruhni siljitadi, Delete o‘chiradi, Ctrl+D nusxalaydi.",
     'coinGroup': "Tangalar guruhi: {n} ta",
     'coinGroupHint': "Butun guruhni surish uchun istalgan tangani torting. Tangalarni alohida tanlash uchun tangani ikki marta bosing (yoki tugmani), masalan, bir nechtasini olib tashlab shakl yasash uchun.",
+    'coinGroupResize': "Tangalar qatorlari va ustunlarini qo‘shish yoki olib tashlash uchun burchakdagi yashil kvadratni torting.",
     'coinGroupOpen': "Tangalarni alohida tanlash",
     'coinGroupPicking': "Bu guruh tangalarini alohida tanlash: tangani bosing, Delete uni o'chiradi. Yopish uchun guruhdan tashqariga bosing.",
     'coinLimit': "Bir darajada ko'pi bilan {n} ta tanga bo'ladi.",

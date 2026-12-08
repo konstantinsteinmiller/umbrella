@@ -397,6 +397,7 @@ export default {
     'multiHint': "Sleep er één om de hele groep te verplaatsen. Shift-klik (of Ctrl/Cmd-klik) voegt er een toe of haalt er een weg; sleep een kader over lege ruimte om te selecteren wat erin zit. Pijltjestoetsen schuiven de groep, Delete verwijdert hem, Ctrl+D kopieert hem.",
     'coinGroup': "Muntgroep: {n} munten",
     'coinGroupHint': "Sleep een willekeurige munt om de hele groep te verplaatsen. Dubbelklik op een munt (of gebruik de knop) om losse munten te kiezen, bijv. om er een paar weg te halen en een vorm te maken.",
+    'coinGroupResize': "Sleep het groene vierkantje in de hoek om rijen en kolommen munten toe te voegen of weg te halen.",
     'coinGroupOpen': "Losse munten kiezen",
     'coinGroupPicking': "Losse munten van deze groep kiezen: klik er een aan, Delete verwijdert hem. Klik buiten de groep om hem te sluiten.",
     'coinLimit': "Een level bevat hoogstens {n} munten.",

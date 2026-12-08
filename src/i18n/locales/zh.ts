@@ -397,6 +397,7 @@ export default {
     'multiHint': "拖动其中任意一个即可移动整组。Shift+点击(或 Ctrl/Cmd+点击)添加或移除一个;在空白处拖出方框可选中框内的所有物体。方向键微调,Delete 删除,Ctrl+D 复制。",
     'coinGroup': "金币组：{n} 枚",
     'coinGroupHint': "拖动任意一枚金币即可移动整组。双击一枚金币（或使用按钮）可逐枚选取金币，例如删掉几枚拼出形状。",
+    'coinGroupResize': "拖动角上的绿色方块，可增减金币的行数和列数。",
     'coinGroupOpen': "逐枚选取金币",
     'coinGroupPicking': "正在逐枚选取本组金币：点击一枚，按 Delete 删除。点击组外即可关闭。",
     'coinLimit': "一个关卡最多可放 {n} 枚金币。",

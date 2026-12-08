@@ -397,6 +397,7 @@ export default {
     'multiHint': "Trascina uno qualsiasi per spostare tutto il gruppo. Maiusc+clic (o Ctrl/Cmd+clic) ne aggiunge o ne toglie uno; trascina un riquadro su uno spazio vuoto per selezionare ciò che contiene. Le frecce spostano il gruppo, Canc lo elimina, Ctrl+D lo copia.",
     'coinGroup': "Gruppo di monete: {n} monete",
     'coinGroupHint': "Trascina una moneta qualsiasi per spostare tutto il gruppo. Doppio clic su una moneta (o il pulsante) per scegliere monete singole, ad es. per toglierne alcune e creare una forma.",
+    'coinGroupResize': "Trascina il quadratino verde nell'angolo per aggiungere o togliere righe e colonne di monete.",
     'coinGroupOpen': "Scegli monete singole",
     'coinGroupPicking': "Scelta delle monete di questo gruppo: clicca su una, Canc la rimuove. Clicca fuori dal gruppo per chiuderlo.",
     'coinLimit': "Un livello contiene al massimo {n} monete.",

@@ -397,6 +397,7 @@ export default {
     'multiHint': "Seret salah satunya untuk memindahkan seluruh grup. Shift-klik (atau Ctrl/Cmd-klik) menambah atau mengeluarkan satu; seret kotak di atas area kosong untuk memilih isinya. Tombol panah menggeser grup, Delete menghapusnya, Ctrl+D menyalinnya.",
     'coinGroup': "Grup koin: {n} koin",
     'coinGroupHint': "Seret koin mana pun untuk memindahkan seluruh grup. Klik dua kali sebuah koin (atau pakai tombol) untuk memilih koin satu per satu, misalnya untuk membuang beberapa dan membuat bentuk.",
+    'coinGroupResize': "Seret kotak hijau di sudutnya untuk menambah atau mengurangi baris dan kolom koin.",
     'coinGroupOpen': "Pilih koin satu per satu",
     'coinGroupPicking': "Memilih koin grup ini satu per satu: klik satu koin, Delete menghapusnya. Klik di luar grup untuk menutupnya.",
     'coinLimit': "Satu level memuat paling banyak {n} koin.",

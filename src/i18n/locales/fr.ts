@@ -397,6 +397,7 @@ export default {
     'multiHint': "Faites glisser l’un d’eux pour déplacer tout le groupe. Maj+clic (ou Ctrl/Cmd+clic) en ajoute ou en retire un ; tracez un cadre sur une zone vide pour sélectionner ce qu’il contient. Les flèches déplacent le groupe, Suppr le supprime, Ctrl+D le copie.",
     'coinGroup': "Groupe de pièces : {n} pièces",
     'coinGroupHint': "Faites glisser n'importe quelle pièce pour déplacer tout le groupe. Double-cliquez sur une pièce (ou utilisez le bouton) pour choisir des pièces une à une, par ex. pour en retirer et dessiner une forme.",
+    'coinGroupResize': "Faites glisser le carré vert du coin pour ajouter ou retirer des rangées et des colonnes de pièces.",
     'coinGroupOpen': "Choisir des pièces une à une",
     'coinGroupPicking': "Choix des pièces de ce groupe : cliquez sur une pièce, Suppr la retire. Cliquez hors du groupe pour le fermer.",
     'coinLimit': "Un niveau contient au plus {n} pièces.",

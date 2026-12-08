@@ -397,6 +397,7 @@ export default {
     'multiHint': "Arrastra cualquiera para mover todo el grupo. Mayús+clic (o Ctrl/Cmd+clic) añade o quita uno; arrastra un recuadro sobre espacio vacío para seleccionar lo que queda dentro. Las flechas mueven el grupo, Supr lo borra y Ctrl+D lo copia.",
     'coinGroup': "Grupo de monedas: {n} monedas",
     'coinGroupHint': "Arrastra cualquier moneda para mover todo el grupo. Doble clic en una moneda (o el botón) para elegir monedas sueltas, p. ej. para quitar algunas y formar una figura.",
+    'coinGroupResize': "Arrastra el cuadrado verde de la esquina para añadir o quitar filas y columnas de monedas.",
     'coinGroupOpen': "Elegir monedas sueltas",
     'coinGroupPicking': "Eligiendo monedas sueltas de este grupo: haz clic en una, Supr la quita. Haz clic fuera del grupo para cerrarlo.",
     'coinLimit': "Un nivel admite como máximo {n} monedas.",

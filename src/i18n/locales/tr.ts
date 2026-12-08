@@ -397,6 +397,7 @@ export default {
     'multiHint': "Tüm grubu taşımak için herhangi birini sürükleyin. Shift+tıklama (veya Ctrl/Cmd+tıklama) bir öğe ekler veya çıkarır; boş alanda bir kutu sürükleyerek içindekileri seçin. Ok tuşları grubu kaydırır, Delete siler, Ctrl+D kopyalar.",
     'coinGroup': "Altın grubu: {n} altın",
     'coinGroupHint': "Tüm grubu taşımak için herhangi bir altını sürükle. Tek tek altın seçmek için bir altına çift tıkla (veya düğmeyi kullan), örneğin birkaçını silip bir şekil yapmak için.",
+    'coinGroupResize': "Köşedeki yeşil kareyi sürükleyerek para satırları ve sütunları ekleyin ya da çıkarın.",
     'coinGroupOpen': "Tek tek altın seç",
     'coinGroupPicking': "Bu gruptan tek tek altın seçiliyor: birine tıkla, Delete onu siler. Kapatmak için grubun dışına tıkla.",
     'coinLimit': "Bir bölümde en fazla {n} altın olabilir.",

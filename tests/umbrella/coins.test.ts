@@ -4,7 +4,7 @@ import { MAX_COINS, type LevelDef } from '@/umbrella/levels'
 import { DEFAULT_TUNING } from '@/umbrella/tuning'
 import { parseLevel } from '@/umbrella/customLevels'
 import { addToWallet, clampWallet, formatWallet, WALLET_MAX } from '@/umbrella/coinWallet'
-import { COIN_GAP, coinGrid, coinsBounds, nextCoinGroup } from '@/umbrella/coinGrid'
+import { COIN_GAP, coinGrid, coinGridOf, coinGridSizeAt, coinsBounds, nextCoinGroup, resizeCoinGrid } from '@/umbrella/coinGrid'
 
 const none = { left: false, right: false, toggle: false }
 const size = { w: DEFAULT_TUNING.playerWidth, h: DEFAULT_TUNING.playerHeight }
@@ -65,5 +65,44 @@ describe('the Coin tool layouts', () => {
     expect(nextCoinGroup([{ x: 0, y: 0 }, { x: 0, y: 0, group: 4 }, { x: 0, y: 0, group: 2 }])).toBe(5)
     expect(coinsBounds([{ x: 10, y: 10 }, { x: 50, y: 30 }], 11)).toEqual({ x: -1, y: -1, w: 62, h: 42 })
     expect(coinsBounds([], 11)).toBeNull()
+  })
+})
+
+describe('resizing a placed coin group by its corner knob', () => {
+  const G = COIN_GAP
+  const grid = coinGrid({ x: 100, y: 100 }, { x: 100 + 2 * G, y: 100 + G }) // 3 × 2
+
+  it('reads the group as a grid from its top-left coin', () => {
+    expect(coinGridOf(grid)).toEqual({ anchor: { x: 100, y: 100 }, cols: 3, rows: 2 })
+    expect(coinGridOf([])).toBeNull()
+  })
+
+  it('the knob asks for the cell nearest the pointer, never less than one coin', () => {
+    const a = { x: 100, y: 100 }
+    expect(coinGridSizeAt(a, { x: 100 + 4 * G + 15, y: 100 + G + 15 }, 15)).toEqual({ cols: 5, rows: 2 })
+    expect(coinGridSizeAt(a, { x: 100 + 4 * G + 15 + G * 0.4, y: 100 + 15 }, 15)).toEqual({ cols: 5, rows: 1 })
+    expect(coinGridSizeAt(a, { x: 0, y: 0 }, 15)).toEqual({ cols: 1, rows: 1 })
+  })
+
+  it('growing adds the newly covered cells; shrinking drops what falls outside', () => {
+    const big = resizeCoinGrid(grid, 4, 3)
+    expect(big).toHaveLength(12)
+    expect(big).toEqual(coinGrid({ x: 100, y: 100 }, { x: 100 + 3 * G, y: 100 + 2 * G }))
+    expect(resizeCoinGrid(grid, 2, 1)).toEqual([{ x: 100, y: 100 }, { x: 100 + G, y: 100 }])
+    expect(resizeCoinGrid(grid, 1, 1)).toEqual([{ x: 100, y: 100 }])
+  })
+
+  it('keeps holes picked out of the group and coins nudged off the grid', () => {
+    // The middle of the top row removed, and the last coin nudged 6 px.
+    const shaped = [grid[0]!, grid[2]!, grid[3]!, grid[4]!, { x: grid[5]!.x + 6, y: grid[5]!.y }]
+    const out = resizeCoinGrid(shaped, 4, 2)
+    expect(out).toHaveLength(7)
+    expect(out).not.toContainEqual({ x: 100 + G, y: 100 })
+    expect(out).toContainEqual({ x: 100 + 2 * G + 6, y: 100 + G })
+    expect(out).toContainEqual({ x: 100 + 3 * G, y: 100 })
+  })
+
+  it('stops at the coin limit', () => {
+    expect(resizeCoinGrid(grid, 10, 10, 20)).toHaveLength(20)
   })
 })

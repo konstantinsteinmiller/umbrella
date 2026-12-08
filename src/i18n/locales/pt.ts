@@ -397,6 +397,7 @@ export default {
     'multiHint': "Arraste qualquer um para mover o grupo todo. Shift+clique (ou Ctrl/Cmd+clique) adiciona ou tira um; arraste uma caixa sobre o espaço vazio para selecionar o que estiver dentro. As setas movem o grupo, Delete o apaga e Ctrl+D o copia.",
     'coinGroup': "Grupo de moedas: {n} moedas",
     'coinGroupHint': "Arraste qualquer moeda para mover o grupo inteiro. Clique duas vezes numa moeda (ou use o botão) para escolher moedas avulsas, por ex. para remover algumas e formar um desenho.",
+    'coinGroupResize': "Arraste o quadrado verde do canto para adicionar ou remover linhas e colunas de moedas.",
     'coinGroupOpen': "Escolher moedas avulsas",
     'coinGroupPicking': "Escolhendo moedas deste grupo: clique em uma, Delete a remove. Clique fora do grupo para fechá-lo.",
     'coinLimit': "Um nível comporta no máximo {n} moedas.",

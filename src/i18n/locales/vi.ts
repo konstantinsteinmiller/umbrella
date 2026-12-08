@@ -397,6 +397,7 @@ export default {
     'multiHint': "Kéo bất kỳ mục nào để di chuyển cả nhóm. Shift+nhấp (hoặc Ctrl/Cmd+nhấp) để thêm hoặc bỏ một mục; kéo khung trên vùng trống để chọn mọi thứ bên trong. Phím mũi tên dịch nhóm, Delete xóa, Ctrl+D sao chép.",
     'coinGroup': "Nhóm xu: {n} đồng",
     'coinGroupHint': "Kéo bất kỳ đồng xu nào để di chuyển cả nhóm. Nhấp đúp vào một đồng xu (hoặc dùng nút) để chọn từng đồng, ví dụ để xóa vài đồng và tạo hình.",
+    'coinGroupResize': "Kéo ô vuông xanh ở góc để thêm hoặc bớt hàng và cột xu.",
     'coinGroupOpen': "Chọn từng đồng xu",
     'coinGroupPicking': "Đang chọn từng đồng xu của nhóm này: nhấp vào một đồng, Delete để xóa. Nhấp ra ngoài nhóm để đóng.",
     'coinLimit': "Một màn chứa tối đa {n} đồng xu.",

@@ -33,7 +33,7 @@ import { hasWall, pruneWalls, roomGrid, toggleWall, type RoomGrid } from '@/umbr
 import { ARROW_DEFAULT_ANGLE, ARROW_SIZE, LESSON_H, LESSON_KINDS, LESSON_W, PICTURE_PAD_MAX, CHANNELS, COLLECT_SHAPES, DEFAULT_COLLECT_SHAPE, LEVELS, MEDALLION_COLORS, type MedallionColor, type MedallionDef, PICTURE_H, PICTURE_W, SIGN_H, SIGN_W, type ArrowDef, type LessonDef, type LessonKind, type PictureDef, type SignDef, type ButtonDef, type TimerDef, type CollectShape, type CheckpointDef, type GateDef, type HazardDef, type LevelDef, type Motion, type PlatformDef, type StarDef, type CoinDef, MAX_COINS, type Vec, type WalldorfContact, type WindDef, type WindDir } from '@/umbrella/levels'
 import { checkpointBox, coinBox, COIN_R, contactOf, createWorld, starBox, DEFAULT_TRIGGER_RADIUS, DEFAULT_TRIGGER_REACH, motionRad, poseMovers, step, triggerZone, TRIGGER_MARGIN, type Input, type World } from '@/umbrella/engine'
 import { cameraFor, channelColor, drawCoin, render, type Camera } from '@/umbrella/renderer'
-import { coinGrid, coinsBounds, nextCoinGroup } from '@/umbrella/coinGrid'
+import { coinGrid, coinGridOf, coinGridSizeAt, coinsBounds, nextCoinGroup, resizeCoinGrid } from '@/umbrella/coinGrid'
 import { arrowBox, pictureInset } from '@/umbrella/pictureArt'
 import { addImage, IMAGE_ACCEPT, imageIdsOf, levelImage, looksLikeImage, uploadPending } from '@/umbrella/levelImages'
 import { addSound, levelSoundBuffer, LEVEL_SOUND_SLOTS, SOUND_ACCEPT, SOUND_MAX_SECONDS, uploadPendingSounds, type LevelSoundSlot } from '@/umbrella/levelSounds'
@@ -110,6 +110,8 @@ type Selection =
 type Drag =
   | { mode: 'move'; start: Vec; snapshot: LevelDef; target: Selection }
   | { mode: 'resize'; target: Entity }
+  /** A coin group's corner knob: rows and columns of coins come and go; `orig` is the group as the drag began. */
+  | { mode: 'coinResize'; group: number; orig: Vec[]; snapshot: LevelDef }
   | { mode: 'handle'; target: Entity; key: HandleKey }
   | { mode: 'moveMany'; start: Vec; snapshot: LevelDef; targets: Selection[] }
   | { mode: 'marquee'; start: Vec; now: Vec; base: Selection[] }
@@ -236,6 +238,16 @@ const selectedCoinGroup = computed((): number | undefined => {
   if (g === undefined || g === openGroup.value || !set.every((m) => coinGroupOf(m) === g)) return undefined
   return groupMembers(g).length === set.length ? g : undefined
 })
+/** The coin group whose corner knob shows: a group selected whole, or the lone coin left of one shrunk down to it
+ *  (so it can grow again). Not while the group is open for picking single coins. */
+const knobCoinGroup = computed((): number | undefined => {
+  if (selectedCoinGroup.value !== undefined) return selectedCoinGroup.value
+  const g = multi.value.length ? undefined : coinGroupOf(selection.value)
+  return g !== undefined && g !== openGroup.value ? g : undefined
+})
+/** The group's box as drawn, padded past the coins. */
+const COIN_GROUP_PAD = 4
+const coinGroupBox = (g: number) => coinsBounds((level.value.coins ?? []).filter((c) => c.group === g), COIN_R, COIN_GROUP_PAD)
 const pickSingleCoins = () => {
   const g = selectedCoinGroup.value
   if (g === undefined) return
@@ -478,7 +490,13 @@ const knobOf = (e: Entity): Vec => {
   return a ? turnAbout(k, centerOf(r), a) : k
 }
 
-const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean } => {
+const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean; coinResize?: number } => {
+  const kg = knobCoinGroup.value
+  const kbox = kg === undefined ? null : coinGroupBox(kg)
+  if (kg !== undefined && kbox) {
+    const k = resizeKnob(kbox)
+    if (Math.hypot(p.x - k.x, p.y - k.y) <= grabRadius()) return { sel: groupMembers(kg)[0] ?? null, coinResize: kg }
+  }
   const cur = selection.value
   if (cur?.type === 'entity' && entityOf(cur)) {
     const r = shownRect(cur)
@@ -753,7 +771,7 @@ const pinchState = () => {
 }
 /** Drops the drag in progress; a half-made move goes back to where it started (the pinch was meant, not the drag). */
 const cancelDrag = () => {
-  if (drag?.mode === 'move' || drag?.mode === 'moveMany') {
+  if (drag?.mode === 'move' || drag?.mode === 'moveMany' || drag?.mode === 'coinResize') {
     const back = JSON.stringify(drag.snapshot)
     if (back !== JSON.stringify(level.value)) {
       // Drag steps were coalesced into the undo stack: take the pre-drag step back off instead of leaving a no-op.
@@ -780,7 +798,7 @@ const onPointerDown = (e: PointerEvent) => {
   }
   if (e.button === 2) {
     const hit = hitTest(p)
-    if (hit.sel?.type === 'entity') { selection.value = hit.sel; removeSelection() }
+    if (hit.sel?.type === 'entity' && hit.coinResize === undefined) { selection.value = hit.sel; removeSelection() }
     return
   }
   if (tool.value === 'camera-wall') {
@@ -796,6 +814,12 @@ const onPointerDown = (e: PointerEvent) => {
   const hit = hitTest(p)
   // A press anywhere but on the open coin group closes it.
   if (openGroup.value !== null && coinGroupOf(hit.sel) !== openGroup.value) openGroup.value = null
+  // A coin group's corner knob: drag it to add or take away rows and columns.
+  if (hit.coinResize !== undefined) {
+    const g = hit.coinResize
+    drag = { mode: 'coinResize', group: g, orig: (level.value.coins ?? []).filter((c) => c.group === g).map((c) => ({ x: c.x, y: c.y })), snapshot: cloneLevel(level.value) }
+    return
+  }
   // Shift / Ctrl / Cmd (or the multi-select mode on a touch screen) adds to the selection or takes from it
   // (a closed coin group goes in or out whole).
   if (e.shiftKey || e.ctrlKey || e.metaKey || multiMode.value) {
@@ -860,6 +884,27 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
   }
   return out
 }
+/** Grows or shrinks a coin group (as `orig` was when the drag began) to the cell under the knob at `p`. The group keeps
+ *  its place in the coin list; it is selected whole again (or its lone coin, when shrunk to one). */
+const resizeCoinGroupTo = (g: number, orig: Vec[], p: Vec) => {
+  const grid = coinGridOf(orig)
+  if (!grid) return
+  const { cols, rows } = coinGridSizeAt(grid.anchor, p, COIN_R + COIN_GROUP_PAD + resizeOffset())
+  const L = level.value
+  const list = L.coins ?? []
+  const at = list.findIndex((c) => c.group === g)
+  if (at < 0) return
+  const others = list.filter((c) => c.group !== g)
+  const room = MAX_COINS - others.length
+  const want = resizeCoinGrid(orig, cols, rows)
+  const pts = want.length > room ? resizeCoinGrid(orig, cols, rows, room) : want
+  const cur = list.filter((c) => c.group === g)
+  if (cur.length === pts.length && cur.every((c, k) => c.x === pts[k]!.x && c.y === pts[k]!.y)) return
+  if (want.length > room) flash(coinLimitText())
+  const before = list.slice(0, at).filter((c) => c.group !== g).length
+  L.coins = [...others.slice(0, before), ...pts.map((q) => ({ x: q.x, y: q.y, group: g })), ...others.slice(before)]
+  setSelectionSet(pts.map((_, k) => ({ type: 'entity', group: 'coins', i: before + k })))
+}
 const onPointerMove = (e: PointerEvent) => {
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -891,6 +936,7 @@ const onPointerMove = (e: PointerEvent) => {
   }
   const p = toWorld(e)
   if (drag.mode === 'create' || drag.mode === 'marquee') { drag.now = p; return }
+  if (drag.mode === 'coinResize') { resizeCoinGroupTo(drag.group, drag.orig, p); return }
   if (drag.mode === 'moveMany') {
     const dx = snapV(p.x - drag.start.x)
     const dy = snapV(p.y - drag.start.y)
@@ -990,6 +1036,7 @@ const onPointerUp = (e?: PointerEvent) => {
 
 const onDoubleClick = (e: MouseEvent) => {
   const hit = hitTest(toWorld(e as PointerEvent))
+  if (hit.coinResize !== undefined) return // the group's corner knob, not a coin
   // A coin of a group: open the group, so its coins can be picked (and removed) one by one; this one is picked.
   const g = coinGroupOf(hit.sel)
   if (tool.value === 'select' && g !== undefined && groupMembers(g).length > 1) {
@@ -2534,8 +2581,25 @@ const paint = (now: number) => {
   // A coin group selected whole: one box around the group, not a box per coin.
   const wholeGroup = selectedCoinGroup.value
   if (wholeGroup !== undefined) {
-    const box = coinsBounds((L.coins ?? []).filter((c) => c.group === wholeGroup), COIN_R, 4)
+    const box = coinGroupBox(wholeGroup)
     if (box) strokeRect(ctx, box, '#4ade80')
+  }
+  // Its corner knob (also on the lone coin of a group shrunk to one): drag it for more or fewer rows and columns.
+  const knobGroup = knobCoinGroup.value
+  const knobBox = knobGroup === undefined ? null : coinGroupBox(knobGroup)
+  if (knobBox) {
+    const k = resizeKnob(knobBox)
+    const hs = handleRadius()
+    ctx.fillStyle = '#4ade80'
+    if (coarse.value) {
+      ctx.strokeStyle = '#4ade80'
+      ctx.beginPath()
+      ctx.moveTo(knobBox.x + knobBox.w, knobBox.y + knobBox.h)
+      ctx.lineTo(k.x, k.y)
+      ctx.stroke()
+    }
+    ctx.fillRect(k.x - hs, k.y - hs, hs * 2, hs * 2)
+    if (coarse.value) { ctx.strokeStyle = '#000'; ctx.strokeRect(k.x - hs, k.y - hs, hs * 2, hs * 2) }
   }
   // The open coin group (double-clicked): a dashed gold box around it and each coin's own box, to pick them one by one.
   if (openGroup.value !== null) {
@@ -3022,6 +3086,7 @@ onUnmounted(() => {
           <template v-if="selectedCoinGroup !== undefined">
             <div class="kind">{{ t('umbrellaEditor.coinGroup', { n: multi.length }) }}</div>
             <p class="hint">{{ t('umbrellaEditor.coinGroupHint') }}</p>
+            <p class="hint">{{ t('umbrellaEditor.coinGroupResize') }}</p>
             <div class="row actions">
               <button class="btn" @click="pickSingleCoins">⬚ {{ t('umbrellaEditor.coinGroupOpen') }}</button>
             </div>

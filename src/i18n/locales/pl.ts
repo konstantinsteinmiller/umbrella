@@ -397,6 +397,7 @@ export default {
     'multiHint': "Przeciągnij dowolny element, by przesunąć całą grupę. Shift+klik (lub Ctrl/Cmd+klik) dodaje lub usuwa jeden; przeciągnij ramkę nad pustym miejscem, by zaznaczyć to, co w środku. Strzałki przesuwają grupę, Delete ją usuwa, Ctrl+D kopiuje.",
     'coinGroup': "Grupa monet: {n} monet",
     'coinGroupHint': "Przeciągnij dowolną monetę, aby przesunąć całą grupę. Kliknij dwukrotnie monetę (lub przycisk), aby wybierać pojedyncze monety, np. by usunąć kilka i ułożyć kształt.",
+    'coinGroupResize': "Przeciągnij zielony kwadrat w rogu, aby dodać lub usunąć rzędy i kolumny monet.",
     'coinGroupOpen': "Wybierz pojedyncze monety",
     'coinGroupPicking': "Wybieranie pojedynczych monet z grupy: kliknij monetę, Delete ją usuwa. Kliknij poza grupą, aby ją zamknąć.",
     'coinLimit': "Poziom mieści najwyżej {n} monet.",

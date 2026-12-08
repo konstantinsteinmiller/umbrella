@@ -397,6 +397,7 @@ export default {
     'multiHint': "Ein beliebiges davon ziehen, um die ganze Gruppe zu bewegen. Umschalt-Klick (oder Strg/Cmd-Klick) fügt eines hinzu oder nimmt es heraus; einen Rahmen über leere Fläche ziehen wählt alles darin aus. Pfeiltasten verschieben die Gruppe, Entf löscht sie, Strg+D kopiert sie.",
     'coinGroup': "Münzgruppe: {n} Münzen",
     'coinGroupHint': "Eine beliebige Münze ziehen, um die ganze Gruppe zu bewegen. Doppelklick auf eine Münze (oder die Schaltfläche) wählt einzelne Münzen, z. B. um einige zu entfernen und eine Form zu bilden.",
+    'coinGroupResize': "Das grüne Quadrat an der Ecke ziehen, um Reihen und Spalten von Münzen hinzuzufügen oder zu entfernen.",
     'coinGroupOpen': "Einzelne Münzen wählen",
     'coinGroupPicking': "Einzelne Münzen dieser Gruppe wählen: eine anklicken, Entf entfernt sie. Ein Klick außerhalb der Gruppe schließt sie.",
     'coinLimit': "Ein Level fasst höchstens {n} Münzen.",

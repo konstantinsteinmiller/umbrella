@@ -400,6 +400,7 @@ export default {
     'multiHint': "Drag any of them to move the whole group. Shift-click (or Ctrl/Cmd-click) adds or removes one; drag a box over empty ground to select what is inside. Arrow keys nudge the group, Delete removes it, Ctrl+D copies it.",
     'coinGroup': "Coin group: {n} coins",
     'coinGroupHint': "Drag any coin to move the whole group. Double-click a coin (or use the button) to pick single coins, e.g. to remove some and make a shape.",
+    'coinGroupResize': "Drag the green square at its corner to add or remove rows and columns of coins.",
     'coinGroupOpen': "Pick single coins",
     'coinGroupPicking': "Picking single coins of this group: click one, Delete removes it. Click outside the group to close it.",
     'coinLimit': "A level holds at most {n} coins.",
