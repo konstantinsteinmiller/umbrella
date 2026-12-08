@@ -111,7 +111,7 @@ type Drag =
   | { mode: 'move'; start: Vec; snapshot: LevelDef; target: Selection }
   | { mode: 'resize'; target: Entity }
   /** A coin group's corner knob: rows and columns of coins come and go; `orig` is the group as the drag began. */
-  | { mode: 'coinResize'; group: number; orig: Vec[]; snapshot: LevelDef }
+  | { mode: 'coinResize'; group: number; orig: Vec[]; snapshot: LevelDef; /** Coins to join into `group` at the first real change (picked again, not one whole group). */ pending: number[] | null }
   | { mode: 'handle'; target: Entity; key: HandleKey }
   | { mode: 'moveMany'; start: Vec; snapshot: LevelDef; targets: Selection[] }
   | { mode: 'marquee'; start: Vec; now: Vec; base: Selection[] }
@@ -238,15 +238,23 @@ const selectedCoinGroup = computed((): number | undefined => {
   if (g === undefined || g === openGroup.value || !set.every((m) => coinGroupOf(m) === g)) return undefined
   return groupMembers(g).length === set.length ? g : undefined
 })
-/** The coin group whose corner knob shows: a group selected whole, or the lone coin left of one shrunk down to it
- *  (so it can grow again). Not while the group is open for picking single coins. */
-const knobCoinGroup = computed((): number | undefined => {
-  if (selectedCoinGroup.value !== undefined) return selectedCoinGroup.value
-  const g = multi.value.length ? undefined : coinGroupOf(selection.value)
-  return g !== undefined && g !== openGroup.value ? g : undefined
+/** The coins (indices) whose corner knob shows: a group selected whole; any two or more coins selected by themselves
+ *  (rows and columns picked again later, by box or Shift, grouped or not); or the lone coin left of a group shrunk
+ *  down to it (so it can grow again). Not for coins of a group open for picking single coins. */
+const knobCoins = computed((): number[] | null => {
+  void level.value.coins?.length
+  const set = multi.value
+  if (set.length >= 2) {
+    if (!set.every((m) => m?.type === 'entity' && m.group === 'coins' && !!level.value.coins?.[m.i])) return null
+    if (openGroup.value !== null && set.some((m) => coinGroupOf(m) === openGroup.value)) return null
+    return set.map((m) => (m as Entity).i)
+  }
+  const g = coinGroupOf(selection.value)
+  return g !== undefined && g !== openGroup.value ? [(selection.value as Entity).i] : null
 })
-/** The group's box as drawn, padded past the coins. */
+/** The box around some coins as drawn, padded past them. */
 const COIN_GROUP_PAD = 4
+const coinIndexBox = (ix: readonly number[]) => coinsBounds(ix.flatMap((i) => level.value.coins?.[i] ?? []), COIN_R, COIN_GROUP_PAD)
 const coinGroupBox = (g: number) => coinsBounds((level.value.coins ?? []).filter((c) => c.group === g), COIN_R, COIN_GROUP_PAD)
 const pickSingleCoins = () => {
   const g = selectedCoinGroup.value
@@ -490,12 +498,12 @@ const knobOf = (e: Entity): Vec => {
   return a ? turnAbout(k, centerOf(r), a) : k
 }
 
-const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean; coinResize?: number } => {
-  const kg = knobCoinGroup.value
-  const kbox = kg === undefined ? null : coinGroupBox(kg)
-  if (kg !== undefined && kbox) {
+const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean; coinResize?: number[] } => {
+  const kc = knobCoins.value
+  const kbox = kc ? coinIndexBox(kc) : null
+  if (kc && kbox) {
     const k = resizeKnob(kbox)
-    if (Math.hypot(p.x - k.x, p.y - k.y) <= grabRadius()) return { sel: groupMembers(kg)[0] ?? null, coinResize: kg }
+    if (Math.hypot(p.x - k.x, p.y - k.y) <= grabRadius()) return { sel: { type: 'entity', group: 'coins', i: kc[0]! }, coinResize: kc }
   }
   const cur = selection.value
   if (cur?.type === 'entity' && entityOf(cur)) {
@@ -816,8 +824,13 @@ const onPointerDown = (e: PointerEvent) => {
   if (openGroup.value !== null && coinGroupOf(hit.sel) !== openGroup.value) openGroup.value = null
   // A coin group's corner knob: drag it to add or take away rows and columns.
   if (hit.coinResize !== undefined) {
-    const g = hit.coinResize
-    drag = { mode: 'coinResize', group: g, orig: (level.value.coins ?? []).filter((c) => c.group === g).map((c) => ({ x: c.x, y: c.y })), snapshot: cloneLevel(level.value) }
+    const snapshot = cloneLevel(level.value)
+    const list = level.value.coins ?? []
+    const picked = hit.coinResize.flatMap((i) => list[i] ?? [])
+    // Coins that are not one whole group (picked again by box or Shift, loose or from several groups) become one now.
+    const g0 = picked[0]?.group
+    const whole = g0 !== undefined && picked.every((c) => c.group === g0) && list.filter((c) => c.group === g0).length === picked.length
+    drag = { mode: 'coinResize', group: whole ? g0 : nextCoinGroup(list), orig: picked.map((c) => ({ x: c.x, y: c.y })), snapshot, pending: whole ? null : [...hit.coinResize] }
     return
   }
   // Shift / Ctrl / Cmd (or the multi-select mode on a touch screen) adds to the selection or takes from it
@@ -886,18 +899,30 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
 }
 /** Grows or shrinks a coin group (as `orig` was when the drag began) to the cell under the knob at `p`. The group keeps
  *  its place in the coin list; it is selected whole again (or its lone coin, when shrunk to one). */
-const resizeCoinGroupTo = (g: number, orig: Vec[], p: Vec) => {
+const resizeCoinGroupTo = (d: { group: number; orig: Vec[]; pending: number[] | null }, p: Vec) => {
+  const { group: g, orig } = d
   const grid = coinGridOf(orig)
   if (!grid) return
   const { cols, rows } = coinGridSizeAt(grid.anchor, p, COIN_R + COIN_GROUP_PAD + resizeOffset())
   const L = level.value
   const list = L.coins ?? []
+  // Coins picked again become one group only once the drag really changes them (a click on the knob changes nothing).
+  if (d.pending) {
+    const same = resizeCoinGrid(orig, cols, rows)
+    if (same.length === orig.length && same.every((q) => orig.some((o) => o.x === q.x && o.y === q.y))) return
+    for (const i of d.pending) { const c = list[i]; if (c) c.group = g }
+    d.pending = null
+  }
   const at = list.findIndex((c) => c.group === g)
   if (at < 0) return
   const others = list.filter((c) => c.group !== g)
   const room = MAX_COINS - others.length
-  const want = resizeCoinGrid(orig, cols, rows)
-  const pts = want.length > room ? resizeCoinGrid(orig, cols, rows, room) : want
+  // A cell another coin already sits on (the rest of the group these rows were picked from, a neighbour) gets no second coin.
+  const own = (q: Vec) => orig.some((o) => o.x === q.x && o.y === q.y)
+  const want = resizeCoinGrid(orig, cols, rows).filter((q) => own(q) || !others.some((c) => Math.abs(c.x - q.x) < COIN_R && Math.abs(c.y - q.y) < COIN_R))
+  // Past the coin limit the group's own coins stay and only new ones are left out.
+  let spare = room - want.filter(own).length
+  const pts = want.filter((q) => own(q) || spare-- > 0)
   const cur = list.filter((c) => c.group === g)
   if (cur.length === pts.length && cur.every((c, k) => c.x === pts[k]!.x && c.y === pts[k]!.y)) return
   if (want.length > room) flash(coinLimitText())
@@ -936,7 +961,7 @@ const onPointerMove = (e: PointerEvent) => {
   }
   const p = toWorld(e)
   if (drag.mode === 'create' || drag.mode === 'marquee') { drag.now = p; return }
-  if (drag.mode === 'coinResize') { resizeCoinGroupTo(drag.group, drag.orig, p); return }
+  if (drag.mode === 'coinResize') { resizeCoinGroupTo(drag, p); return }
   if (drag.mode === 'moveMany') {
     const dx = snapV(p.x - drag.start.x)
     const dy = snapV(p.y - drag.start.y)
@@ -2584,9 +2609,11 @@ const paint = (now: number) => {
     const box = coinGroupBox(wholeGroup)
     if (box) strokeRect(ctx, box, '#4ade80')
   }
-  // Its corner knob (also on the lone coin of a group shrunk to one): drag it for more or fewer rows and columns.
-  const knobGroup = knobCoinGroup.value
-  const knobBox = knobGroup === undefined ? null : coinGroupBox(knobGroup)
+  // The coins' corner knob (a whole group, coins picked again by box or Shift, the lone coin of a group shrunk to one):
+  // drag it for more or fewer rows and columns. Coins picked again get their outer box too.
+  const knobIx = knobCoins.value
+  const knobBox = knobIx ? coinIndexBox(knobIx) : null
+  if (knobBox && wholeGroup === undefined && knobIx!.length > 1) strokeRect(ctx, knobBox, '#4ade80')
   if (knobBox) {
     const k = resizeKnob(knobBox)
     const hs = handleRadius()
@@ -3094,6 +3121,7 @@ onUnmounted(() => {
           <template v-else>
             <div class="kind">{{ t('umbrellaEditor.multiSelected', { n: multi.length }) }}</div>
             <p class="hint">{{ t('umbrellaEditor.multiHint') }}</p>
+            <p v-if="knobCoins" class="hint">{{ t('umbrellaEditor.coinGroupResize') }}</p>
           </template>
           <div class="row actions">
             <button class="btn" @click="runCmd('duplicate')">⧉ {{ t('umbrellaEditor.cmd.duplicate') }} <kbd>{{ cmdKeys('duplicate') }}</kbd></button>
