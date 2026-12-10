@@ -1517,7 +1517,8 @@ pl.standing = standing
       w.gateInside[i] = false
       continue
     }
-    const inside = (g.instant ? warp : pl.open) && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(g))
+    // On a ladder the umbrella is shut, so climbing into a Bonus Room pipe counts as opening it there.
+    const inside = (g.instant ? warp : pl.open || pl.climb !== undefined) && overlaps(pl.x, pl.y, pl.w, pl.h, colOf(g))
     if (inside && !w.gateInside[i] && w.gate < 0) {
       if (warp && obscured(w, colOf(g))) events.push('obscured')
       else { w.gate = i; events.push('gate') }

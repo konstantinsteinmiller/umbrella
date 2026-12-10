@@ -269,3 +269,40 @@ describe('the countdown sound of a door rushed past', () => {
     expect(slams[0]!.offset).toBeCloseTo(0.01, 5)
   })
 })
+
+describe('warps from a ladder', () => {
+  // A ladder from 100 down to the ground at 600; a gate across its middle (x 380–480, y 300–400).
+  const warpLevel = (gate: Partial<NonNullable<LevelDef['gates']>[number]>) => lvl({
+    platforms: [{ x: 0, y: 600, w: 2000, h: 40 }],
+    ladders: [{ x: 400, y: 100, w: 44, h: 500 }],
+    gates: [{ x: 380, y: 300, w: 100, h: 100, to: 1, ...gate }, { x: 1500, y: 500, w: 80, h: 80, to: 1, instant: true }]
+  })
+  const climbInto = (w: World) => run(w, { ...NONE, up: true }, 4, (x) => x.gate >= 0)
+
+  it('climbing into a Player Warp fires it', () => {
+    const w = createWorld(warpLevel({ instant: true, link: 1 }), undefined, -1, { at: { x: 422, y: 600 } })
+    const e = climbInto(w)
+    expect(w.player.climb).toBeDefined()
+    expect(e).toContain('gate')
+    expect(w.gate).toBe(0)
+  })
+
+  it('climbing into a Bonus Room pipe fires it, though the umbrella is shut on the ladder', () => {
+    const w = createWorld(warpLevel({}), undefined, -1, { at: { x: 422, y: 600 } })
+    const e = climbInto(w)
+    expect(w.player.open).toBe(false)
+    expect(e).toContain('gate')
+    expect(w.gate).toBe(0)
+  })
+
+  it('sliding down into a Bonus Room pipe fires it too', () => {
+    const w = createWorld(warpLevel({}), undefined, -1, { at: { x: 422, y: 600 } })
+    // Up past the pipe, out of it (the warp fires on entering); clear it, then slide back down into it.
+    run(w, { ...NONE, up: true }, 4, (x) => x.gate >= 0)
+    w.gate = -1
+    run(w, { ...NONE, up: true }, 4, (x) => x.player.y + x.player.h < 280)
+    expect(w.gateInside[0]).toBe(false)
+    const e = run(w, { ...NONE, down: true }, 2, (x) => x.gate >= 0)
+    expect(e).toContain('gate')
+  })
+})

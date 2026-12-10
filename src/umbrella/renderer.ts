@@ -1520,8 +1520,32 @@ const drawHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World) => {
   }
   drawLiveHazard(ctx, h, w, px, py)
 }
+/** A Spiked Walldorf (armour 'spiked': landing on it kills, it cannot be stomped) wears a crown of spikes along its top,
+ *  rooted a little inside its rounded head so they grow out of it. Drawn over the vector pillar and over any painted one. */
+export const drawSpikeCrown = (ctx: CanvasRenderingContext2D, h: Pick<Hazard, 'x' | 'y' | 'w' | 'h'>) => {
+  const n = Math.max(2, Math.round(h.w / 16))
+  const sw = h.w / n
+  const tall = Math.min(22, Math.max(10, sw * 1.25))
+  const root = h.y + Math.min(6, h.h * 0.1)
+  ctx.save()
+  ctx.fillStyle = HAZARD
+  ctx.beginPath()
+  for (let i = 0; i < n; i++) {
+    const x = h.x + i * sw
+    ctx.moveTo(x, root)
+    ctx.lineTo(x + sw / 2, root - tall)
+    ctx.lineTo(x + sw, root)
+  }
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+const spikedWalldorf = (h: Hazard): boolean => h.kind === 'pillar' && h.armor === 'spiked' && contactOf(h) === 'deadly'
 const drawLiveHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World, px: number, py: number) => {
-  if (artLayer && kiteArt.hazard?.(ctx, h, w)) return
+  if (artLayer && kiteArt.hazard?.(ctx, h, w)) {
+    if (spikedWalldorf(h)) drawSpikeCrown(ctx, h)
+    return
+  }
   // A mine that blew up against another mine: its blast plays where it was, then nothing is left.
   if (h.kind === 'mine' && h.blownAt !== undefined) {
     const t = w.time - h.blownAt
@@ -1546,6 +1570,7 @@ const drawLiveHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World, px: 
     // can push him into a wall). Only a still, harmless one keeps its calm grey.
     const hostile = contactOf(h) === 'bounce' || (!!m && m.kind !== 'static')
     drawWalldorf(ctx, h, { contact: contactOf(h), facing, angry: m?.kind === 'lunge', hostile })
+    if (spikedWalldorf(h)) drawSpikeCrown(ctx, h)
   }
 }
 
