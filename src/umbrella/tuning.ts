@@ -86,6 +86,15 @@ export interface Tuning {
   /** Landing from a fall fast enough to have turned him sideways (fallPoseSideways) but under the splat speed, he bounces
    *  once: up at this share of his landing speed (Kirby's fall bounce). 0 = never. */
   fallBounce: number
+  /** Ladders: climbing up (px/s), sliding down (px/s, quick) and sideways while holding on (px/s). */
+  climbUpSpeed: number
+  climbDownSpeed: number
+  climbSideSpeed: number
+  /** Walking into a ledge whose top is at most this far above his feet steps him up onto it, and walking off onto one at
+   *  most this far below steps him down, instead of stopping him or dropping him (px). 0 = off. */
+  stepHeight: number
+  /** A stomp (landing on an enemy from above) throws him back up at this speed (px/s). */
+  stompBounce: number
   /** Mix levels (1 = as designed): everything, the score, the one-shots, the wind bed. */
   masterVolume: number
   musicVolume: number
@@ -136,6 +145,11 @@ export const GAME_TUNING: Tuning = {
   fallPoseSideways: 0.6,
   fallPoseEase: 3,
   fallBounce: 0.25,
+  climbUpSpeed: 150,
+  climbDownSpeed: 560,
+  climbSideSpeed: 110,
+  stepHeight: 16,
+  stompBounce: 480,
   // Set from the level report (scripts/sfx/render-umbrella-sounds.mjs, 2026-10): the effects 3 dB
   // under their design level so a first play is never loud (win -17.9, a fast open -19.2 LUFS max
   // momentary), the wind with them, and the music track (bg-cozy.ogg) a quiet bed about 8 dB under
@@ -192,6 +206,11 @@ export const TUNING_RANGES: Record<keyof Tuning, [min: number, max: number, step
   fallPoseSideways: [0.1, 1, 0.01],
   fallPoseEase: [1, 40, 0.5],
   fallBounce: [0, 0.8, 0.01],
+  climbUpSpeed: [20, 800, 5],
+  climbDownSpeed: [20, 2000, 10],
+  climbSideSpeed: [0, 600, 5],
+  stepHeight: [0, 40, 1],
+  stompBounce: [0, 2000, 10],
   masterVolume: [0, 2, 0.05],
   musicVolume: [0, 2, 0.05],
   sfxVolume: [0, 2, 0.05],
@@ -201,13 +220,14 @@ export const TUNING_RANGES: Record<keyof Tuning, [min: number, max: number, step
 /** Panel folders, in display order. */
 export const TUNING_GROUPS: Record<string, (keyof Tuning)[]> = {
   Player: ['playerWidth', 'playerHeight'],
-  Ground: ['walkSpeed', 'walkAccelTime', 'walkDecelTime'],
+  Ground: ['walkSpeed', 'walkAccelTime', 'walkDecelTime', 'stepHeight'],
+  Ladders: ['climbUpSpeed', 'climbDownSpeed', 'climbSideSpeed'],
   'Falling (closed)': ['gravity', 'terminalVelocity', 'breakFraction', 'splatFraction'],
   Umbrella: ['floatSpeed', 'brakingSnap', 'floatEaseTime'],
   'Mid-air': ['airSpeed', 'airTurnTime', 'airDrag'],
   Wind: ['windTurnTime', 'windEdge', 'bobDamping', 'windScale', 'closedWindResistance'],
   'Super Stream': ['superStreamScale', 'superStreamBuildTime', 'superClosedResistance', 'wallSplatSpeed'],
-  Enemies: ['enemySpeedScale', 'hitboxInset', 'lungeRest', 'lungeStrike', 'lungeHold', 'walldorfBounce', 'walldorfChargeKnock'],
+  Enemies: ['enemySpeedScale', 'hitboxInset', 'lungeRest', 'lungeStrike', 'lungeHold', 'walldorfBounce', 'walldorfChargeKnock', 'stompBounce'],
   'Moving platforms': ['platformSpeedScale'],
   'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce'],
   'Reset / audio': ['splatReset', 'winHold', 'outOfBoundsMargin', 'maxFallTime', 'whistleFade'],

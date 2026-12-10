@@ -12,12 +12,15 @@ import { getState, setState, prismState } from '@/use/useEpicState'
  * `keyLabels.ts`'s job. Escape (pause / close) and OS keys are not rebindable.
  */
 
-export type Action = 'left' | 'right' | 'umbrella' | 'restart' | 'levels'
+export type Action = 'left' | 'right' | 'up' | 'down' | 'umbrella' | 'restart' | 'levels'
 
 /** Defaults: the first code is the action's main key, the rest alternates. */
 export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
+  // Climbing ladders.
+  up: ['KeyW', 'ArrowUp'],
+  down: ['KeyS', 'ArrowDown'],
   umbrella: ['Space', 'Enter', 'NumpadEnter'],
   restart: ['KeyR'],
   levels: ['KeyL']

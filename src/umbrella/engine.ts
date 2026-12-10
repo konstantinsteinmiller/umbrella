@@ -4,8 +4,8 @@
 // returns the events it produced (for audio / UI). Tests drive it headless.
 
 import { boxHitsSpikes } from './spikeGeometry'
-import { parseLives } from './levels'
-import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
+import { parseLives, stompsOf } from './levels'
+import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LadderDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
 import { puffLayout, puffTouched } from './puffs'
 import type { Tuning } from './tuning'
@@ -20,6 +20,9 @@ export interface Input {
   right: boolean
   /** Space pressed this tick (edge, not held). */
   toggle: boolean
+  /** Up / Down held (W / S, the arrows): climbing a ladder. Absent: not held. */
+  up?: boolean
+  down?: boolean
 }
 
 export type Phase = 'play' | 'win' | 'splat' | 'out'
@@ -50,6 +53,11 @@ export interface Hazard extends HazardDef {
   lungeAt?: number
   /** A bouncy Walldorf touched the player last tick (one bump sound per touch). */
   bumping?: boolean
+  /** Stomps it has taken this run, and the world time of the last one (it squashes for a moment). */
+  stomped?: number
+  stompAt?: number
+  /** Stomped to defeat (world time): it is gone for the rest of the run, only its squash plays out. */
+  defeatedAt?: number
 }
 
 /** What touching an enemy does. Only Walldorfs choose; mines and spikes are deadly. */
@@ -97,6 +105,10 @@ export interface Player {
   autoShow: number
   /** He is in the air on a fall bounce (Tuning.fallBounce): the next landing never bounces again. */
   bounced?: boolean
+  /** The ladder he is climbing (index into level.ladders); absent: not on one. */
+  climb?: number
+  /** He let go of a ladder with the umbrella key while Up / Down was held: no grab again until both are let go. */
+  noGrab?: boolean
 }
 /** How long after an automatic open the umbrella is shown and heard opening (s). */
 export const AUTO_OPEN_SHOW = 0.12
@@ -156,12 +168,27 @@ export interface World {
   /** Countdowns that began this tick (a timed button pressed, a timer started or held open): which channel, and what started
    *  it. The scene plays a Timed Door cutscene for one that opens a shut door (doorCutscene.ts). Emptied every tick. */
   started?: CountdownStart[]
+  /** Countdown doors the player has rushed past (per platform index): which side he was on when its countdown began, and
+   *  once he is wholly through, when (and from how shut) it started to close early. Kept for one countdown (`until`). */
+  doorRush?: Record<number, DoorRush>
 }
+
+/** A countdown door's race: the countdown it belongs to (the channel's `until`), the side of the door the player was on
+ *  (-1 / 1, 0 while he stood in the doorway), and once he got through, the time it began closing early and its shut share then. */
+export interface DoorRush { until: number; side: number; at?: number; from?: number }
+/** How long a door the player has rushed past takes to close (s). */
+export const DOOR_RUSH_CLOSE = 0.35
 
 /** A countdown that began this tick: its channel, and the button or timer (index into the level's list) that started it. */
 export interface CountdownStart { channel: number; button?: number; timer?: number }
 
 export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 'hit' | 'out' | 'button' | 'checkpoint' | 'bump' | 'charge-bump' | 'star' | 'coin' | 'medallion' | 'puff' | 'gate' | 'mine-clash' | 'hurt' | 'obscured' | 'bounce' | 'death-zone'
+  /** Ladders: a grab, and letting go in the air. */
+  | 'grab' | 'let-go'
+  /** A stomp: on an enemy that takes it, on the last one it could take, and off a plated one (no harm done). */
+  | 'stomp' | 'stomp-defeat' | 'stomp-plated'
+  /** The player got through a countdown door: it closes early (the countdown's sound stops). */
+  | 'door-rush'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -199,6 +226,7 @@ export const timerReadout = (w: World, i: number): TimerReadout | null => {
 export const hudTimer = (w: World): TimerReadout | null => {
   let best: TimerReadout | null = null
   for (let i = 0; i < (w.level.timers?.length ?? 0); i++) {
+    if (channelRushed(w, w.level.timers![i]!.channel)) continue
     const r = timerReadout(w, i)
     if (r && (!best || (r.held && !best.held) || (r.held === best.held && r.left < best.left))) best = r
   }
@@ -206,11 +234,83 @@ export const hudTimer = (w: World): TimerReadout | null => {
 }
 
 /** How shut a countdown door is: 1 when its channel is off, 0 when it just opened, back to 1 as the countdown runs out. */
-export const doorShut = (w: World, p: PlatformDef): number => {
+export const doorShut = (w: World, p: PlatformDef, i?: number): number => {
   if (!channelOn(w, p.channel)) return 1
-  const left = (w.channels[p.channel!] ?? 0) - w.time
+  const until = w.channels[p.channel!] ?? 0
+  const left = until - w.time
   const span = w.channelSpan[p.channel!]
-  return span && Number.isFinite(left) ? Math.max(0, Math.min(1, 1 - left / span)) : 0
+  const shut = span && Number.isFinite(left) ? Math.max(0, Math.min(1, 1 - left / span)) : 0
+  // Rushed past: it closes from where it was, all the way, in DOOR_RUSH_CLOSE.
+  const r = i === undefined ? undefined : w.doorRush?.[i]
+  if (r?.at !== undefined && r.until === until) {
+    const k = Math.min(1, (w.time - r.at) / DOOR_RUSH_CLOSE)
+    return Math.max(shut, (r.from ?? 0) + (1 - (r.from ?? 0)) * k)
+  }
+  return shut
+}
+
+/** Which side of countdown door `i` the player is on: -1 / 1 when he is wholly beside it (measured across the door, in its own
+ *  turned frame), 0 while any part of him is in the doorway. */
+const doorSide = (w: World, i: number): number => {
+  const o = w.level.platforms[i]
+  const p = w.platforms[i]
+  if (!o || !p || p.fullH === undefined) return 0
+  const pl = w.player
+  const a = isTurned(o) ? ((o.angle ?? 0) * Math.PI) / 180 : 0
+  const dx = pl.x + pl.w / 2 - (o.x + o.w / 2)
+  const dy = pl.y + pl.h / 2 - (o.y + p.fullH / 2)
+  const across = dx * Math.cos(a) + dy * Math.sin(a)
+  const reach = o.w / 2 + (Math.abs(pl.w * Math.cos(a)) + Math.abs(pl.h * Math.sin(a))) / 2
+  return across > reach ? 1 : across < -reach ? -1 : 0
+}
+
+/** Watches the countdown doors: a door whose countdown runs notes the side the player is on, and when he is wholly through
+ *  to the other side it closes early (DOOR_RUSH_CLOSE). True on the tick he got through one. */
+export const watchDoorRush = (w: World): boolean => {
+  let rushed = false
+  w.platforms.forEach((p, i) => {
+    if (p.fullH === undefined || p.channel === undefined) return
+    const until = w.channels[p.channel] ?? 0
+    const rush = (w.doorRush ??= {})
+    // Only a running countdown (not a door held open by a button he stands on, not a shut one).
+    if (!(until > w.time && Number.isFinite(until))) { delete rush[i]; return }
+    let r = rush[i]
+    if (!r || r.until !== until) r = rush[i] = { until, side: doorSide(w, i) }
+    if (r.at !== undefined) return
+    const side = doorSide(w, i)
+    if (!r.side) { r.side = side; return }
+    if (!side || side === r.side) return
+    r.from = doorShut(w, p)
+    r.at = w.time
+    rushed = true
+  })
+  return rushed
+}
+
+/** Every countdown door on this channel has been rushed past (its countdown is no longer heard or shown). False when the
+ *  channel has no countdown door. */
+export const channelRushed = (w: World, channel: number): boolean => {
+  let any = false
+  for (let i = 0; i < w.platforms.length; i++) {
+    const p = w.platforms[i]!
+    if (p.fullH === undefined || p.channel !== channel) continue
+    const r = w.doorRush?.[i]
+    if (r?.at === undefined || r.until !== w.channels[channel]) return false
+    any = true
+  }
+  return any
+}
+
+/** Seconds until the soonest door that was rushed past is shut, or null when none is closing early. */
+export const doorRushLeft = (w: World): number | null => {
+  let best: number | null = null
+  for (const [k, r] of Object.entries(w.doorRush ?? {})) {
+    const p = w.platforms[Number(k)]
+    if (r.at === undefined || !p || p.channel === undefined || r.until !== w.channels[p.channel]) continue
+    const left = r.at + DOOR_RUSH_CLOSE - w.time
+    if (left > 0 && (best === null || left < best)) best = left
+  }
+  return best
 }
 
 /** Sets countdown door `i` (index into w.platforms, a door with `fullH`) to this shut share (0 open, 1 shut): its height, and
@@ -472,7 +572,7 @@ export const obscured = (w: World, r: { x: number; y: number; w: number; h: numb
   // Their collision boxes (the inset applied), not the drawings: a cloud whose drawn puffs overhang its hitbox does not
   // bury a button set on the surface the player actually stands on.
   for (const p of w.platforms) if (!p.oneWay && platformActive(w, p)) add(colOf(p))
-  for (const h of w.hazards) if (h.kind === 'pillar' && contactOf(h) !== 'deadly') add(colOf(h))
+  for (const h of w.hazards) if (h.kind === 'pillar' && contactOf(h) !== 'deadly' && h.defeatedAt === undefined) add(colOf(h))
   return covered > area * OBSCURED_SHARE
 }
 
@@ -573,7 +673,7 @@ export const bumpMines = (w: World, dt: number): void => {
     const r = m.w / 2
     const cx = m.x + r, cy = m.y + r
     for (const p of w.hazards) {
-      if (p.kind !== 'pillar') continue
+      if (p.kind !== 'pillar' || p.defeatedAt !== undefined) continue
       const nx0 = Math.max(p.x, Math.min(cx, p.x + p.w))
       const ny0 = Math.max(p.y, Math.min(cy, p.y + p.h))
       let dx = cx - nx0, dy = cy - ny0
@@ -660,11 +760,33 @@ const inTrigger = (m: Extract<Motion, { kind: 'lunge' }>, h: { w: number; h: num
   return pl.x < z.x + z.w && pl.x + pl.w > z.x && pl.y < z.y + z.h && pl.y + pl.h > z.y
 }
 
+/** How thick a ladder's top is as a ledge to stand on (world units). */
+export const LADDER_TOP = 10
+/** A ladder's grab reach past its sides: his middle may be this far outside the rails (world units). */
+export const LADDER_REACH = 4
+/** The ladder he can grab here (index into `ladders`), or -1: his middle within its rails, his body overlapping it. */
+export const ladderAt = (ladders: LadderDef[], pl: { x: number; y: number; w: number; h: number }): number => {
+  const cx = pl.x + pl.w / 2
+  for (let i = ladders.length - 1; i >= 0; i--) {
+    const l = ladders[i]!
+    if (cx >= l.x - LADDER_REACH && cx <= l.x + l.w + LADDER_REACH && pl.y < l.y + l.h && pl.y + pl.h > l.y) return i
+  }
+  return -1
+}
+/** Is he still on the ladder he climbs: his middle within its rails and inside its height. */
+const onLadder = (l: LadderDef, pl: Player): boolean => {
+  const cx = pl.x + pl.w / 2
+  const cy = pl.y + pl.h / 2
+  return cx >= l.x - LADDER_REACH && cx <= l.x + l.w + LADDER_REACH && cy <= l.y + l.h && pl.y + pl.h > l.y
+}
+/** How far below his feet a stomp may still start (world units): the top of the enemy last tick, give or take this. */
+const STOMP_SLACK = 6
+
 export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[] => {
   const events: GameEvent[] = []
   // A fresh list per tick (never emptied in place: a headless fork of this world shares the array).
   if (w.started) w.started = undefined
-  if (input.left || input.right || input.toggle) w.moved = true
+  if (input.left || input.right || input.toggle || input.up || input.down) w.moved = true
   w.time += dt
   w.phaseTime += dt
   w.platformTime += dt * t.platformSpeedScale
@@ -686,8 +808,8 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     const ox = h.x
     const oy = h.y
     const m = h.motion
-    // A mine that blew up stays where it went off.
-    if (h.blownAt !== undefined) { h.dx = h.dy = 0; continue }
+    // A mine that blew up stays where it went off; a stomped-out enemy where it was defeated.
+    if (h.blownAt !== undefined || h.defeatedAt !== undefined) { h.dx = h.dy = 0; continue }
     if (m?.kind === 'lunge' && m.trigger) {
       // Thwomp: wait at rest; an airborne player in range sets off one attack.
       const attack = m.period * (1 - lunge.rest)
@@ -725,16 +847,36 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // Countdown doors: open when their channel turns on, lowering from the top edge until it runs out.
   // The door hangs from its top edge, so a turned door keeps that edge in place while it lowers (its box turns about
   // its centre, and the centre moves as the height shrinks).
-  w.platforms.forEach((p, i) => { if (p.fullH !== undefined) placeDoor(w, i, doorShut(w, p)) })
+  // A door he has rushed past closes early (its countdown's sound stops with it).
+  if (w.phase === 'play' && watchDoorRush(w)) events.push('door-rush')
+  w.platforms.forEach((p, i) => { if (p.fullH !== undefined) placeDoor(w, i, doorShut(w, p, i)) })
   // Harmless enemies are solid: you bump into and stand on them like platforms.
   // A switched-off platform stays in the list (indices stay stable) but is skipped.
-  const solids: (Platform | Hazard)[] = [...w.platforms, ...w.hazards.filter((h) => contactOf(h) === 'solid')].map(colOf)
+  // Ladder tops come last: one-way ledges to stand on (the ladders themselves block nothing).
+  const ladders = w.level.ladders ?? []
+  const solids: (Platform | Hazard | (LadderDef & { dx: number; dy: number; angle?: number }))[] = [
+    ...[...w.platforms, ...w.hazards.filter((h) => contactOf(h) === 'solid' && h.defeatedAt === undefined)].map(colOf),
+    ...ladders.map((l) => ({ x: l.x, y: l.y, w: l.w, h: LADDER_TOP, dx: 0, dy: 0 }))
+  ]
+  const ladderBase = solids.length - ladders.length
+  const isLadderTop = (i: number) => i >= ladderBase
   const solid = (i: number) => i >= w.platforms.length || platformActive(w, w.platforms[i]!)
   // Turned platforms collide by their slanted faces (below), not as the upright box the loops use.
   const flat = (i: number) => solid(i) && i !== w.dropIgnore && !(i < w.platforms.length && isTurned(w.platforms[i]!))
   // A one-way ledge has no sides and no underside: only the vertical pass below lets it stop a fall from above.
-  const oneWay = (i: number) => i < w.platforms.length && !!w.platforms[i]!.oneWay && !w.platforms[i]!.finish
+  const oneWay = (i: number) => isLadderTop(i) || (i < w.platforms.length && !!w.platforms[i]!.oneWay && !w.platforms[i]!.finish)
   const flatSide = (i: number) => flat(i) && !oneWay(i)
+  /** Is there room for the player's box with its top-left at (x, y): no solid side, slope or ceiling in the way (`skip`: the ledge he steps onto)? */
+  const roomAt = (x: number, y: number, skip: number): boolean => {
+    if (y < ceilingOf(w.level)) return false
+    const box = { x, y, w: w.player.w, h: w.player.h }
+    for (let j = 0; j < solids.length; j++) {
+      if (j === skip || !solid(j) || j === w.dropIgnore || oneWay(j)) continue
+      const q = solids[j]!
+      if (j < w.platforms.length && isTurned(w.platforms[j]!) ? boxHitsPlatform(box, q) : overlaps(box.x, box.y, box.w, box.h, q)) return false
+    }
+    return true
+  }
 
   const pl = w.player
   // Live hitbox resize from the tuning panel: keep the feet and centre in place.
@@ -765,6 +907,41 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     pl.y += p.dy
   }
 
+  // ── Ladders: Up / Down grabs one (on the ground at its foot, standing on its top, or in mid-air) ──
+  const wantUp = !!input.up && !input.down
+  const wantDown = !!input.down && !input.up
+  if (!input.up && !input.down) pl.noGrab = false
+  const wasClimbing = pl.climb !== undefined
+  // The umbrella key lets go: he opens it (below) and floats off; no grab again until Up / Down are let go.
+  if (input.toggle && pl.climb !== undefined) {
+    pl.climb = undefined
+    pl.noGrab = true
+    events.push('let-go')
+  }
+  if (pl.climb === undefined && !pl.noGrab && (wantUp || wantDown) && ladders.length) {
+    let k = ladderAt(ladders, pl)
+    const onTopOf = pl.grounded && pl.standing >= ladderBase ? pl.standing - ladderBase : -1
+    // Standing on a ladder's top, Down climbs down into it and Up does nothing.
+    if (onTopOf >= 0) k = wantDown ? onTopOf : -1
+    // On the ground at its foot, only Up climbs.
+    else if (pl.grounded && !wantUp) k = -1
+    if (k >= 0) {
+      pl.climb = k
+      pl.grounded = false
+      pl.standing = -1
+      pl.vx = 0
+      pl.vy = 0
+      pl.fallTime = 0
+      pl.bounced = false
+      pl.autoShow = -1
+      // Both hands on the rungs: the umbrella shuts.
+      if (pl.open) { pl.open = false; events.push('close') }
+      events.push('grab')
+    }
+  }
+  const climbing = pl.climb !== undefined ? ladders[pl.climb] : undefined
+  if (pl.climb !== undefined && !climbing) pl.climb = undefined
+
   // ── Umbrella toggle ──
   if (input.toggle) {
     pl.autoShow = -1
@@ -792,7 +969,13 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // ── Horizontal ──
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0)
   if (dir) pl.facing = dir as 1 | -1
-  if (pl.grounded) {
+  if (climbing) {
+    // On a ladder: no gravity, no wind. Up climbs slowly, Down slides quickly, left / right shuffle along the rungs.
+    // Left alone, he settles onto the middle of the rungs (he may have grabbed it off to one side).
+    const off = climbing.x + climbing.w / 2 - (pl.x + pl.w / 2)
+    pl.vx = dir ? dir * t.climbSideSpeed : Math.sign(off) * Math.min(Math.abs(off) / dt, t.climbSideSpeed)
+    pl.vy = wantUp ? -t.climbUpSpeed : wantDown ? t.climbDownSpeed : 0
+  } else if (pl.grounded) {
     // Letting go or reversing brakes at the deceleration time, speeding up at the acceleration time.
     const braking = !dir || dir * pl.vx < 0
     pl.vx = approach(pl.vx, dir * t.walkSpeed, (t.walkSpeed / (braking ? t.walkDecelTime : t.walkAccelTime)) * dt)
@@ -808,7 +991,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   }
 
   // ── Vertical ──
-  if (!pl.grounded) {
+  if (!pl.grounded && !climbing) {
     if (pl.open) {
       // Braking snap: any fall faster than float speed is caught within brakingSnap.
       if (pl.vy > t.floatSpeed) {
@@ -824,7 +1007,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // ── Wind: an open umbrella rides it (even standing on a platform, so a current
   //    behind a platform can lift it off); a closed one drops through with a
   //    little resistance from updrafts. ──
-  if (!pl.grounded || pl.open) {
+  if ((!pl.grounded || pl.open) && !climbing) {
     const k = Math.min(1, dt / (t.windTurnTime / 3))
     for (const wind of liveWinds(w)) {
       const s = windInfluence(pl, wind, t.windEdge)
@@ -861,6 +1044,14 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     // Already in the platform's columns last tick: it met us from above or
     // below (a rising finish under a lander) — the vertical pass resolves it.
     if (prevX + pl.w > p.x - p.dx && prevX < p.x - p.dx + p.w) continue
+    // A ledge a little above his feet (a step, or the next platform set a few px higher): walking into it steps him up
+    // onto it instead of stopping him, when there is room for him up there.
+    const rise = pl.y + pl.h - p.y
+    if (pl.grounded && !climbing && rise > 0 && rise <= t.stepHeight && roomAt(pl.x, p.y - pl.h, i)) {
+      pl.y = p.y - pl.h
+      pl.standing = i
+      continue
+    }
     // A mover's own rush (a lunging Walldorf, a fast platform) is not a slam: only the player's speed is.
     if (Math.abs(pl.vx) >= t.wallSplatSpeed) slam = true
     // Out on the side he is on (the shallower way out), never across the platform to its far side.
@@ -901,6 +1092,8 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   for (let i = 0; i < solids.length; i++) {
     const p = solids[i]!
     if (!flat(i) || !overlaps(pl.x, pl.y, pl.w, pl.h, p)) continue
+    // Climbing, he passes every ladder's top (he leaves at the top by climbing past it, below).
+    if (climbing && isLadderTop(i)) continue
     const fromAbove = pl.y + pl.h - p.y <= Math.max(8, pl.vy * dt + Math.abs(p.dy) + 2)
     // A one-way ledge only catches a fall: rising through it, or inside it from the side, he passes.
     if (oneWay(i) && (!fromAbove || pl.vy < 0)) continue
@@ -953,6 +1146,39 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       pl.vy = 0
       pl.grounded = true
       standing = pl.standing
+    }
+  }
+  // Walking off onto a ledge a little lower (a step down, or the next platform set a few px lower): he steps down onto it
+  // instead of dropping (no umbrella opening for a moment, no landing).
+  if (!pl.grounded && wasGrounded && !climbing && pl.vy >= 0 && t.stepHeight > 0) {
+    const feet = pl.y + pl.h
+    let best = -1
+    for (let i = 0; i < solids.length; i++) {
+      const p = solids[i]!
+      if (!flat(i) || p.y < feet - 0.01 || p.y > feet + t.stepHeight || pl.x + pl.w <= p.x || pl.x >= p.x + p.w) continue
+      if (best < 0 || p.y < solids[best]!.y) best = i
+    }
+    if (best >= 0 && roomAt(pl.x, solids[best]!.y - pl.h, best)) {
+      pl.y = solids[best]!.y - pl.h
+      pl.vy = 0
+      pl.grounded = true
+      standing = best
+    }
+  }
+  // Climbing: past the top he stands on it; off its side or its foot he lets go; on the ground at its foot he gets off.
+  let letGo = false
+  if (climbing) {
+    if (pl.grounded) pl.climb = undefined
+    else if (pl.y + pl.h <= climbing.y + 0.5 && pl.vy <= 0) {
+      pl.climb = undefined
+      pl.y = climbing.y - pl.h
+      pl.vy = 0
+      pl.grounded = true
+      standing = ladderBase + ladders.indexOf(climbing)
+    } else if (!onLadder(climbing, pl)) {
+      pl.climb = undefined
+      letGo = true
+      events.push('let-go')
     }
   }
     // ── Turned platforms: pushed out along their slanted faces; a walkable slope is stood on ──
@@ -1092,13 +1318,37 @@ pl.standing = standing
     else pl.vy = ny * speed
     pl.grounded = false
     pl.standing = -1
+    pl.climb = undefined
     if (!h.bumping) events.push(charge > 0 ? 'charge-bump' : 'bump')
     h.bumping = true
+  }
+  // Stomps: coming down onto a deadly Walldorf's top (from above it last tick) hurts it instead of him, and he bounces
+  // off. Spiked ones cannot be stomped (the touch below is deadly as ever); a plated one throws him off unharmed.
+  for (const h of w.hazards) {
+    if (h.kind !== 'pillar' || contactOf(h) !== 'deadly' || h.defeatedAt !== undefined || h.armor === 'spiked') continue
+    const hb = colOf(h)
+    if (!overlaps(pl.x, pl.y, pl.w, pl.h, hb)) continue
+    // Coming down onto it (or it rising into his feet), his feet above its top as it was a tick ago.
+    if (pl.vy * dt - h.dy < 0 || yBeforeMove + pl.h > hb.y - h.dy + STOMP_SLACK) continue
+    pl.y = hb.y - pl.h
+    pl.vy = -t.stompBounce + Math.min(0, h.dy / dt)
+    pl.grounded = false
+    pl.standing = -1
+    pl.climb = undefined
+    pl.bounced = false
+    pl.fallTime = 0
+    h.stompAt = w.time
+    if (h.armor === 'plated') { events.push('stomp-plated'); continue }
+    h.stomped = (h.stomped ?? 0) + 1
+    if (h.stomped >= stompsOf(h)) {
+      h.defeatedAt = w.time
+      events.push('stomp-defeat')
+    } else events.push('stomp')
   }
   w.invincible = Math.max(0, w.invincible - dt)
   for (const h of w.hazards) {
     if (w.invincible > 0) break
-    if (contactOf(h) !== 'deadly' || h.blownAt !== undefined || !touches(pl, colOf(h), t.hitboxInset)) continue
+    if (contactOf(h) !== 'deadly' || h.blownAt !== undefined || h.defeatedAt !== undefined || h.stompAt === w.time || !touches(pl, colOf(h), t.hitboxInset)) continue
     if (w.lives > 1) {
       // A life point instead of the run: he blinks, untouchable, and plays on.
       w.lives -= 1
@@ -1276,7 +1526,8 @@ pl.standing = standing
   }
 
   if (pl.grounded && !wasGrounded) {
-    if (impactSpeed >= t.terminalVelocity * t.splatFraction) {
+    // Off a ladder (at its top, or slid down onto the ground) he steps off it: never a splat or a bounce.
+    if (!wasClimbing && impactSpeed >= t.terminalVelocity * t.splatFraction) {
       setPhase(w, 'splat')
       events.push('splat')
       return events
@@ -1284,7 +1535,8 @@ pl.standing = standing
     // Kirby's fall bounce: a fall fast enough to have turned him sideways (the fall pose), but short of the splat, throws him
     // back up once at a share of his landing speed. Never on the finish (that landing wins), never twice in a row.
     const onFinish = standing < w.platforms.length && !!w.platforms[standing]!.finish
-    const bounce = t.fallBounce > 0 && !pl.open && !pl.bounced && !onFinish && impactSpeed >= t.terminalVelocity * t.fallPoseSideways
+    // A broken umbrella never bounces: the landing it earned is the hard one.
+    const bounce = t.fallBounce > 0 && !pl.open && !pl.broken && !pl.bounced && !wasClimbing && !onFinish && impactSpeed >= t.terminalVelocity * t.fallPoseSideways
     if (bounce) {
       const p = solids[standing]
       pl.vy = -impactSpeed * t.fallBounce + Math.min(0, p?.dy ?? 0) / dt
@@ -1310,7 +1562,8 @@ pl.standing = standing
   }
 
   // Stepping off a platform opens the umbrella automatically (unless the level turns Auto Open off).
-  if (wasGrounded && !pl.grounded && !pl.open && !pl.broken && !w.level.noAutoOpen) {
+  // Letting go of a ladder in the air (off its side or its foot) counts as stepping off.
+  if (((wasGrounded && !pl.grounded && pl.climb === undefined) || letGo) && !pl.open && !pl.broken && !w.level.noAutoOpen) {
     pl.open = true
     pl.autoShow = 0
   } else if (pl.autoShow >= 0) {
@@ -1323,7 +1576,7 @@ pl.standing = standing
 
   // Falling for too long in the play field (design doc) counts as out of bounds too. Only a tick he really went down
   // counts: wedged in a V between a slope's steep face and a wall he is held up (not grounded, gravity still pulling).
-  pl.fallTime = !pl.grounded && !pl.open && pl.vy > 0 && pl.y > yBeforeMove + 0.5 ? pl.fallTime + dt : 0
+  pl.fallTime = !pl.grounded && !pl.open && pl.climb === undefined && pl.vy > 0 && pl.y > yBeforeMove + 0.5 ? pl.fallTime + dt : 0
   const fellTooLong = t.maxFallTime > 0 && pl.fallTime >= t.maxFallTime
 
   // Out of bounds: past the bottom (or far off a side) of the play field.

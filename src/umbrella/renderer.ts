@@ -7,7 +7,7 @@
 // every such line folds away
 // (tests/umbrella/vectorGolden.test.ts pins the vector path call for call).
 
-import { channelOn, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
+import { channelOn, channelRushed, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
 import { drawPrickbait, drawPweeg, drawUmbrella, drawWalldorf, heldAt, type PweegLook, type PweegPose } from './characters'
 import type { Tuning } from './tuning'
 import { spikeAngle } from './spikeGeometry'
@@ -1241,6 +1241,32 @@ export const drawRoomTrigger = (ctx: CanvasRenderingContext2D, g: { x: number; y
 }
 
 /** A Death Zone (the editor only; it is invisible in play): a Player Warp's dashed box in red, with a skull. */
+/** Rung spacing of a drawn ladder (world units). */
+export const LADDER_RUNG = 28
+/** A ladder: two rails and evenly spaced rungs, in the level's foreground white with a dark edge so it reads on clouds,
+ *  and a slightly heavier top rung (its top is a ledge to stand on). */
+export const drawLadder = (ctx: CanvasRenderingContext2D, l: { x: number; y: number; w: number; h: number }) => {
+  const rail = Math.max(3, Math.min(7, l.w * 0.14))
+  const rung = Math.max(3, rail * 0.75)
+  ctx.save()
+  ctx.lineJoin = 'round'
+  const path = () => {
+    ctx.beginPath()
+    ctx.rect(l.x, l.y, rail, l.h)
+    ctx.rect(l.x + l.w - rail, l.y, rail, l.h)
+    // The top rung sits on the top edge; the rest every LADDER_RUNG below it, none hanging under the rails' ends.
+    for (let y = l.y; y <= l.y + l.h - rung; y += LADDER_RUNG) ctx.rect(l.x + rail, y, l.w - rail * 2, y === l.y ? rung * 1.4 : rung)
+  }
+  path()
+  ctx.strokeStyle = 'rgba(13, 16, 24, 0.85)'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  path()
+  ctx.fillStyle = FG
+  ctx.fill()
+  ctx.restore()
+}
+
 export const drawDeathZone = (ctx: CanvasRenderingContext2D, z: { x: number; y: number; w: number; h: number }, time: number) => {
   ctx.save()
   ctx.fillStyle = HAZARD
@@ -1470,10 +1496,31 @@ const drawMineRip = (ctx: CanvasRenderingContext2D, x: number, y: number, r: num
   ctx.restore()
 }
 
+/** How long a stomped-out enemy takes to squash flat and fade (s), and how long a stomp it survives squashes it (s). */
+export const DEFEAT_TIME = 0.45
+export const STOMP_SQUASH = 0.18
 const drawHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World) => {
   const pl = w.player
   const px = pl.x + pl.w / 2
   const py = pl.y + pl.h / 2
+  // Stomped: squashed down onto its foot (and, defeated, flattened and faded out for good).
+  const since = h.defeatedAt !== undefined ? w.time - h.defeatedAt : h.stompAt !== undefined ? w.time - h.stompAt : Infinity
+  if (h.defeatedAt !== undefined && since >= DEFEAT_TIME) return
+  const squash = h.defeatedAt !== undefined ? 1 - 0.85 * Math.min(1, since / (DEFEAT_TIME * 0.4)) : since < STOMP_SQUASH ? 1 - 0.3 * Math.sin((since / STOMP_SQUASH) * Math.PI) : 1
+  if (squash < 1) {
+    ctx.save()
+    if (h.defeatedAt !== undefined) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, since - DEFEAT_TIME * 0.4) / (DEFEAT_TIME * 0.6))
+    const foot = h.y + h.h
+    ctx.translate(h.x + h.w / 2, foot)
+    ctx.scale(1 + (1 - squash) * 0.5, squash)
+    ctx.translate(-(h.x + h.w / 2), -foot)
+    drawLiveHazard(ctx, h, w, px, py)
+    ctx.restore()
+    return
+  }
+  drawLiveHazard(ctx, h, w, px, py)
+}
+const drawLiveHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World, px: number, py: number) => {
   if (artLayer && kiteArt.hazard?.(ctx, h, w)) return
   // A mine that blew up against another mine: its blast plays where it was, then nothing is left.
   if (h.kind === 'mine' && h.blownAt !== undefined) {
@@ -1526,7 +1573,7 @@ const fallPoseTarget = (w: World, t: Tuning): number => {
  *  The kite art pops Pweeg into a puff for the first, flattens him for the second. */
 const hitByEnemy = (w: World): boolean => {
   const pl = w.player
-  return w.hazards.some((h) => contactOf(h) === 'deadly' && h.blownAt === undefined
+  return w.hazards.some((h) => contactOf(h) === 'deadly' && h.blownAt === undefined && h.defeatedAt === undefined
     && pl.x < h.x + h.w + 2 && pl.x + pl.w > h.x - 2 && pl.y < h.y + h.h + 2 && pl.y + pl.h > h.y - 2)
 }
 
@@ -1565,6 +1612,18 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
     const hand = paintedGame && artLayer ? kiteArt.cheerHand?.() ?? null : null
     const [ux, uy, ut] = hand ? [hand.x, hand.y, 0.18] : [pl.facing * pl.w * 0.95, -pl.h - 2, pl.facing * 0.3]
     drawUmbrella(ctx, ux, uy, { state: umbrellaState === 'open' ? 'furled' : umbrellaState, tilt: ut, time: w.time })
+    ctx.restore()
+    return
+  }
+  if (pl.climb !== undefined && !beaming) {
+    // On a ladder: arms up on the rungs, swapping sides as he climbs (a step per rung), the furled umbrella at his side.
+    stepPhase += (Math.abs(pl.vy) + Math.abs(pl.vx)) * dt * 0.09
+    poseAngle = 0
+    const swap = (Math.floor(stepPhase / Math.PI) % 2 === 0 ? 1 : -1) as 1 | -1
+    const sway = Math.sin(stepPhase) * 1.5
+    const at = heldAt(fx - swap * pl.w * 0.55, fy - pl.h * 0.4)
+    drawUmbrella(ctx, at.x, at.y, { state: umbrellaState === 'open' ? 'furled' : umbrellaState, tilt: -swap * 0.12, time: w.time })
+    drawPweeg(ctx, fx + sway, fy, { ...look('hold'), facing: swap, open: false })
     ctx.restore()
     return
   }
@@ -1845,6 +1904,7 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     ctx.restore()
   }
   for (const p of w.platforms) if (!p.finish) drawTurnedPlatform(p)
+  for (const l of w.level.ladders ?? []) drawLadder(ctx, l)
 
   const buttons = w.level.buttons ?? []
   for (let i = 0; i < buttons.length; i++) {
@@ -1852,13 +1912,14 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     // A spent one-time button stays pressed flat and dimmed: it has done its job.
     const spent = !!b.once && !!w.buttonsUsed?.[i]
     const on = channelOn(w, b.channel) || spent
-    const left = (w.channels[b.channel] ?? 0) - w.time
+    // A countdown the player has rushed past (its doors closing early) shows no seconds any more.
+    const left = channelRushed(w, b.channel) ? 0 : (w.channels[b.channel] ?? 0) - w.time
     if (spent) ctx.globalAlpha = 0.5
     if (artLayer && kiteArt.button?.(ctx, b, on, channelColor(b.channel))) drawButtonMarks(ctx, b, on, left)
     else drawButton(ctx, b, on, left)
     ctx.globalAlpha = 1
   }
-  ;(w.level.timers ?? []).forEach((tm, i) => { if (tm.visible || opts.showHidden) drawTimer(ctx, tm, timerReadout(w, i), w.time) })
+  ;(w.level.timers ?? []).forEach((tm, i) => { if (tm.visible || opts.showHidden) drawTimer(ctx, tm, channelRushed(w, tm.channel) ? null : timerReadout(w, i), w.time) })
   for (const h of w.hazards) drawHazard(ctx, h, w)
   for (const p of w.platforms) if (p.finish) drawPlatform(p)
 

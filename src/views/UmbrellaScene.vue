@@ -15,7 +15,7 @@ import {
   activeTimeLimit, campaignOrder, chapterRanges, customLevels, customPlay, editorUnlocked, isJamBuild, jamPlay, keepSharedLevel,
   setEditorUnlocked, setJamTest, startLevelIndex, testLevel, testLevelLabel, type CustomPlay
 } from '@/umbrella/customLevels'
-import { checkpointBox, createWorld, gateExit, hudTimer, placeDoor, starBox, liveWinds, step, windInfluence, type GameEvent, type Input, type World } from '@/umbrella/engine'
+import { checkpointBox, createWorld, doorRushLeft, gateExit, hudTimer, placeDoor, starBox, liveWinds, step, windInfluence, type GameEvent, type Input, type World } from '@/umbrella/engine'
 import { beginDoorShow, doorShot, doorShutAt, openStart, showDone, type DoorShow } from '@/umbrella/doorCutscene'
 import { createCountdownAudio, doorCountdownLeft } from '@/umbrella/countdownAudio'
 import { clearLevelParam, decodeLevel, levelParam } from '@/umbrella/levelCode'
@@ -137,7 +137,7 @@ const showCommunity = ref(false)
 const showPause = ref(false)
 const openPause = () => {
   showPause.value = true
-  held.left = held.right = false
+  held.left = held.right = held.up = held.down = false
 }
 // ── The intro cutscene (intro.md): once for a new player before Level 1, again from
 //    the pause menu. Any key or tap shows Skip; a second one (or Esc) skips. ──
@@ -156,7 +156,7 @@ const startIntro = () => {
   levelIndex.value = startIndex
   challenge.value = null
   warp = null
-  held.left = held.right = false
+  held.left = held.right = held.up = held.down = false
   intro = createIntro(LEVELS[startIndex]!, tuning, (name) => {
     if (name === 'land') playSfx('land', { intensity: 0.25 })
     else if (name === 'open') playSfx('open', { intensity: 0.2 })
@@ -365,7 +365,8 @@ const beginWarp = (kind: 'in' | 'out', mouth: GateDef, done: () => void) => {
   warpDone = done
   pl.open = true
   pl.vx = pl.vy = 0
-  held.left = held.right = false
+  pl.climb = undefined
+  held.left = held.right = held.up = held.down = false
   togglePending = false
   playSfx('arrive', { hazard: 'mine', duration: kind === 'in' ? 1.4 : 0.9 })
 }
@@ -398,7 +399,7 @@ const ROOM_FADE_IN = 0.32
 let roomFade: { t: number; dest: GateDef; open: boolean; moved: boolean } | null = null
 const startRoomFade = (dest: GateDef, open: boolean) => {
   roomFade = { t: 0, dest, open, moved: false }
-  held.left = held.right = false
+  held.left = held.right = held.up = held.down = false
   togglePending = false
   playSfx('arrive', { hazard: 'mine', duration: 0.5, pan: playerPan() })
 }
@@ -411,6 +412,7 @@ const placeAtWarp = (dest: GateDef, open: boolean) => {
   pl.y = at.y - pl.h
   pl.vx = pl.vy = 0
   pl.open = open
+  pl.climb = undefined
   pl.grounded = false
   pl.standing = -1
   pl.fallTime = 0
@@ -462,7 +464,8 @@ const startDoorShow = () => {
     if (!show) continue
     seenDoorShows.add(st.channel)
     doorShow = show
-    held.left = held.right = false
+    // Keys still held stay held (their key-up is still heard during the cutscene): a player walking through the button
+    // walks on when it is over, instead of standing still until he presses the key again.
     togglePending = false
     applyDoorShow()
     return
@@ -634,7 +637,7 @@ const showChapterCard = (i: number, afterIntro = false) => {
 const hudLives = ref(0)
 let world: World = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight })
 startBeam(world, 'spawn')
-const held = { left: false, right: false }
+const held = { left: false, right: false, up: false, down: false }
 let togglePending = false
 
 // ── Timed levels (timeStars.ts): the clock starts on the first move or umbrella press after the spawn
@@ -917,6 +920,9 @@ const debugLog = (text: string) => {
 }
 /** Coins taken one after another (each within COIN_CHAIN_S of the last) step their pitch up. */
 const COIN_CHAIN_S = 0.6
+/** Ladder rungs: a step sound every this many px climbed. */
+const RUNG = 28
+let climbDist = 0
 let coinChain = 0
 let lastCoinAt = -Infinity
 const onEvents = (events: GameEvent[], vyBefore: number) => {
@@ -926,6 +932,11 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
   for (const e of events) {
     // A trigger that would have fired but is covered by something solid (engine.ts obscured): the designer's log says so.
     if (e === 'obscured') { if (editorUnlocked.value) debugLog('Trigger Obscured'); continue }
+    // Ladders: hands on the rungs (letting go is silent; the umbrella that opens has its own sound).
+    if (e === 'grab') { climbDist = 0; playSfx('step', { intensity: 0.55, quick: true, pan }); continue }
+    if (e === 'let-go' || e === 'door-rush') continue
+    // A stomp lands like a short drop on the enemy (its own thud comes with the enemy cues).
+    if (e === 'stomp' || e === 'stomp-defeat' || e === 'stomp-plated') { playSfx('land', { intensity: e === 'stomp-plated' ? 0.4 : 0.6, pan }); continue }
     // A common coin: one chime per tick however many went at once (the counter takes them all).
     if (e === 'coin') {
       if (coinSound) continue
@@ -1000,6 +1011,14 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
         if (linkedGate(world.level.gates![world.gate]!) || (!challenge.value?.ret && !testReturn && !customReturn)) enterGate(world.level.gates![world.gate]!)
         break
       // 'bump' / 'charge-bump' and the mine's sting: the enemy cues below.
+    }
+  }
+  // Climbing: a soft step on every rung passed.
+  if (world.phase === 'play' && pl.climb !== undefined && Math.abs(pl.vy) > 1) {
+    climbDist += Math.abs(pl.vy) * DT
+    if (climbDist >= RUNG) {
+      climbDist -= RUNG
+      playSfx('step', { intensity: pl.vy < 0 ? 0.35 : 0.2, quick: true, pan })
     }
   }
   if (world.phase === 'play' && pl.grounded && Math.abs(pl.vx) > 30) {
@@ -1100,7 +1119,7 @@ const controlsEl = ref<HTMLElement | null>(null)
 const freezeEligible = () => started.value && !testing && !playing.value && !challenge.value && levelIndex.value < 2 && freezeTaken.value < FREEZE_LESSONS
 let freezeCheck = 0
 const beginFreeze = () => {
-  held.left = held.right = false
+  held.left = held.right = held.up = held.down = false
   freezeTarget.value = touchUI.value ? umbrellaBtnEl.value : (controlsEl.value?.lastElementChild?.querySelector('.keys') as HTMLElement | null) ?? null
   timeFrozen.value = true
 }
@@ -1124,7 +1143,7 @@ const holdForBeam = (): boolean => {
   if (explainOn.value || (!splashGone.value && (beamWait += DT) < 5)) return true
   // The finish is on screen first (portrait): a move cuts that short, as in play.
   if (previewingFinish(world)) {
-    if (held.left || held.right || stickDir.value || togglePending) world.moved = true
+    if (held.left || held.right || held.up || held.down || stickDir.value || stickVert.value || togglePending) world.moved = true
     return true
   }
   if (u === 0) playSfx('beam', { pan: playerPan() })
@@ -1168,7 +1187,13 @@ const tick = () => {
   }
   // Screen transitions: the world holds still while the camera slides to the next room.
   if (roomSliding(world)) return
-  const input: Input = { left: held.left || stickDir.value < 0, right: held.right || stickDir.value > 0, toggle: togglePending }
+  const input: Input = {
+    left: held.left || stickDir.value < 0,
+    right: held.right || stickDir.value > 0,
+    toggle: togglePending,
+    up: held.up || stickVert.value < 0,
+    down: held.down || stickVert.value > 0
+  }
   togglePending = false
   const vyBefore = world.player.vy
   if (world.phase === 'play') notePlayTime(DT)
@@ -1239,7 +1264,7 @@ const frame = (now: number) => {
     updateEnemyBed(frozen ? ENEMY_BED_IDLE : enemyCueTracker.bed(world, tuning, DT))
     // The Timed Door countdown ticks only while the game runs (never under a cutscene, a pause, an ad or a mute).
     const ticking = started.value && !frozen && !chapterCard.value && !audioMuted.value && !doorShow && !roomFade && !warp && world.phase === 'play'
-    countdownAudio.update(doorCountdownLeft(world), ticking)
+    countdownAudio.update(doorCountdownLeft(world), ticking, doorRushLeft(world))
   }
   const lives = (world.level.lives ?? 1) > 1 ? world.lives : 0
   if (hudLives.value !== lives) hudLives.value = lives
@@ -1311,7 +1336,7 @@ const onKey = (down: boolean) => (e: KeyboardEvent) => {
   const action = actionForCode(e.code)
   if (down && (action === 'levels' || (e.code === 'Escape' && showLevels.value))) {
     showLevels.value = !showLevels.value
-    held.left = held.right = false
+    held.left = held.right = held.up = held.down = false
     e.preventDefault()
     return
   }
@@ -1323,6 +1348,8 @@ const onKey = (down: boolean) => (e: KeyboardEvent) => {
   if (showLevels.value || showCommunity.value || showRate.value || showPause.value) return
   if (action === 'left') held.left = down
   else if (action === 'right') held.right = down
+  else if (action === 'up') held.up = down
+  else if (action === 'down') held.down = down
   else if (action === 'umbrella') {
     if (down && !e.repeat) pressUmbrella()
   } else if (timeFrozen.value) return
@@ -1395,9 +1422,15 @@ const onAnyPointer = (e: PointerEvent) => {
 let stickRange = 52 // how far the knob travels: set from the pad's own width on touch-down
 const stickDir = ref(0)
 const knobX = ref(0)
+/** The stick pushed up (-1) or down (1) far enough to climb a ladder; 0 otherwise. */
+const STICK_CLIMB = 0.45
 // The knob itself follows the finger anywhere (offset from the pad's centre, in px) and leaves the pad until it is
 // let go; `knobX` is only the pad's own reading (how far it is pushed along the pad, which sets the direction).
 const knobPos = ref({ x: 0, y: 0 })
+const stickVert = computed(() => {
+  const k = Math.max(18, stickRange * STICK_CLIMB)
+  return knobPos.value.y < -k ? -1 : knobPos.value.y > k ? 1 : 0
+})
 const knobDragging = ref(false)
 let padCx = 0
 let padCy = 0
@@ -1513,7 +1546,7 @@ const onZoneUmbrellaDown = (e: PointerEvent) => {
 const onKeyDown = onKey(true)
 const onKeyUp = onKey(false)
 const onBlur = () => {
-  held.left = held.right = false
+  held.left = held.right = held.up = held.down = false
   stickId = -1
   stopStickListeners()
   knobX.value = 0

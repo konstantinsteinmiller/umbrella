@@ -4,9 +4,10 @@
 // hears it. While a countdown that holds a door open runs, timer_tick.ogg streams as a loop, its ticks landing on the whole
 // seconds left; at the 2 second mark (every Timed Door event has it) it gives way to timer_running_out.ogg, which ends with
 // the countdown. As the door is about to shut, timed-door_close.ogg plays so that its slam lands the moment it is shut (and
-// rings out after, even if the run ends there). Nothing sounds while the game is frozen (a cutscene, a pause, an ad) or over: the scene says when it may.
+// rings out after, even if the run ends there). A door the player has rushed past closes early (engine DOOR_RUSH_CLOSE): its
+// countdown stops sounding at once and the slam lands as it shuts. Nothing sounds while the game is frozen (a cutscene, a pause, an ad) or over: the scene says when it may.
 
-import { channelOn, type World } from './engine'
+import { channelOn, channelRushed, type World } from './engine'
 import { streamCountdown } from './audio'
 
 /** Seconds before the door shuts when the running-out sound takes over (the file is this long). */
@@ -20,7 +21,8 @@ export const doorCountdownLeft = (w: World): number | null => {
   for (const p of w.platforms) {
     if (!p.closing || p.channel === undefined || seen.has(p.channel)) continue
     seen.add(p.channel)
-    if (!channelOn(w, p.channel)) continue
+    // Rushed past: that countdown is over for the ear.
+    if (!channelOn(w, p.channel) || channelRushed(w, p.channel)) continue
     const until = w.channels[p.channel] ?? 0
     if (!Number.isFinite(until)) continue
     const left = until - w.time
@@ -51,6 +53,8 @@ export const createCountdownAudio = (stream: Stream = streamCountdown) => {
   /** The door's slam for the countdown running now (once per countdown), and the one still ringing. */
   let slammed = false
   let slam: { stop: () => void } | null = null
+  /** The slam of a door closing early (rushed past) has been played. */
+  let rushSlammed = false
   const stop = (): void => {
     cur?.handle.stop()
     cur = null
@@ -60,8 +64,15 @@ export const createCountdownAudio = (stream: Stream = streamCountdown) => {
     slam = stream('close', Math.max(0, offset))
   }
   return {
-    /** `left`: doorCountdownLeft of the live world; `live`: the game is running (not frozen, paused, muted or over). */
-    update(left: number | null, live: boolean): void {
+    /** `left`: doorCountdownLeft of the live world; `live`: the game is running (not frozen, paused, muted or over);
+     *  `rushLeft`: engine doorRushLeft, seconds until a door the player rushed past is shut (null: none closing early). */
+    update(left: number | null, live: boolean, rushLeft: number | null = null): void {
+      if (rushLeft === null) rushSlammed = false
+      else {
+        // The countdown that door belonged to ends here: its own slam must not come later too.
+        if (lastLeft !== null && left === null) slammed = true
+        if (live && !rushSlammed && rushLeft <= DOOR_CLOSE_HIT) { rushSlammed = true; slam = stream('close', DOOR_CLOSE_HIT - rushLeft) }
+      }
       const want = live ? countdownSound(left) : null
       // A countdown started again (a button pressed anew): realign from the new time.
       const restarted = left !== null && lastLeft !== null && left > lastLeft + 0.05
@@ -82,6 +93,7 @@ export const createCountdownAudio = (stream: Stream = streamCountdown) => {
       slam?.stop()
       slam = null
       slammed = false
+      rushSlammed = false
       lastLeft = null
     },
     /** What is sounding (for the tests). */

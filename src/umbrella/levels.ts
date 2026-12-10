@@ -159,6 +159,12 @@ export interface TimerDef {
   cutscene?: DoorCutsceneDef
 }
 
+/** A ladder: the player passes through it, grabs it (on the ground or in mid-air) with Up / Down, climbs up slowly and
+ *  slides down fast, and can stand on its top edge (a one-way ledge: it only stops a fall from above). */
+export interface LadderDef { x: number; y: number; w: number; h: number }
+export const LADDER_W = 44
+export const LADDER_H = 200
+
 /** A checkpoint flag standing on (x, y): touch it and a death respawns you there. */
 export interface CheckpointDef { x: number; y: number }
 
@@ -317,7 +323,18 @@ export interface HazardDef {
   facing?: 'up' | 'down'
   /** Spikes only: the points' direction in degrees, clockwise, 0 = up (absent: `facing` decides). */
   angle?: number
+  /** A deadly Walldorf's armour against a stomp (landing on it from above). Absent: none, a stomp hurts it and Pweeg
+   *  bounces off; 'spiked': landing on it is as deadly as any touch; 'plated': Pweeg bounces off and it takes no harm.
+   *  Mines, spikes and ventilators can never be stomped. */
+  armor?: EnemyArmor
+  /** Stomps to defeat: how many stomps it withstands before it is defeated (absent: 1). */
+  stomps?: number
 }
+export type EnemyArmor = 'spiked' | 'plated'
+export const MAX_STOMPS = 99
+/** Stomps to defeat from untrusted data: a whole number in 1…MAX_STOMPS (absent or bad: 1). */
+export const stompsOf = (h: { stomps?: unknown }): number =>
+  typeof h.stomps === 'number' && Number.isFinite(h.stomps) ? Math.max(1, Math.min(MAX_STOMPS, Math.round(h.stomps))) : 1
 
 export interface LevelDef {
   id: number
@@ -335,6 +352,8 @@ export interface LevelDef {
   hazards?: HazardDef[]
   buttons?: ButtonDef[]
   timers?: TimerDef[]
+  /** Ladders (climbed with Up / Down). */
+  ladders?: LadderDef[]
   checkpoints?: CheckpointDef[]
   stars?: StarDef[]
   /** Common coins: the wallet's (absent: none). */

@@ -66,7 +66,9 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.hazards && (!Array.isArray(l.hazards) || !l.hazards.every((h) => isRect(h) && ['pillar', 'mine', 'spikes', 'fan'].includes(h.kind) &&
     (h.contact === undefined || ['deadly', 'solid', 'bounce'].includes(h.contact)) &&
     (h.angle === undefined || num(h.angle)) &&
-    (h.bounce === undefined || (num(h.bounce) && h.bounce > 0))))) return null
+    (h.bounce === undefined || (num(h.bounce) && h.bounce > 0)) &&
+    (h.armor === undefined || h.armor === 'spiked' || h.armor === 'plated') &&
+    (h.stomps === undefined || num(h.stomps))))) return null
   if (l.buttons && (!Array.isArray(l.buttons) || !l.buttons.every((b) => isRect(b) && num(b.channel) && (b.duration === undefined || (num(b.duration) && b.duration > 0))))) return null
   if (l.timers && (!Array.isArray(l.timers) || !l.timers.every((m) => isRect(m) && num(m.channel) && num(m.duration) && m.duration > 0 && (m.trigger === undefined || num(m.trigger)) && (m.onCollision === undefined || typeof m.onCollision === 'boolean') && (m.onRelease === undefined || typeof m.onRelease === 'boolean') && (m.visible === undefined || typeof m.visible === 'boolean')))) return null
   if (l.checkpoints && (!Array.isArray(l.checkpoints) || !l.checkpoints.every((c) => !!c && num(c.x) && num(c.y)))) return null
@@ -83,6 +85,7 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.arrows && (!Array.isArray(l.arrows) || !l.arrows.every((a) => !!a && num(a.x) && num(a.y) && num(a.size) && a.size > 0 && (a.angle === undefined || num(a.angle))))) return null
   if (l.pictures && (!Array.isArray(l.pictures) || !l.pictures.every((p) => isRect(p) && (p.image === undefined || isImageId(p.image)) && (p.frame === undefined || typeof p.frame === 'boolean') && (p.ropes === undefined || typeof p.ropes === 'boolean') && (p.angle === undefined || num(p.angle)) && (p.pad === undefined || (num(p.pad) && p.pad >= 0 && p.pad <= 200))))) return null
   if (l.deathZones && (!Array.isArray(l.deathZones) || !l.deathZones.every(isRect))) return null
+  if (l.ladders && (!Array.isArray(l.ladders) || !l.ladders.every((d) => isRect(d) && d.w > 0 && d.h > 0))) return null
   if (l.cameraWalls && (!Array.isArray(l.cameraWalls) || !l.cameraWalls.every((c) => !!c && (c.dir === 'v' || c.dir === 'h') && Number.isInteger(c.col) && Number.isInteger(c.row) && c.col >= 0 && c.row >= 0))) return null
   const badCutscene = (c: unknown) => c !== undefined && (!c || typeof c !== 'object' || Array.isArray(c) ||
     !Object.entries(c).every(([k, v]) => (k === 'off' ? typeof v === 'boolean' : ['pan', 'hold', 'open'].includes(k) && num(v) && v >= 0)))

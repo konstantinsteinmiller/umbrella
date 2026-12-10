@@ -56,7 +56,8 @@ describe('auto-open after stepping off', () => {
     expect(w.player.x).toBeGreaterThan(214)
     expect(heard).not.toContain('open')
     expect(heard).not.toContain('close')
-    expect(heard).toContain('land')
+    // A gap narrower than he is: he steps across it (engine stepHeight) without dropping in, so no landing either.
+    expect(w.player.grounded).toBe(true)
   })
   it('a real step off a ledge still opens it, a beat later', () => {
     const { w, heard } = walk({ ...gap, platforms: [{ x: 100, y: 500, w: 100, h: 20 }] }, 60)

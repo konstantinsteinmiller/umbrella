@@ -46,7 +46,7 @@ import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
-import { MAX_LIVES, parseLives } from '@/umbrella/levels'
+import { LADDER_H, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor } from '@/umbrella/levels'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
 import { communityEnabled, getQuota, submitLevel } from '@/umbrella/community'
 import ConfirmModal from '@/components/umbrella/ConfirmModal.vue'
@@ -94,12 +94,12 @@ import {
 import { historyKey, localSave, localSaves, localVersion, localVersions, mergeSaves, mergeVersions, SAVE_LIMIT, type HistoryVersion, type SaveVersion } from '@/umbrella/levelHistory'
 
 type Tool =
-  | 'select' | 'platform' | 'cloud' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'coin' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
+  | 'select' | 'platform' | 'cloud' | 'ladder' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'coin' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
   | 'death-zone' | 'camera-wall'
   | 'wind-up' | 'wind-down' | 'wind-left' | 'wind-right' | 'super'
-  | 'pillar' | 'mine' | 'fan' | 'spikes-up' | 'spikes-down'
+  | 'pillar' | 'mine' | 'fan' | 'spikes'
 
-type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons' | 'deathZones'
+type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons' | 'deathZones' | 'ladders'
 type Entity = { group: Group; i: number }
 /** `arm`: a swing's rest point (sets its arc angle and rope); `phase`: a circle's start pin. */
 type HandleKey = 'a' | 'b' | 'center' | 'pivot' | 'arm' | 'phase' | 'turn' | 'rotate'
@@ -128,6 +128,7 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'select', icon: '⬚', keys: { key: 'v' } },
     { id: 'platform', icon: '▬', keys: { key: 'b' } },
     { id: 'cloud', icon: '☁', keys: { key: 'o' } },
+    { id: 'ladder', icon: '☷', keys: { key: 'h' } },
     { id: 'finish', icon: '🏁', keys: { key: 'f' } },
     { id: 'spawn', icon: '☺', keys: { key: 's' } },
     { id: 'checkpoint', icon: '⚑', keys: { key: 'c' } },
@@ -156,8 +157,7 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'pillar', icon: '▮', keys: { key: 'p' } },
     { id: 'mine', icon: '✹', keys: { key: 'm' } },
     { id: 'fan', icon: '✲', keys: { key: 'w' } },
-    { id: 'spikes-up', icon: '▲', keys: { key: 'x' } },
-    { id: 'spikes-down', icon: '▼', keys: { key: 'x', shift: true } }
+    { id: 'spikes', icon: '▲', keys: { key: 'x' } }
   ] },
   { id: 'switches', tools: [
     { id: 'button', icon: '◉', keys: { key: 't' } },
@@ -346,7 +346,7 @@ const redo = () => {
 // ── Geometry helpers ──
 const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef | DeathZoneDef)[] =>
   g === 'platforms' ? L.platforms : g === 'winds' ? L.winds : g === 'hazards' ? (L.hazards ??= []) : g === 'buttons' ? (L.buttons ??= []) : g === 'timers' ? (L.timers ??= [])
-    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : g === 'deathZones' ? (L.deathZones ??= []) : (L.checkpoints ??= [])
+    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : g === 'deathZones' ? (L.deathZones ??= []) : g === 'ladders' ? (L.ladders ??= []) : (L.checkpoints ??= [])
 const listOf = (g: Group) => listIn(level.value, g)
 const hazards = () => (level.value.hazards ??= [])
 const entityOf = (e: Entity) => listOf(e.group)[e.i]
@@ -375,6 +375,7 @@ const shownRect = (e: Entity): { x: number; y: number; w: number; h: number } =>
             : e.group === 'pictures' ? level.value.pictures![e.i]!
             : e.group === 'lessons' ? level.value.lessons![e.i]!
             : e.group === 'deathZones' ? level.value.deathZones![e.i]!
+            : e.group === 'ladders' ? level.value.ladders![e.i]!
             : e.group === 'stars' ? starBox(level.value.stars![e.i]!)
             : e.group === 'coins' ? coinBox(level.value.coins![e.i]!)
             : e.group === 'medallions' ? starBox(level.value.medallion!)
@@ -483,11 +484,37 @@ const centerOf = (r: { x: number; y: number; w: number; h: number }): Vec => ({ 
 const turnAbout = (p: Vec, c: Vec, a: number): Vec => ({ x: c.x + (p.x - c.x) * Math.cos(a) - (p.y - c.y) * Math.sin(a), y: c.y + (p.x - c.x) * Math.sin(a) + (p.y - c.y) * Math.cos(a) })
 /** A world point in the entity's own upright frame (the identity for anything not turned). */
 const localOf = (p: Vec, e: Entity): Vec => { const a = turnOf(e); return a ? turnAbout(p, centerOf(shownRect(e)), -a) : p }
-/** Only platforms turn, and not the finish pad. */
-const canTurn = (e: Entity): boolean => e.group === 'pictures' || (e.group === 'platforms' && !level.value.platforms[e.i]?.finish)
-/** The turn handle: above the middle of the top edge, turned with the platform. */
+/** Spikes turn too, but by their own `angle` (their box is the one around the turned strip, so turnOf leaves them be). */
+const spikesOf = (e: Entity): HazardDef | undefined => {
+  const h = e.group === 'hazards' ? level.value.hazards?.[e.i] : undefined
+  return h?.kind === 'spikes' ? h : undefined
+}
+/** Platforms (not the finish pad), picture boards and spikes turn. */
+const canTurn = (e: Entity): boolean => e.group === 'pictures' || !!spikesOf(e) || (e.group === 'platforms' && !level.value.platforms[e.i]?.finish)
+/** The angle the rotation gizmo shows: degrees clockwise (spikes: where the points face, 0 = up). */
+const gizmoDeg = (e: Entity): number => {
+  const h = spikesOf(e)
+  return h ? spikeAngle(h) : turnable(e)?.angle ?? 0
+}
+/** Where the gizmo's stalk starts: the middle of the top edge, turned with the thing (spikes: the tips' side of the strip). */
+const gizmoBase = (e: Entity): Vec => {
+  const r = shownRect(e)
+  const h = spikesOf(e)
+  if (!h) return turnAbout({ x: r.x + r.w / 2, y: r.y }, centerOf(r), turnOf(e))
+  const a = (spikeAngle(h) * Math.PI) / 180
+  const c = centerOf(r)
+  return { x: c.x + Math.sin(a) * (h.h / 2), y: c.y - Math.cos(a) * (h.h / 2) }
+}
+/** The turn handle: above the middle of the top edge, turned with the platform (spikes: out past their tips). */
 const rotateHandle = (e: Entity): Vec => {
   const r = shownRect(e)
+  const h = spikesOf(e)
+  if (h) {
+    const a = (spikeAngle(h) * Math.PI) / 180
+    const c = centerOf(r)
+    const d = h.h / 2 + cssPx(coarse.value ? 46 : 28)
+    return { x: c.x + Math.sin(a) * d, y: c.y - Math.cos(a) * d }
+  }
   return turnAbout({ x: r.x + r.w / 2, y: r.y - cssPx(coarse.value ? 46 : 28) }, centerOf(r), turnOf(e))
 }
 /** The resize knob of an entity: its bottom-right corner, turned with it. */
@@ -528,7 +555,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const near = nearSmall(p)
     if (near) return { sel: near }
   }
-  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms', 'deathZones', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms', 'deathZones', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) if (inside(localOf(p, { group, i }), shownRect({ group, i }), 3)) return { sel: { type: 'entity', group, i } }
   }
@@ -546,7 +573,7 @@ const nearSmall = (p: Vec): Selection => {
   const sp = level.value.spawn
   const dSpawn = distToRect(p, { x: sp.x - tuning.playerWidth / 2, y: sp.y - tuning.playerHeight, w: tuning.playerWidth, h: tuning.playerHeight })
   if (dSpawn <= bestD) { best = { type: 'spawn' }; bestD = dSpawn }
-  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'platforms'] as Group[]) {
+  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) {
       const d = distToRect(localOf(p, { group, i }), shownRect({ group, i }))
@@ -734,8 +761,16 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       sel = { type: 'entity', group: 'checkpoints', i: list.length - 1 }
       break
     }
-    case 'spikes-up': case 'spikes-down':
-      hazards().push({ kind: 'spikes', x, y, w: w(200), h: 26, facing: t === 'spikes-up' ? 'up' : 'down' })
+    case 'ladder': {
+      // A click stands a ladder on the spot (its foot there); a drag gives it the box.
+      const list = (L.ladders ??= [])
+      list.push(dragged ? { x, y, w: w(LADDER_W), h: h(LADDER_H) } : { x: snapV(a.x - LADDER_W / 2), y: snapV(a.y - LADDER_H), w: LADDER_W, h: LADDER_H })
+      sel = { type: 'entity', group: 'ladders', i: list.length - 1 }
+      break
+    }
+    case 'spikes':
+      // Pointing up; the rotation ring (or the Rotation row) turns them in 15° steps.
+      hazards().push({ kind: 'spikes', x, y, w: w(200), h: 26, angle: 0 })
       sel = { type: 'entity', group: 'hazards', i: hazards().length - 1 }
       break
   }
@@ -889,7 +924,7 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
   const out: Selection[] = []
   const sp = level.value.spawn
   if (inside({ x: sp.x, y: sp.y - tuning.playerHeight / 2 }, box)) out.push({ type: 'spawn' })
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       if (inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, box)) out.push({ type: 'entity', group, i })
@@ -1028,7 +1063,14 @@ const onPointerMove = (e: PointerEvent) => {
       return
     }
     if (drag.key === 'rotate') {
-      // The platform turns to face the pointer (straight up = 0°); 15° steps while snapping.
+      // The platform turns to face the pointer (straight up = 0°); 15° steps while snapping. Spikes point at it.
+      const sp = spikesOf(drag.target)
+      if (sp) {
+        const c = centerOf(shownRect(drag.target))
+        const deg = (Math.atan2(p.x - c.x, -(p.y - c.y)) * 180) / Math.PI
+        setSpikesAngle(sp, snap.value ? Math.round(deg / 15) * 15 : Math.round(deg))
+        return
+      }
       const pf = turnable(drag.target)
       if (pf) {
         const c = centerOf(shownRect(drag.target))
@@ -1310,11 +1352,26 @@ const selectedPlatform = computed(() => (selected.value?.group === 'platforms' ?
 const selectedWind = computed(() => (selected.value?.group === 'winds' ? (selected.value.ent as WindDef) : null))
 const selectedHazard = computed(() => (selected.value?.group === 'hazards' ? (selected.value.ent as HazardDef) : null))
 /** Spikes: set the points' direction (degrees, clockwise from up); the older up/down setting gives way to it. */
-const setSpikeAngle = (deg: number) => {
-  const h = selectedHazard.value
-  if (!h || !Number.isFinite(deg)) return
+const setSpikesAngle = (h: HazardDef, deg: number) => {
+  if (!Number.isFinite(deg)) return
   h.angle = ((Math.round(deg) % 360) + 360) % 360
   delete h.facing
+}
+const setSpikeAngle = (deg: number) => {
+  const h = selectedHazard.value
+  if (h) setSpikesAngle(h, deg)
+}
+/** Spikes turn in 15° steps on the slider (the number box takes any angle). */
+const SPIKE_STEP = 15
+// ── Stomps: a deadly Walldorf's armour and how many stomps it takes ──
+const setArmor = (h: HazardDef, v: string) => {
+  if (v === 'spiked' || v === 'plated') h.armor = v as EnemyArmor
+  else delete h.armor
+}
+const setStomps = (h: HazardDef, v: number) => {
+  const n = stompsOf({ stomps: v })
+  if (n > 1) h.stomps = n
+  else delete h.stomps
 }
 const SPIKE_TURNS = [{ deg: 0, glyph: '↑', dir: 'up' }, { deg: 90, glyph: '→', dir: 'right' }, { deg: 180, glyph: '↓', dir: 'down' }, { deg: 270, glyph: '←', dir: 'left' }] as const
 const selectedMover = computed(() => selectedPlatform.value ?? selectedHazard.value)
@@ -1858,7 +1915,7 @@ const selectedKind = computed(() => {
   if (s.group === 'hazards') return (s.ent as HazardDef).kind
   if (s.group === 'winds') return (s.ent as WindDef).super ? 'super' : 'wind'
   if (s.group === 'platforms') return (s.ent as PlatformDef).finish ? 'finish' : (s.ent as PlatformDef).door ? 'door' : (s.ent as PlatformDef).cloud ? 'cloud' : 'platform'
-  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'deathZones' ? 'deathZone' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
+  return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'deathZones' ? 'deathZone' : s.group === 'ladders' ? 'ladder' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
 })
 /** The campaign levels a gate can lead to, for its dropdown. */
 /** The other gates of this level a selected gate can lead out of. */
@@ -2544,7 +2601,7 @@ const paint = (now: number) => {
   // A camouflaged removable cloud looks like any cloud: the editor marks it with a dashed outline so it is not lost.
   for (const p of world.platforms) if (p.vanish && p.camouflage) strokeRect(ctx, p, 'rgba(255,170,60,0.85)', [5 / s, 4 / s])
   // Off-world things (a lunge resting off-screen) still need an outline to grab.
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       const off = r.x < 0 || r.y < 0 || r.x + r.w > L.world.w || r.y + r.h > L.world.h
@@ -2679,7 +2736,7 @@ const paint = (now: number) => {
     if (canTurn(sel)) {
       // The rotation gizmo: a stalk up from the middle of the top edge to a ring, and the angle beside it.
       const rh = rotateHandle(sel)
-      const top = turnAbout({ x: r.x + r.w / 2, y: r.y }, centerOf(r), turn)
+      const top = gizmoBase(sel)
       ctx.strokeStyle = '#7dd3fc'
       ctx.beginPath()
       ctx.moveTo(top.x, top.y)
@@ -2692,7 +2749,7 @@ const paint = (now: number) => {
       ctx.lineWidth = Math.max(1, cssPx(2))
       ctx.stroke()
       ctx.lineWidth = 1
-      const deg = Math.round(((turnable(sel)?.angle ?? 0) + Number.EPSILON) * 10) / 10
+      const deg = Math.round((gizmoDeg(sel) + Number.EPSILON) * 10) / 10
       ctx.fillStyle = '#e8f6ff'
       ctx.font = `600 ${cssPx(12)}px system-ui, sans-serif`
       ctx.textAlign = 'left'
@@ -2758,7 +2815,7 @@ const landscapeRef = ref<HTMLCanvasElement | null>(null)
 const DT = 1 / 120
 let play: World | null = null
 let playAcc = 0
-const playHeld = { left: false, right: false }
+const playHeld = { left: false, right: false, up: false, down: false }
 let playToggle = false
 const restartPlay = () => {
   play = createWorld(cloneLevel(level.value), { w: tuning.playerWidth, h: tuning.playerHeight })
@@ -2766,7 +2823,7 @@ const restartPlay = () => {
 }
 const toggleMobileView = () => {
   mobileView.value = !mobileView.value
-  playHeld.left = playHeld.right = false
+  playHeld.left = playHeld.right = playHeld.up = playHeld.down = false
   if (mobileView.value) { selection.value = null; restartPlay() } else play = null
 }
 // Editing the level while previewing restarts the playtest with the change.
@@ -2775,6 +2832,8 @@ watch(level, () => { if (mobileView.value) restartPlay() }, { deep: true })
 const playKey = (e: KeyboardEvent, down: boolean): boolean => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') playHeld.left = down
   else if (e.code === 'ArrowRight' || e.code === 'KeyD') playHeld.right = down
+  else if (e.code === 'ArrowUp' || e.code === 'KeyW') playHeld.up = down
+  else if (e.code === 'ArrowDown' || e.code === 'KeyS') playHeld.down = down
   else if (e.code === 'Space') { if (down && !e.repeat) playToggle = true }
   else if (e.code === 'KeyR') { if (down) restartPlay() }
   else return false
@@ -2821,7 +2880,7 @@ const stepPlay = (dtReal: number) => {
   playAcc += dtReal
   while (playAcc >= DT) {
     playAcc -= DT
-    const input: Input = { left: playHeld.left || stickDir.value < 0, right: playHeld.right || stickDir.value > 0, toggle: playToggle }
+    const input: Input = { left: playHeld.left || stickDir.value < 0, right: playHeld.right || stickDir.value > 0, toggle: playToggle, up: playHeld.up, down: playHeld.down }
     playToggle = false
     step(play, input, DT, tuning)
     // Like the game's test mode: any ending restarts the level.
@@ -3392,13 +3451,32 @@ onUnmounted(() => {
                 <span>{{ t('umbrellaEditor.prop.bounce') }}: {{ selectedHazard.bounce ?? tuning.walldorfBounce }}</span>
                 <input type="range" min="50" max="2000" step="10" :value="selectedHazard.bounce ?? tuning.walldorfBounce" @input="selectedHazard.bounce = +($event.target as HTMLInputElement).value" />
               </label>
+              <template v-if="contactOf(selectedHazard) === 'deadly'">
+                <label class="row">{{ t('umbrellaEditor.prop.armor') }}
+                  <select class="field armor-select" :value="selectedHazard.armor ?? 'none'" @change="setArmor(selectedHazard, ($event.target as HTMLSelectElement).value)">
+                    <option value="none">{{ t('umbrellaEditor.prop.armorNone') }}</option>
+                    <option value="spiked">{{ t('umbrellaEditor.prop.armorSpiked') }}</option>
+                    <option value="plated">{{ t('umbrellaEditor.prop.armorPlated') }}</option>
+                  </select>
+                </label>
+                <label v-if="!selectedHazard.armor" class="row" :title="t('umbrellaEditor.prop.stompsHint')">{{ t('umbrellaEditor.prop.stomps') }}
+                  <input class="field num" type="number" min="1" :max="MAX_STOMPS" step="1" :value="stompsOf(selectedHazard)" @change="setStomps(selectedHazard, +($event.target as HTMLInputElement).value)" />
+                </label>
+                <p v-if="!selectedHazard.armor" class="hint">{{ t('umbrellaEditor.prop.stompsHint') }}</p>
+              </template>
             </template>
-            <label v-if="selectedHazard.kind === 'spikes'" class="row">{{ t('umbrellaEditor.prop.points') }}
-              <span class="spike-turn">
-                <button v-for="d in SPIKE_TURNS" :key="d.deg" class="mini" :class="{ on: spikeAngle(selectedHazard) === d.deg }" :title="t(`umbrellaEditor.dir.${d.dir}`)" :aria-label="t(`umbrellaEditor.dir.${d.dir}`)" @click="setSpikeAngle(d.deg)">{{ d.glyph }}</button>
-                <input type="number" class="field" step="1" :aria-label="t('umbrellaEditor.prop.angle')" :value="spikeAngle(selectedHazard)" @change="setSpikeAngle(+($event.target as HTMLInputElement).value)" />°
-              </span>
-            </label>
+            <template v-if="selectedHazard.kind === 'spikes'">
+              <div class="row rot">
+                <span>{{ t('umbrellaEditor.prop.rotation') }}</span>
+                <input class="rot-slider" type="range" min="0" :max="360 - SPIKE_STEP" :step="SPIKE_STEP" :aria-label="t('umbrellaEditor.prop.rotation')" :value="Math.round(spikeAngle(selectedHazard) / SPIKE_STEP) * SPIKE_STEP % 360" @input="setSpikeAngle(+($event.target as HTMLInputElement).value)" />
+                <input class="field num" type="number" min="0" max="359" step="1" :aria-label="t('umbrellaEditor.prop.angle')" :value="spikeAngle(selectedHazard)" @change="setSpikeAngle(+($event.target as HTMLInputElement).value)" />
+              </div>
+              <label class="row">{{ t('umbrellaEditor.prop.points') }}
+                <span class="spike-turn">
+                  <button v-for="d in SPIKE_TURNS" :key="d.deg" class="mini" :class="{ on: spikeAngle(selectedHazard) === d.deg }" :title="t(`umbrellaEditor.dir.${d.dir}`)" :aria-label="t(`umbrellaEditor.dir.${d.dir}`)" @click="setSpikeAngle(d.deg)">{{ d.glyph }}</button>
+                </span>
+              </label>
+            </template>
           </template>
 
           <template v-if="selectedMover">
@@ -3829,6 +3907,8 @@ onUnmounted(() => {
 .check { display: flex; align-items: center; gap: 6px; }
 .rot { gap: 6px; }
 .rot-slider { flex: 1; min-width: 60px; }
+/* Long armour names (German, Russian…) shrink the dropdown to the panel instead of pushing past its edge. */
+.armor-select { min-width: 0; flex: 1 1 0; max-width: 70%; text-overflow: ellipsis; }
 .rot .field.num { width: 56px; }
 .rot-reset { padding: 2px 6px; cursor: pointer; }
 .sfx-row { display: flex; align-items: center; gap: 6px; }

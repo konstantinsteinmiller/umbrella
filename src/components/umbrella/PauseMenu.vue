@@ -47,7 +47,7 @@ onUnmounted(() => emit('audition', false))
 
 // ── Controls: the keyboard layout and key rebinding ──
 const ACTION_NAME: Record<Action, string> = {
-  left: 'umbrella.kb.left', right: 'umbrella.kb.right', umbrella: 'umbrella.ctlUmbrella', restart: 'umbrella.ctlRestart', levels: 'umbrella.selectLevel'
+  left: 'umbrella.kb.left', right: 'umbrella.kb.right', up: 'umbrella.kb.up', down: 'umbrella.kb.down', umbrella: 'umbrella.ctlUmbrella', restart: 'umbrella.ctlRestart', levels: 'umbrella.selectLevel'
 }
 const detectedName = computed(() => (keyboard.detected ?? 'qwerty').toUpperCase())
 const pickAuto = (e: Event) => setAutoLayout((e.target as HTMLSelectElement).value === 'on')
