@@ -41,7 +41,7 @@ import { playLevelBuffer } from '@/umbrella/audio'
 import { WALLDORF_COLORS } from '@/umbrella/characters'
 import CutsceneEditor from './CutsceneEditor.vue'
 import { DEFAULT_TUNING, type Tuning } from '@/umbrella/tuning'
-import { getState } from '@/use/useEpicState'
+import { getState, removeState } from '@/use/useEpicState'
 import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
@@ -2211,6 +2211,10 @@ const testJam = () => {
   if (!jamDraft.value.length) { flash('Add levels to the Playtest Build first'); return }
   if (orderChanged.value) onOrderSave()
   orderOpen.value = false
+  // Every test from here starts the round fresh at its first level, as a new player would
+  // (the scene otherwise resumes the last jam test's saved place, e.g. level 2).
+  removeState('umb_level_jam')
+  removeState('umb_cleared_jam')
   setJamTest(true)
   void router.push('/')
 }

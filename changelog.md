@@ -1,6 +1,7 @@
 Umbrella — changelog (newest first)
 
 == Revision 21 — 2026-12-03 ==
+- [x] (2026-12-17) Fix: Level editor → Test Playtest Build always starts on the round's level 1 (it resumed the last jam test's saved place, landing the player in level 2)
 - [x] (2026-12-10) A deadly Walldorf with Armour "Spiked" wears a crown of spikes along its head (in the game and the editor, over painted looks too), so players can see it must not be landed on
 - [x] (2026-12-10) Warps from a ladder: climbing or sliding into a Bonus Room pipe on a ladder takes it (the umbrella, always shut on a ladder, is no longer needed there); a Player Warp fires on touch while climbing, as anywhere
 - [x] (2026-12-10) Ladders (Layout → Ladder, under Cloud, key H): a click places a 44 × 200 ladder with its foot at the click, a drag sizes it. Up (W / ↑) grabs it from the ground, Up or Down grabs it in mid-air, Down grabs it from its top; otherwise Pweeg walks and falls straight through it. Climbing up is slow (Tuning → Ladders: 150 px/s), Down slides fast (560 px/s), left/right shuffles along it or steps off (the umbrella opens as he lets go in the air, unless the level turns Auto Open off). Its top rung is a one-way ledge he can stand on and walk off; the umbrella button lets go of it. Grabbed off to one side, he settles onto the middle of the rungs. The touch stick climbs when pushed up or down. Climb up / Climb down are rebindable in Settings → Controls. Shared levels carry ladders
