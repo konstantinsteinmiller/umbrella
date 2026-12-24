@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Seçim",
     'switchTitle': "Anahtar",
     'motionTitle': "Hareket",
+    'prefabs': {
+      'title': "Prefab olarak kaydet",
+      'nameLabel': "Prefab adı",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Seçimdeki öğeler: {n}. Prefab, Bölüm → Prefablar menüsünden herhangi bir bölüme yapıştırılabilir.",
+      'empty': "Henüz prefab yok. Birkaç öğe seç, sağ tıkla ve “Prefab olarak kaydet…” seçeneğini seç.",
+      'saved': "“{name}” prefabı kaydedildi",
+      'replaced': "“{name}” prefabı değiştirildi",
+      'pasted': "“{name}” prefabı yapıştırıldı",
+      'pasteHint': "Görünümün ortasına yapıştır",
+      'medallionSkipped': "Yapıştırıldı. Madalyon dışarıda bırakıldı: bu bölümde zaten bir tane var.",
+      'deleteTitle': "Prefab silinsin mi?",
+      'deleteText': "“{name}” prefabı silinsin mi? Yapıştırıldığı bölümler kopyalarını korur.",
+      'deleteAria': "{name} prefabını sil",
+      'elements': "Öğeler"
+    },
     'menu': {
       'file': "Dosya",
       'edit': "Düzen",
       'view': "Görünüm",
       'level': "Seviye",
       'oldElements': "Eski öğeler",
+      'prefabs': "Prefablar",
       'help': "Yardım"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Geri al",
       'redo': "Yinele",
       'duplicate': "Çoğalt",
+      'savePrefab': "Prefab olarak kaydet…",
       'delete': "Sil",
       'deselect': "Seçimi kaldır",
       'multiSelect': "Birden çok seç",

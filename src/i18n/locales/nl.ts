@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Selectie",
     'switchTitle': "Schakelaar",
     'motionTitle': "Beweging",
+    'prefabs': {
+      'title': "Opslaan als prefab",
+      'nameLabel': "Naam van de prefab",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elementen in de selectie: {n}. De prefab kan via Level → Prefabs in elk level worden geplakt.",
+      'empty': "Nog geen prefabs. Selecteer meerdere elementen, klik er met rechts op en kies ‘Opslaan als prefab…’.",
+      'saved': "Prefab ‘{name}’ opgeslagen",
+      'replaced': "Prefab ‘{name}’ vervangen",
+      'pasted': "Prefab ‘{name}’ geplakt",
+      'pasteHint': "Plakken in het midden van de weergave",
+      'medallionSkipped': "Geplakt. Het medaillon is weggelaten: dit level heeft er al een.",
+      'deleteTitle': "Prefab verwijderen?",
+      'deleteText': "De prefab ‘{name}’ verwijderen? Levels waarin hij is geplakt, houden hun kopieën.",
+      'deleteAria': "Prefab {name} verwijderen",
+      'elements': "Elementen"
+    },
     'menu': {
       'file': "Bestand",
       'edit': "Bewerken",
       'view': "Beeld",
       'level': "Level",
       'oldElements': "Oude elementen",
+      'prefabs': "Prefabs",
       'help': "Help"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Ongedaan maken",
       'redo': "Opnieuw",
       'duplicate': "Dupliceren",
+      'savePrefab': "Opslaan als prefab…",
       'delete': "Verwijderen",
       'deselect': "Selectie opheffen",
       'multiSelect': "Meerdere selecteren",

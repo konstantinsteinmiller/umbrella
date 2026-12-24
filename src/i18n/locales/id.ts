@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Pilihan",
     'switchTitle': "Saklar",
     'motionTitle': "Gerakan",
+    'prefabs': {
+      'title': "Simpan sebagai prefab",
+      'nameLabel': "Nama prefab",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elemen dalam pilihan: {n}. Prefab bisa ditempel ke level mana pun dari Level → Prefab.",
+      'empty': "Belum ada prefab. Pilih beberapa elemen, klik kanan, lalu pilih “Simpan sebagai prefab…”.",
+      'saved': "Prefab “{name}” disimpan",
+      'replaced': "Prefab “{name}” diganti",
+      'pasted': "Prefab “{name}” ditempel",
+      'pasteHint': "Tempel di tengah tampilan",
+      'medallionSkipped': "Ditempel. Medali dilewati: level ini sudah punya satu.",
+      'deleteTitle': "Hapus prefab?",
+      'deleteText': "Hapus prefab “{name}”? Level tempat prefab ini ditempel tetap menyimpan salinannya.",
+      'deleteAria': "Hapus prefab {name}",
+      'elements': "Elemen"
+    },
     'menu': {
       'file': "File",
       'edit': "Edit",
       'view': "Tampilan",
       'level': "Level",
       'oldElements': "Elemen lama",
+      'prefabs': "Prefab",
       'help': "Bantuan"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Urungkan",
       'redo': "Ulangi",
       'duplicate': "Duplikat",
+      'savePrefab': "Simpan sebagai prefab…",
       'delete': "Hapus",
       'deselect': "Batal pilih",
       'multiSelect': "Pilih beberapa",

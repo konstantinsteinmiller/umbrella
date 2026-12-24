@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Sélection",
     'switchTitle': "Interrupteur",
     'motionTitle': "Mouvement",
+    'prefabs': {
+      'title': "Enregistrer comme prefab",
+      'nameLabel': "Nom du prefab",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Éléments dans la sélection : {n}. Le prefab peut être collé dans n’importe quel niveau via Niveau → Prefabs.",
+      'empty': "Aucun prefab pour l’instant. Sélectionne plusieurs éléments, fais un clic droit dessus et choisis « Enregistrer comme prefab… ».",
+      'saved': "Prefab « {name} » enregistré",
+      'replaced': "Prefab « {name} » remplacé",
+      'pasted': "Prefab « {name} » collé",
+      'pasteHint': "Coller au centre de la vue",
+      'medallionSkipped': "Collé. Le médaillon a été omis : ce niveau en a déjà un.",
+      'deleteTitle': "Supprimer le prefab ?",
+      'deleteText': "Supprimer le prefab « {name} » ? Les niveaux où il a été collé gardent leurs copies.",
+      'deleteAria': "Supprimer le prefab {name}",
+      'elements': "Éléments"
+    },
     'menu': {
       'file': "Fichier",
       'edit': "Édition",
       'view': "Affichage",
       'level': "Niveau",
       'oldElements': "Anciens éléments",
+      'prefabs': "Prefabs",
       'help': "Aide"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Annuler",
       'redo': "Rétablir",
       'duplicate': "Dupliquer",
+      'savePrefab': "Enregistrer comme prefab…",
       'delete': "Supprimer",
       'deselect': "Désélectionner",
       'multiSelect': "Sélection multiple",

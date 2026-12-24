@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Tanlangan",
     'switchTitle': "Kalit",
     'motionTitle': "Harakat",
+    'prefabs': {
+      'title': "Prefab sifatida saqlash",
+      'nameLabel': "Prefab nomi",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Tanlovdagi elementlar: {n}. Prefabni Daraja → Prefablar orqali istalgan darajaga qo‘yish mumkin.",
+      'empty': "Hozircha prefab yo‘q. Bir nechta elementni tanlang, o‘ng tugma bilan bosing va “Prefab sifatida saqlash…” ni tanlang.",
+      'saved': "“{name}” prefabi saqlandi",
+      'replaced': "“{name}” prefabi almashtirildi",
+      'pasted': "“{name}” prefabi qo‘yildi",
+      'pasteHint': "Ko‘rinish markaziga qo‘yish",
+      'medallionSkipped': "Qo‘yildi. Medalyon tashlab ketildi: bu darajada u allaqachon bor.",
+      'deleteTitle': "Prefab o‘chirilsinmi?",
+      'deleteText': "“{name}” prefabi o‘chirilsinmi? U qo‘yilgan darajalar nusxalarini saqlab qoladi.",
+      'deleteAria': "{name} prefabini o‘chirish",
+      'elements': "Elementlar"
+    },
     'menu': {
       'file': "Fayl",
       'edit': "Tahrir",
       'view': "Ko‘rinish",
       'level': "Daraja",
       'oldElements': "Eski elementlar",
+      'prefabs': "Prefablar",
       'help': "Yordam"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Bekor qilish",
       'redo': "Qaytarish",
       'duplicate': "Nusxalash",
+      'savePrefab': "Prefab sifatida saqlash…",
       'delete': "O‘chirish",
       'deselect': "Tanlovni bekor qilish",
       'multiSelect': "Bir nechtasini tanlash",

@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Auswahl",
     'switchTitle': "Schalter",
     'motionTitle': "Bewegung",
+    'prefabs': {
+      'title': "Als Prefab speichern",
+      'nameLabel': "Name des Prefabs",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elemente in der Auswahl: {n}. Das Prefab lässt sich über Level → Prefabs in jedes Level einfügen.",
+      'empty': "Noch keine Prefabs. Wähle mehrere Elemente aus, klicke sie mit rechts an und wähle „Als Prefab speichern…“.",
+      'saved': "Prefab „{name}“ gespeichert",
+      'replaced': "Prefab „{name}“ ersetzt",
+      'pasted': "Prefab „{name}“ eingefügt",
+      'pasteHint': "In die Mitte der Ansicht einfügen",
+      'medallionSkipped': "Eingefügt. Das Medaillon wurde weggelassen: Dieses Level hat schon eins.",
+      'deleteTitle': "Prefab löschen?",
+      'deleteText': "Das Prefab „{name}“ löschen? Level, in die es eingefügt wurde, behalten ihre Kopien.",
+      'deleteAria': "Prefab {name} löschen",
+      'elements': "Elemente"
+    },
     'menu': {
       'file': "Datei",
       'edit': "Bearbeiten",
       'view': "Ansicht",
       'level': "Level",
       'oldElements': "Alte Elemente",
+      'prefabs': "Prefabs",
       'help': "Hilfe"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Rückgängig",
       'redo': "Wiederholen",
       'duplicate': "Duplizieren",
+      'savePrefab': "Als Prefab speichern…",
       'delete': "Löschen",
       'deselect': "Auswahl aufheben",
       'multiSelect': "Mehrere auswählen",

@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Đang chọn",
     'switchTitle': "Công tắc",
     'motionTitle': "Chuyển động",
+    'prefabs': {
+      'title': "Lưu thành prefab",
+      'nameLabel': "Tên prefab",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Số thành phần đang chọn: {n}. Có thể dán prefab vào bất kỳ màn nào từ Màn → Prefab.",
+      'empty': "Chưa có prefab nào. Chọn nhiều thành phần, nhấp chuột phải và chọn “Lưu thành prefab…”.",
+      'saved': "Đã lưu prefab “{name}”",
+      'replaced': "Đã thay prefab “{name}”",
+      'pasted': "Đã dán prefab “{name}”",
+      'pasteHint': "Dán vào giữa khung nhìn",
+      'medallionSkipped': "Đã dán. Bỏ qua huy chương: màn này đã có một cái.",
+      'deleteTitle': "Xóa prefab?",
+      'deleteText': "Xóa prefab “{name}”? Các màn đã dán vẫn giữ bản sao của chúng.",
+      'deleteAria': "Xóa prefab {name}",
+      'elements': "Thành phần"
+    },
     'menu': {
       'file': "Tệp",
       'edit': "Sửa",
       'view': "Xem",
       'level': "Màn",
       'oldElements': "Thành phần cũ",
+      'prefabs': "Prefab",
       'help': "Trợ giúp"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Hoàn tác",
       'redo': "Làm lại",
       'duplicate': "Nhân bản",
+      'savePrefab': "Lưu thành prefab…",
       'delete': "Xóa",
       'deselect': "Bỏ chọn",
       'multiSelect': "Chọn nhiều",

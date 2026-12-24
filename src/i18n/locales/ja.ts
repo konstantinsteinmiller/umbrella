@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "選択中",
     'switchTitle': "スイッチ",
     'motionTitle': "動き",
+    'prefabs': {
+      'title': "プレハブとして保存",
+      'nameLabel': "プレハブ名",
+      'defaultName': "プレハブ {n}",
+      'saveHint': "選択中の要素：{n}。プレハブは「レベル → プレハブ」からどのレベルにも貼り付けられます。",
+      'empty': "まだプレハブがありません。複数の要素を選択して右クリックし、「プレハブとして保存…」を選んでください。",
+      'saved': "プレハブ「{name}」を保存しました",
+      'replaced': "プレハブ「{name}」を置き換えました",
+      'pasted': "プレハブ「{name}」を貼り付けました",
+      'pasteHint': "表示の中央に貼り付け",
+      'medallionSkipped': "貼り付けました。このレベルには既にメダリオンがあるため、メダリオンは除外しました。",
+      'deleteTitle': "プレハブを削除しますか？",
+      'deleteText': "プレハブ「{name}」を削除しますか？貼り付け済みのレベルにはコピーが残ります。",
+      'deleteAria': "プレハブ {name} を削除",
+      'elements': "要素"
+    },
     'menu': {
       'file': "ファイル",
       'edit': "編集",
       'view': "表示",
       'level': "レベル",
       'oldElements': "古い要素",
+      'prefabs': "プレハブ",
       'help': "ヘルプ"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "元に戻す",
       'redo': "やり直し",
       'duplicate': "複製",
+      'savePrefab': "プレハブとして保存…",
       'delete': "削除",
       'deselect': "選択解除",
       'multiSelect': "複数選択",

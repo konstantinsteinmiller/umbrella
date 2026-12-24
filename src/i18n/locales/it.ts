@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Selezione",
     'switchTitle': "Interruttore",
     'motionTitle': "Movimento",
+    'prefabs': {
+      'title': "Salva come prefab",
+      'nameLabel': "Nome del prefab",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elementi nella selezione: {n}. Il prefab si può incollare in qualsiasi livello da Livello → Prefab.",
+      'empty': "Ancora nessun prefab. Seleziona più elementi, fai clic destro su di essi e scegli «Salva come prefab…».",
+      'saved': "Prefab «{name}» salvato",
+      'replaced': "Prefab «{name}» sostituito",
+      'pasted': "Prefab «{name}» incollato",
+      'pasteHint': "Incolla al centro della vista",
+      'medallionSkipped': "Incollato. Il medaglione è stato escluso: questo livello ne ha già uno.",
+      'deleteTitle': "Eliminare il prefab?",
+      'deleteText': "Eliminare il prefab «{name}»? I livelli in cui è stato incollato mantengono le loro copie.",
+      'deleteAria': "Elimina il prefab {name}",
+      'elements': "Elementi"
+    },
     'menu': {
       'file': "File",
       'edit': "Modifica",
       'view': "Visualizza",
       'level': "Livello",
       'oldElements': "Elementi vecchi",
+      'prefabs': "Prefab",
       'help': "Aiuto"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Annulla",
       'redo': "Ripeti",
       'duplicate': "Duplica",
+      'savePrefab': "Salva come prefab…",
       'delete': "Elimina",
       'deselect': "Deseleziona",
       'multiSelect': "Selezione multipla",

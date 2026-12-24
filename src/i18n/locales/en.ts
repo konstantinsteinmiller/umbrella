@@ -136,12 +136,29 @@ export default {
     'selectionTitle': "Selection",
     'switchTitle': "Switch",
     'motionTitle': "Motion",
+    'prefabs': {
+      'title': "Save as prefab",
+      'nameLabel': "Prefab name",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elements in the selection: {n}. The prefab can be pasted into any level from Level → Prefabs.",
+      'empty': "No prefabs yet. Select several elements, right-click them and choose “Save as prefab…”.",
+      'saved': "Prefab “{name}” saved",
+      'replaced': "Prefab “{name}” replaced",
+      'pasted': "Prefab “{name}” pasted",
+      'pasteHint': "Paste into the middle of the view",
+      'medallionSkipped': "Pasted. The medallion was left out: this level already has one.",
+      'deleteTitle': "Delete prefab?",
+      'deleteText': "Delete the prefab “{name}”? Levels it was pasted into keep their copies.",
+      'deleteAria': "Delete prefab {name}",
+      'elements': "Elements"
+    },
     'menu': {
       'file': "File",
       'edit': "Edit",
       'view': "View",
       'level': "Level",
       'oldElements': "Old elements",
+      'prefabs': "Prefabs",
       'help': "Help"
     },
     'cmd': {
@@ -156,6 +173,7 @@ export default {
       'undo': "Undo",
       'redo': "Redo",
       'duplicate': "Duplicate",
+      'savePrefab': "Save as prefab…",
       'delete': "Delete",
       'deselect': "Deselect",
       'multiSelect': "Select several",

@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "选中项",
     'switchTitle': "开关",
     'motionTitle': "运动",
+    'prefabs': {
+      'title': "另存为预制件",
+      'nameLabel': "预制件名称",
+      'defaultName': "预制件 {n}",
+      'saveHint': "选中的元素：{n} 个。可从“关卡 → 预制件”把预制件粘贴到任意关卡。",
+      'empty': "还没有预制件。选中多个元素，右键点击并选择“另存为预制件…”。",
+      'saved': "已保存预制件“{name}”",
+      'replaced': "已替换预制件“{name}”",
+      'pasted': "已粘贴预制件“{name}”",
+      'pasteHint': "粘贴到视图中央",
+      'medallionSkipped': "已粘贴。此关卡已有奖章，因此未粘贴奖章。",
+      'deleteTitle': "删除预制件？",
+      'deleteText': "删除预制件“{name}”？已粘贴过它的关卡会保留各自的副本。",
+      'deleteAria': "删除预制件 {name}",
+      'elements': "元素"
+    },
     'menu': {
       'file': "文件",
       'edit': "编辑",
       'view': "视图",
       'level': "关卡",
       'oldElements': "旧元素",
+      'prefabs': "预制件",
       'help': "帮助"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "撤销",
       'redo': "重做",
       'duplicate': "复制",
+      'savePrefab': "另存为预制件…",
       'delete': "删除",
       'deselect': "取消选择",
       'multiSelect': "多选",

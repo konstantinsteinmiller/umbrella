@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "Zaznaczenie",
     'switchTitle': "Przełącznik",
     'motionTitle': "Ruch",
+    'prefabs': {
+      'title': "Zapisz jako prefab",
+      'nameLabel': "Nazwa prefabu",
+      'defaultName': "Prefab {n}",
+      'saveHint': "Elementy w zaznaczeniu: {n}. Prefab można wkleić do dowolnego poziomu z menu Poziom → Prefaby.",
+      'empty': "Brak prefabów. Zaznacz kilka elementów, kliknij je prawym przyciskiem i wybierz „Zapisz jako prefab…”.",
+      'saved': "Zapisano prefab „{name}”",
+      'replaced': "Zastąpiono prefab „{name}”",
+      'pasted': "Wklejono prefab „{name}”",
+      'pasteHint': "Wklej na środek widoku",
+      'medallionSkipped': "Wklejono. Pominięto medalion: ten poziom już go ma.",
+      'deleteTitle': "Usunąć prefab?",
+      'deleteText': "Usunąć prefab „{name}”? Poziomy, do których go wklejono, zachowają swoje kopie.",
+      'deleteAria': "Usuń prefab {name}",
+      'elements': "Elementy"
+    },
     'menu': {
       'file': "Plik",
       'edit': "Edycja",
       'view': "Widok",
       'level': "Poziom",
       'oldElements': "Stare elementy",
+      'prefabs': "Prefaby",
       'help': "Pomoc"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "Cofnij",
       'redo': "Ponów",
       'duplicate': "Duplikuj",
+      'savePrefab': "Zapisz jako prefab…",
       'delete': "Usuń",
       'deselect': "Odznacz",
       'multiSelect': "Zaznacz kilka",

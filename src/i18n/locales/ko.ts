@@ -133,12 +133,29 @@ export default {
     'selectionTitle': "선택",
     'switchTitle': "스위치",
     'motionTitle': "움직임",
+    'prefabs': {
+      'title': "프리팹으로 저장",
+      'nameLabel': "프리팹 이름",
+      'defaultName': "프리팹 {n}",
+      'saveHint': "선택한 요소: {n}개. 프리팹은 레벨 → 프리팹에서 어느 레벨에나 붙여 넣을 수 있습니다.",
+      'empty': "아직 프리팹이 없습니다. 여러 요소를 선택하고 마우스 오른쪽 버튼을 눌러 ‘프리팹으로 저장…’을 고르세요.",
+      'saved': "프리팹 ‘{name}’ 저장됨",
+      'replaced': "프리팹 ‘{name}’ 교체됨",
+      'pasted': "프리팹 ‘{name}’ 붙여 넣음",
+      'pasteHint': "화면 가운데에 붙여 넣기",
+      'medallionSkipped': "붙여 넣었습니다. 이 레벨에는 이미 메달이 있어 메달은 제외했습니다.",
+      'deleteTitle': "프리팹을 삭제할까요?",
+      'deleteText': "프리팹 ‘{name}’을(를) 삭제할까요? 붙여 넣은 레벨에는 사본이 남습니다.",
+      'deleteAria': "프리팹 {name} 삭제",
+      'elements': "요소"
+    },
     'menu': {
       'file': "파일",
       'edit': "편집",
       'view': "보기",
       'level': "레벨",
       'oldElements': "옛 요소",
+      'prefabs': "프리팹",
       'help': "도움말"
     },
     'cmd': {
@@ -153,6 +170,7 @@ export default {
       'undo': "실행 취소",
       'redo': "다시 실행",
       'duplicate': "복제",
+      'savePrefab': "프리팹으로 저장…",
       'delete': "삭제",
       'deselect': "선택 해제",
       'multiSelect': "여러 개 선택",

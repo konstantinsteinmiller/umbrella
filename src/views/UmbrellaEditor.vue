@@ -10,7 +10,8 @@
  *  - Platform / Finish / Wind (4 directions) / Super Stream / Spikes: drag a box.
  *  - Pillar / Mine / Spawn: click to place.
  *  - Select: drag to move, the corner square resizes, the round handles move a
- *    mover's path points. Right-click or Del removes.
+ *    mover's path points. Right-click or Del removes (right-click on a multi-selection opens its menu:
+ *    Save as prefab… / Duplicate / Delete; Level → Prefabs pastes a saved prefab in the middle of the view).
  * Levels save to a local library, can replace a campaign slot (Reorder drags the
  * campaign into a new order and adds saved levels to it), and export /
  * import as .json files. "Test" plays the edit in the real game; "Mobile view"
@@ -48,6 +49,7 @@ import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { LADDER_H, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor } from '@/umbrella/levels'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
+import { deletePrefab, makePrefab, pastePrefab, prefabs, prefabSize, savePrefab, translateMotion, type Prefab } from '@/umbrella/prefabs'
 import { communityEnabled, getQuota, submitLevel } from '@/umbrella/community'
 import ConfirmModal from '@/components/umbrella/ConfirmModal.vue'
 import LanguageSelect from '@/components/umbrella/LanguageSelect.vue'
@@ -381,13 +383,6 @@ const shownRect = (e: Entity): { x: number; y: number; w: number; h: number } =>
             : e.group === 'medallions' ? starBox(level.value.medallion!)
               : checkpointBox(level.value.checkpoints![e.i]!)
 
-const translateMotion = (m: Motion, dx: number, dy: number) => {
-  const mv = (v: Vec) => { v.x += dx; v.y += dy }
-  if (m.kind === 'line' || m.kind === 'lunge' || m.kind === 'arrive') { mv(m.a); mv(m.b) }
-  else if (m.kind === 'follow' && m.a && m.b) { mv(m.a); mv(m.b) }
-  else if (m.kind === 'circle') mv(m.center)
-  else if (m.kind === 'swing') mv(m.pivot)
-}
 /** A swing's rest point (the middle of its arc) and a circle mover's start: the engine's pose at time 0. */
 const swingRest = (m: Extract<Motion, { kind: 'swing' }>): Vec =>
   ({ x: m.pivot.x - Math.sin(motionRad(m.angle)) * m.radius, y: m.pivot.y + Math.cos(motionRad(m.angle)) * m.radius })
@@ -841,6 +836,13 @@ const onPointerDown = (e: PointerEvent) => {
   }
   if (e.button === 2) {
     const hit = hitTest(p)
+    // On a multi-selection (on one of its elements, or on empty ground beside it): its context menu.
+    if (multi.value.length > 1 && (!hit.sel || hit.coinResize !== undefined || multi.value.some((o) => sameSel(o, hit.sel!)))) {
+      openMenu.value = null
+      // Kept on screen near the right and bottom edges.
+      ctxMenu.value = { x: Math.min(e.clientX, window.innerWidth - 270), y: Math.min(e.clientY, window.innerHeight - 130) }
+      return
+    }
     if (hit.sel?.type === 'entity' && hit.coinResize === undefined) { selection.value = hit.sel; removeSelection() }
     return
   }
@@ -1121,7 +1123,8 @@ const isTyping = (el: EventTarget | null) => {
 }
 const onKeyDown = (e: KeyboardEvent) => {
   if (orderOpen.value) { if (e.key === 'Escape') closeOrder(); return }
-  if (overwriteAsk.value) return // its own card handles Esc
+  if (overwriteAsk.value || prefabAsk.value) return // its own card handles Esc
+  if (ctxMenu.value && e.key === 'Escape') { ctxMenu.value = null; return }
   if (dialog.value) { if (e.key === 'Escape') dialog.value = null; return }
   if (openMenu.value && e.key === 'Escape') { openMenu.value = null; return }
   if (isTyping(e.target)) return
@@ -1202,6 +1205,7 @@ const commands: Record<string, Command> = {
   undo: { keys: [{ key: 'z', mod: true }], run: () => undo(), enabled: () => undoStack.value.length > 0 },
   redo: { keys: [{ key: 'y', mod: true }, { key: 'z', mod: true, shift: true }], run: () => redo(), enabled: () => redoStack.value.length > 0 },
   duplicate: { keys: [{ key: 'd', mod: true }], run: () => duplicateSelection(), enabled: hasEntity },
+  savePrefab: { run: () => askPrefabName(), enabled: hasEntity },
   delete: { keys: [{ key: 'delete' }, { key: 'backspace' }], run: () => removeSelection(), enabled: hasEntity },
   deselect: { keys: [{ key: 'escape' }], run: () => { selection.value = null; multi.value = []; openGroup.value = null; tool.value = 'select' } },
   multiSelect: { run: () => { multiMode.value = !multiMode.value }, checked: () => multiMode.value },
@@ -1262,9 +1266,9 @@ watch(designer, (on) => {
 }, { immediate: true })
 const menus = computed(() => [
   { id: 'file', items: ['new', 'open', 'save', '-', 'importLevel', 'exportLevel', '-', 'back'] },
-  { id: 'edit', items: ['undo', 'redo', '-', 'duplicate', 'delete', 'multiSelect', 'deselect'] },
+  { id: 'edit', items: ['undo', 'redo', '-', 'duplicate', 'savePrefab', 'delete', 'multiSelect', 'deselect'] },
   { id: 'view', items: ['fullscreen', 'fit', 'zoomIn', 'zoomOut', '-', 'snap', 'animate', 'mobile', ...(isLantern ? ['-', 'paperWind'] : [])] },
-  { id: 'level', items: ['test', 'prevLevel', 'nextLevel', ...(designer.value ? ['history'] : []), '-', 'share', ...(communityEnabled ? ['submit'] : []), '-', '>old'] },
+  { id: 'level', items: ['test', 'prevLevel', 'nextLevel', ...(designer.value ? ['history'] : []), '-', 'share', ...(communityEnabled ? ['submit'] : []), '-', '>prefabs', '>old'] },
   ...(designer.value ? [{ id: 'campaign', items: ['campaignOverwrite', 'campaignReplace', 'campaignRevert', 'reorder', '-', 'sync', 'password', '-', 'exportLibrary', 'importLibrary'] }] : []),
   { id: 'help', items: ['shortcuts'] }
 ])
@@ -1309,7 +1313,7 @@ const fsTools = computed(() => visibleToolGroups.value.flatMap((g) => g.tools))
 const fsHint = computed(() => status.value || problems.value[0] || toolHint.value)
 
 const openMenu = ref<string | null>(null)
-const toggleMenu = (id: string) => { openMenu.value = openMenu.value === id ? null : id; oldOpen.value = false }
+const toggleMenu = (id: string) => { openMenu.value = openMenu.value === id ? null : id; oldOpen.value = false; prefabsOpen.value = false }
 /** Level → Old elements: the archived tools, in a submenu that unfolds in the list. */
 const oldOpen = ref(false)
 const archivedTools = computed(() => ARCHIVED_TOOLS.filter((x) => !x.designer || designer.value))
@@ -1322,12 +1326,69 @@ const pickArchived = (id: Tool) => {
 const hoverMenu = (id: string) => { if (openMenu.value) openMenu.value = id }
 const onDocPointer = (e: PointerEvent) => {
   if (openMenu.value && !(e.target as HTMLElement | null)?.closest('.menus')) openMenu.value = null
+  if (ctxMenu.value && !(e.target as HTMLElement | null)?.closest('.ctx-menu')) ctxMenu.value = null
+}
+
+// ── Prefabs: a selection saved under a name, pasted as one collection into any level ──
+/** The multi-selection's right-click menu, at these client px. */
+const ctxMenu = ref<{ x: number; y: number } | null>(null)
+const runCtx = (id: string) => {
+  ctxMenu.value = null
+  runCmd(id)
+}
+/** Level → Prefabs: the saved prefabs, in a submenu that unfolds in the list. */
+const prefabsOpen = ref(false)
+const prefabName = ref('')
+const prefabNameInput = ref<HTMLInputElement | null>(null)
+/** The selection's elements as prefab references (the player start is never part of a prefab). */
+const selectedEntities = (): Entity[] => currentSet().flatMap((s) => (s?.type === 'entity' ? [{ group: s.group, i: s.i }] : []))
+const askPrefabName = () => {
+  if (!selectedEntities().length) return
+  let n = prefabs.value.length + 1
+  while (prefabs.value.some((p) => p.name === t('umbrellaEditor.prefabs.defaultName', { n }))) n++
+  prefabName.value = t('umbrellaEditor.prefabs.defaultName', { n })
+  openDialog('prefab')
+  window.setTimeout(() => prefabNameInput.value?.select(), 0)
+}
+const onSavePrefab = () => {
+  const name = prefabName.value.trim()
+  if (!name) return
+  const p = makePrefab(name, level.value, selectedEntities())
+  dialog.value = null
+  if (!p) return
+  const replaced = savePrefab(p)
+  flash(t(replaced ? 'umbrellaEditor.prefabs.replaced' : 'umbrellaEditor.prefabs.saved', { name }))
+}
+/** The middle of what the canvas shows now, in world units. */
+const viewCenter = (): Vec => {
+  const el = canvasRef.value
+  if (!el) return { x: level.value.world.w / 2, y: level.value.world.h / 2 }
+  return { x: (el.width / 2 - view.ox) / view.s, y: (el.height / 2 - view.oy) / view.s }
+}
+const pastePrefabNow = (p: Prefab) => {
+  openMenu.value = null
+  prefabsOpen.value = false
+  tool.value = 'select'
+  const res = pastePrefab(level.value, p, viewCenter(), (v) => snapV(v))
+  setSelectionSet(res.made.map((m) => ({ type: 'entity', ...m })))
+  flash(res.coinsSkipped ? coinLimitText() : res.medallionSkipped ? t('umbrellaEditor.prefabs.medallionSkipped') : t('umbrellaEditor.prefabs.pasted', { name: p.name }))
+}
+/** The prefab whose deletion is being asked about. */
+const prefabAsk = ref<Prefab | null>(null)
+const askDeletePrefab = (p: Prefab) => {
+  openMenu.value = null
+  prefabsOpen.value = false
+  prefabAsk.value = p
+}
+const confirmDeletePrefab = () => {
+  if (prefabAsk.value) deletePrefab(prefabAsk.value.id)
+  prefabAsk.value = null
 }
 
 // ── Dialogs ──
-const dialog = ref<null | 'open' | 'share' | 'submit' | 'keys' | 'history'>(null)
+const dialog = ref<null | 'open' | 'share' | 'submit' | 'keys' | 'history' | 'prefab'>(null)
 const openTab = ref<'mine' | 'campaign'>('mine')
-const openDialog = (d: 'open' | 'share' | 'submit' | 'keys' | 'history') => { openMenu.value = null; dialog.value = d }
+const openDialog = (d: 'open' | 'share' | 'submit' | 'keys' | 'history' | 'prefab') => { openMenu.value = null; dialog.value = d }
 
 // ── Properties panel ──
 const selected = computed(() => {
@@ -2948,6 +3009,24 @@ onUnmounted(() => {
           <div v-if="openMenu === m.id" class="menu-list" role="menu">
             <template v-for="(id, i) in m.items" :key="`${m.id}-${i}`">
               <div v-if="id === '-'" class="menu-sep" role="separator" />
+              <template v-else-if="id === '>prefabs'">
+                <button class="menu-item" role="menuitem" aria-haspopup="true" :aria-expanded="prefabsOpen" @click="prefabsOpen = !prefabsOpen">
+                  <span class="menu-check" />
+                  <span class="menu-label">{{ t('umbrellaEditor.menu.prefabs') }}</span>
+                  <span class="menu-sub">{{ prefabsOpen ? '▾' : '▸' }}</span>
+                </button>
+                <template v-if="prefabsOpen">
+                  <div v-for="pf in prefabs" :key="pf.id" class="menu-row sub">
+                    <button class="menu-item" role="menuitem" :title="t('umbrellaEditor.prefabs.pasteHint')" @click="pastePrefabNow(pf)">
+                      <span class="menu-check" />
+                      <span class="menu-label">⧉ {{ pf.name }}</span>
+                      <span class="menu-count">{{ prefabSize(pf) }}</span>
+                    </button>
+                    <button class="menu-trash" :aria-label="t('umbrellaEditor.prefabs.deleteAria', { name: pf.name })" :title="t('umbrellaEditor.prefabs.deleteAria', { name: pf.name })" @click.stop="askDeletePrefab(pf)">🗑</button>
+                  </div>
+                  <div v-if="!prefabs.length" class="menu-empty">{{ t('umbrellaEditor.prefabs.empty') }}</div>
+                </template>
+              </template>
               <template v-else-if="id === '>old'">
                 <button class="menu-item" role="menuitem" aria-haspopup="true" :aria-expanded="oldOpen" @click="oldOpen = !oldOpen">
                   <span class="menu-check" />
@@ -3611,6 +3690,52 @@ onUnmounted(() => {
     </div>
 
  <ConfirmModal
+      v-if="prefabAsk"
+      icon="🗑"
+      danger
+      :title="t('umbrellaEditor.prefabs.deleteTitle')"
+      :message="t('umbrellaEditor.prefabs.deleteText', { name: prefabAsk.name })"
+      :facts="[{ label: t('umbrellaEditor.prefabs.elements'), value: String(prefabSize(prefabAsk)) }]"
+      :confirm-label="t('umbrellaEditor.cmd.delete')"
+      :cancel-label="t('cancel')"
+      @confirm="confirmDeletePrefab"
+      @cancel="prefabAsk = null"
+    />
+
+    <div v-if="ctxMenu" class="menu-list ctx-menu" role="menu" :style="{ left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` }" @contextmenu.prevent>
+      <button class="menu-item" role="menuitem" @click="runCtx('savePrefab')">
+        <span class="menu-check">⧉</span>
+        <span class="menu-label">{{ cmdLabel('savePrefab') }}</span>
+      </button>
+      <button class="menu-item" role="menuitem" @click="runCtx('duplicate')">
+        <span class="menu-check" />
+        <span class="menu-label">{{ cmdLabel('duplicate') }}</span>
+        <kbd>{{ cmdKeys('duplicate') }}</kbd>
+      </button>
+      <div class="menu-sep" role="separator" />
+      <button class="menu-item" role="menuitem" @click="runCtx('delete')">
+        <span class="menu-check" />
+        <span class="menu-label">{{ cmdLabel('delete') }}</span>
+        <kbd>{{ cmdKeys('delete') }}</kbd>
+      </button>
+    </div>
+
+    <div v-if="dialog === 'prefab'" class="modal-back" @pointerdown.self="dialog = null">
+      <form class="modal narrow" role="dialog" aria-modal="true" :aria-label="t('umbrellaEditor.prefabs.title')" @submit.prevent="onSavePrefab">
+        <div class="row"><b>{{ t('umbrellaEditor.prefabs.title') }}</b><button type="button" class="btn" :aria-label="t('umbrella.close')" @click="dialog = null">✕ <kbd>Esc</kbd></button></div>
+        <label class="row col">{{ t('umbrellaEditor.prefabs.nameLabel') }}
+          <input ref="prefabNameInput" v-model="prefabName" class="field" maxlength="60" @keydown.esc.prevent="dialog = null" />
+        </label>
+        <p class="hint">{{ t('umbrellaEditor.prefabs.saveHint', { n: selectedEntities().length }) }}</p>
+        <div class="row">
+          <span class="grow" />
+          <button type="button" class="btn" @click="dialog = null">{{ t('cancel') }}</button>
+          <button type="submit" class="btn green" :disabled="!prefabName.trim()">⧉ {{ t('umbrellaEditor.cmd.save') }}</button>
+        </div>
+      </form>
+    </div>
+
+ <ConfirmModal
       v-if="overwriteAsk"
       icon="↻"
       :title="t('umbrellaEditor.overwriteTitle')"
@@ -3860,6 +3985,14 @@ onUnmounted(() => {
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
 .menu-sub { opacity: 0.7; }
 .menu-item.sub { padding-left: 22px; }
+.menu-row { display: flex; align-items: center; gap: 2px; }
+.menu-row.sub { padding-left: 14px; }
+.menu-count { min-width: 1.6em; padding: 0 5px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); font-size: 11px; text-align: center; }
+.menu-trash { flex: none; padding: 5px 7px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.menu-trash:hover { background: #b91c1c; }
+.menu-empty { max-width: 260px; padding: 6px 8px 6px 22px; color: var(--ink); opacity: 0.65; font-size: 12px; }
+/* The multi-selection's right-click menu: placed at the pointer. */
+.ctx-menu { position: fixed; z-index: 120; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .body { flex: 1; min-height: 0; display: flex; }
 .panel {
