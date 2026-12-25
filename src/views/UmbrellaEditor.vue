@@ -49,7 +49,7 @@ import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { LADDER_H, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor } from '@/umbrella/levels'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
-import { deletePrefab, makePrefab, pastePrefab, prefabs, prefabSize, savePrefab, translateMotion, type Prefab } from '@/umbrella/prefabs'
+import { deletePrefab, makePrefab, pastePrefab, prefabFromClipboard, prefabs, prefabSize, prefabToClipboard, savePrefab, translateMotion, type Prefab } from '@/umbrella/prefabs'
 import { communityEnabled, getQuota, submitLevel } from '@/umbrella/community'
 import ConfirmModal from '@/components/umbrella/ConfirmModal.vue'
 import LanguageSelect from '@/components/umbrella/LanguageSelect.vue'
@@ -840,7 +840,7 @@ const onPointerDown = (e: PointerEvent) => {
     if (multi.value.length > 1 && (!hit.sel || hit.coinResize !== undefined || multi.value.some((o) => sameSel(o, hit.sel!)))) {
       openMenu.value = null
       // Kept on screen near the right and bottom edges.
-      ctxMenu.value = { x: Math.min(e.clientX, window.innerWidth - 270), y: Math.min(e.clientY, window.innerHeight - 130) }
+      ctxMenu.value = { x: Math.min(e.clientX, window.innerWidth - 270), y: Math.min(e.clientY, window.innerHeight - 200) }
       return
     }
     if (hit.sel?.type === 'entity' && hit.coinResize === undefined) { selection.value = hit.sel; removeSelection() }
@@ -968,6 +968,8 @@ const resizeCoinGroupTo = (d: { group: number; orig: Vec[]; pending: number[] | 
   setSelectionSet(pts.map((_, k) => ({ type: 'entity', group: 'coins', i: before + k })))
 }
 const onPointerMove = (e: PointerEvent) => {
+  // Where a paste lands: under the mouse while it is over the level (kept in client px, so a later pan or zoom still counts).
+  hoverClient = e.pointerType === 'mouse' ? { clientX: e.clientX, clientY: e.clientY } : null
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pinch && fingers.size >= 2) {
@@ -1132,7 +1134,8 @@ const onKeyDown = (e: KeyboardEvent) => {
   if (mobileView.value && playKey(e, true)) return
   for (const id of visibleCommands.value) {
     const c = commands[id]!
-    if (!c.keys?.some((k) => matches(k, e))) continue
+    // Copy / Cut / Paste keys stay the browser's own: they arrive as copy / cut / paste events (onClipboard).
+    if (c.nativeKeys || !c.keys?.some((k) => matches(k, e))) continue
     e.preventDefault()
     openMenu.value = null
     if (!c.enabled || c.enabled()) c.run()
@@ -1192,7 +1195,7 @@ const duplicateSelection = () => {
 }
 
 // ── Commands: one list drives the menus, the shortcuts and their hints ──
-interface Command { keys?: Keys[]; run: () => void; enabled?: () => boolean; checked?: () => boolean; designer?: boolean }
+interface Command { keys?: Keys[]; run: () => void; enabled?: () => boolean; checked?: () => boolean; designer?: boolean; /** Its keys only show; the browser's own copy / cut / paste events act on them. */ nativeKeys?: boolean }
 const hasEntity = () => selection.value?.type === 'entity' || multi.value.length > 1
 const zoomBy = (k: number) => { zoom = Math.min(8, Math.max(0.5, zoom * k)) }
 const commands: Record<string, Command> = {
@@ -1205,6 +1208,9 @@ const commands: Record<string, Command> = {
   undo: { keys: [{ key: 'z', mod: true }], run: () => undo(), enabled: () => undoStack.value.length > 0 },
   redo: { keys: [{ key: 'y', mod: true }, { key: 'z', mod: true, shift: true }], run: () => redo(), enabled: () => redoStack.value.length > 0 },
   duplicate: { keys: [{ key: 'd', mod: true }], run: () => duplicateSelection(), enabled: hasEntity },
+  copy: { keys: [{ key: 'c', mod: true }], nativeKeys: true, run: () => copyToClipboard(false), enabled: hasEntity },
+  cut: { keys: [{ key: 'x', mod: true }], nativeKeys: true, run: () => copyToClipboard(true), enabled: hasEntity },
+  paste: { keys: [{ key: 'v', mod: true }], nativeKeys: true, run: () => void pasteFromClipboard() },
   savePrefab: { run: () => askPrefabName(), enabled: hasEntity },
   delete: { keys: [{ key: 'delete' }, { key: 'backspace' }], run: () => removeSelection(), enabled: hasEntity },
   deselect: { keys: [{ key: 'escape' }], run: () => { selection.value = null; multi.value = []; openGroup.value = null; tool.value = 'select' } },
@@ -1266,7 +1272,7 @@ watch(designer, (on) => {
 }, { immediate: true })
 const menus = computed(() => [
   { id: 'file', items: ['new', 'open', 'save', '-', 'importLevel', 'exportLevel', '-', 'back'] },
-  { id: 'edit', items: ['undo', 'redo', '-', 'duplicate', 'savePrefab', 'delete', 'multiSelect', 'deselect'] },
+  { id: 'edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'duplicate', 'savePrefab', 'delete', '-', 'multiSelect', 'deselect'] },
   { id: 'view', items: ['fullscreen', 'fit', 'zoomIn', 'zoomOut', '-', 'snap', 'animate', 'mobile', ...(isLantern ? ['-', 'paperWind'] : [])] },
   { id: 'level', items: ['test', 'prevLevel', 'nextLevel', ...(designer.value ? ['history'] : []), '-', 'share', ...(communityEnabled ? ['submit'] : []), '-', '>prefabs', '>old'] },
   ...(designer.value ? [{ id: 'campaign', items: ['campaignOverwrite', 'campaignReplace', 'campaignRevert', 'reorder', '-', 'sync', 'password', '-', 'exportLibrary', 'importLibrary'] }] : []),
@@ -1359,19 +1365,78 @@ const onSavePrefab = () => {
   const replaced = savePrefab(p)
   flash(t(replaced ? 'umbrellaEditor.prefabs.replaced' : 'umbrellaEditor.prefabs.saved', { name }))
 }
+/** The mouse over the level canvas (client px), or null when it is elsewhere (a menu, a panel) or a finger is used. */
+let hoverClient: { clientX: number; clientY: number } | null = null
+const onCanvasLeave = () => { hoverClient = null }
+/** Where a paste goes: under the mouse when it is over the level, else the middle of the view. */
+const pastePoint = (): Vec => (hoverClient && canvasRef.value ? toWorld(hoverClient as PointerEvent) : viewCenter())
 /** The middle of what the canvas shows now, in world units. */
 const viewCenter = (): Vec => {
   const el = canvasRef.value
   if (!el) return { x: level.value.world.w / 2, y: level.value.world.h / 2 }
   return { x: (el.width / 2 - view.ox) / view.s, y: (el.height / 2 - view.oy) / view.s }
 }
-const pastePrefabNow = (p: Prefab) => {
+/** Pastes elements into the middle of the view; they become the selection, ready to drag. */
+const pasteElements = (p: Prefab, done: string) => {
   openMenu.value = null
   prefabsOpen.value = false
   tool.value = 'select'
-  const res = pastePrefab(level.value, p, viewCenter(), (v) => snapV(v))
+  const res = pastePrefab(level.value, p, pastePoint(), (v) => snapV(v))
   setSelectionSet(res.made.map((m) => ({ type: 'entity', ...m })))
-  flash(res.coinsSkipped ? coinLimitText() : res.medallionSkipped ? t('umbrellaEditor.prefabs.medallionSkipped') : t('umbrellaEditor.prefabs.pasted', { name: p.name }))
+  flash(res.coinsSkipped ? coinLimitText() : res.medallionSkipped ? t('umbrellaEditor.prefabs.medallionSkipped') : done)
+}
+const pastePrefabNow = (p: Prefab) => pasteElements(p, t('umbrellaEditor.prefabs.pasted', { name: p.name }))
+
+// ── Clipboard: the selection as text, pasted into any level (another tab or browser too) ──
+/** The last copy made here: Edit → Paste falls back to it when the browser will not let the page read the clipboard. */
+let lastCopy: string | null = null
+/** The selection in clipboard form, or null when nothing (but the player start) is selected. */
+const selectionText = (): string | null => {
+  const p = makePrefab('clipboard', level.value, selectedEntities())
+  return p && prefabToClipboard(p)
+}
+const copiedText = (n: number) => t('umbrellaEditor.clipboard.copied', { n, key: fmtKeys({ key: 'v', mod: true }) })
+/** Edit → Copy / Cut (and the right-click menu): through the async clipboard API. */
+const copyToClipboard = (cut: boolean) => {
+  const text = selectionText()
+  if (!text) return
+  const n = selectedEntities().length
+  lastCopy = text
+  void navigator.clipboard?.writeText(text).catch(() => { /* kept in lastCopy: Paste here still works */ })
+  if (cut) removeSelection()
+  flash(copiedText(n))
+}
+const pasteText = (text: string | null | undefined): boolean => {
+  const p = prefabFromClipboard(text)
+  if (!p) return false
+  pasteElements(p, t('umbrellaEditor.clipboard.pasted', { n: prefabSize(p) }))
+  return true
+}
+/** Edit → Paste: reads the clipboard if the browser allows it, else the last copy made here. */
+const pasteFromClipboard = async () => {
+  let text: string | null = null
+  try { text = (await navigator.clipboard?.readText()) ?? null } catch { /* denied or unsupported */ }
+  if (pasteText(text) || pasteText(lastCopy)) return
+  flash(t('umbrellaEditor.clipboard.nothing', { key: fmtKeys({ key: 'c', mod: true }) }))
+}
+/** The keyboard (and the browser's own Edit menu): copy / cut / paste events, which need no permission. */
+const clipboardBusy = (e: ClipboardEvent) =>
+  isTyping(e.target) || isTyping(document.activeElement) || !!dialog.value || orderOpen.value || !!cutsceneId.value || mobileView.value || !!prefabAsk.value || overwriteAsk.value
+const onCopyOrCut = (e: ClipboardEvent) => {
+  if (clipboardBusy(e) || !hasEntity()) return
+  const text = selectionText()
+  if (!text || !e.clipboardData) return
+  e.preventDefault()
+  e.clipboardData.setData('text/plain', text)
+  lastCopy = text
+  const n = selectedEntities().length
+  if (e.type === 'cut') removeSelection()
+  flash(copiedText(n))
+}
+const onPasteEvent = (e: ClipboardEvent) => {
+  if (clipboardBusy(e)) return
+  e.preventDefault()
+  if (!pasteText(e.clipboardData?.getData('text/plain'))) flash(t('umbrellaEditor.clipboard.notElements'))
 }
 /** The prefab whose deletion is being asked about. */
 const prefabAsk = ref<Prefab | null>(null)
@@ -2975,6 +3040,9 @@ onMounted(() => {
   // The designer's editor always starts from the bucket's newest levels (the game pulled once at boot).
   if (designer.value) { void syncBucket(); void uploadPending(); void uploadPendingSounds() }
   window.addEventListener('keydown', onKeyDown)
+  document.addEventListener('copy', onCopyOrCut)
+  document.addEventListener('cut', onCopyOrCut)
+  document.addEventListener('paste', onPasteEvent)
   window.addEventListener('keyup', onKeyUp)
   document.addEventListener('fullscreenchange', onFullscreenChange)
   // Phones and small tablets start in the full-screen view: the panels leave no room for the level there.
@@ -2984,6 +3052,9 @@ onMounted(() => {
 onUnmounted(() => {
   restoreLocale()
   window.removeEventListener('keydown', onKeyDown)
+  document.removeEventListener('copy', onCopyOrCut)
+  document.removeEventListener('cut', onCopyOrCut)
+  document.removeEventListener('paste', onPasteEvent)
   window.removeEventListener('keyup', onKeyUp)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   if (document.fullscreenElement && apiFullscreen) void document.exitFullscreen()
@@ -3170,6 +3241,7 @@ onUnmounted(() => {
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
+          @pointerleave="onCanvasLeave"
           @contextmenu.prevent
           @wheel.prevent="onWheel"
           @dblclick="onDoubleClick"
@@ -3703,6 +3775,16 @@ onUnmounted(() => {
     />
 
     <div v-if="ctxMenu" class="menu-list ctx-menu" role="menu" :style="{ left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` }" @contextmenu.prevent>
+      <button class="menu-item" role="menuitem" @click="runCtx('copy')">
+        <span class="menu-check" />
+        <span class="menu-label">{{ cmdLabel('copy') }}</span>
+        <kbd>{{ cmdKeys('copy') }}</kbd>
+      </button>
+      <button class="menu-item" role="menuitem" @click="runCtx('cut')">
+        <span class="menu-check" />
+        <span class="menu-label">{{ cmdLabel('cut') }}</span>
+        <kbd>{{ cmdKeys('cut') }}</kbd>
+      </button>
       <button class="menu-item" role="menuitem" @click="runCtx('savePrefab')">
         <span class="menu-check">⧉</span>
         <span class="menu-label">{{ cmdLabel('savePrefab') }}</span>

@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Tanlangan",
     'switchTitle': "Kalit",
     'motionTitle': "Harakat",
+    'clipboard': {
+      'copied': "Nusxalangan elementlar: {n}. Ularni {key} bilan istalgan darajaga qo‘ying",
+      'pasted': "Qo‘yilgan elementlar: {n}",
+      'nothing': "Qo‘yadigan narsa yo‘q: avval elementlarni tanlab, nusxalang ({key})",
+      'notElements': "Buferda daraja elementlari yo‘q"
+    },
     'prefabs': {
       'title': "Prefab sifatida saqlash",
       'nameLabel': "Prefab nomi",
@@ -169,6 +175,9 @@ export default {
       'back': "O‘yinga qaytish",
       'undo': "Bekor qilish",
       'redo': "Qaytarish",
+      'cut': "Kesish",
+      'copy': "Nusxalash",
+      'paste': "Qo‘yish",
       'duplicate': "Nusxalash",
       'savePrefab': "Prefab sifatida saqlash…",
       'delete': "O‘chirish",

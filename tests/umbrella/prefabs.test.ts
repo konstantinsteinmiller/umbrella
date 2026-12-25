@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_COINS, type LevelDef } from '@/umbrella/levels'
-import { deletePrefab, makePrefab, pastePrefab, prefabs, prefabSize, savePrefab } from '@/umbrella/prefabs'
+import { deletePrefab, makePrefab, pastePrefab, prefabFromClipboard, prefabs, prefabSize, prefabToClipboard, savePrefab } from '@/umbrella/prefabs'
 import { getState } from '@/use/useEpicState'
 
 const source = (): LevelDef => ({
@@ -91,5 +91,23 @@ describe('level editor prefabs', () => {
     expect(getState<{ id: string }[]>('umb_editor_prefabs', [])[0]!.id).toBe(b.id)
     deletePrefab(b.id)
     expect(prefabs.value.some((p) => p.id === b.id)).toBe(false)
+  })
+
+  it('goes through the clipboard as text and comes back the same; foreign or broken text pastes nothing', () => {
+    const L = source()
+    const p = makePrefab('clip', L, [{ group: 'platforms', i: 1 }, { group: 'coins', i: 0 }, { group: 'gates', i: 0 }, { group: 'gates', i: 1 }, { group: 'medallions', i: 0 }])!
+    const back = prefabFromClipboard(prefabToClipboard(p))!
+    expect(back.items).toEqual(p.items)
+    expect(back.bounds).toEqual(p.bounds)
+    // Pasted like a prefab.
+    const target: LevelDef = { id: 5, world: { w: 1280, h: 720 }, spawn: { x: 0, y: 0 }, platforms: [], winds: [], hazards: [] }
+    expect(pastePrefab(target, back, { x: 640, y: 360 }).made).toHaveLength(5)
+    expect(target.gates![0]!.link).toBe(1)
+    for (const bad of ['', 'hello', '{"umbrella-elements":1}', '{"umbrella-elements":2,"items":{"platforms":[{"x":1,"y":1,"w":5,"h":5}]}}', '{"umbrella-elements":1,"items":{"platforms":[{"x":"1","y":1,"w":5,"h":5}]}}', '{"umbrella-elements":1,"items":{}}', '{"umbrella-elements":1,"items":{"hazards":[{"kind":"laser","x":0,"y":0,"w":5,"h":5}]}}', 'umbrella-elements {']) {
+      expect(prefabFromClipboard(bad)).toBeNull()
+    }
+    // A link that leads to no pasted gate is dropped.
+    const odd = prefabFromClipboard(JSON.stringify({ 'umbrella-elements': 1, items: { gates: [{ x: 0, y: 0, w: 60, h: 80, to: 0, link: 7 }] } }))!
+    expect(odd.items.gates![0]!.link).toBeUndefined()
   })
 })

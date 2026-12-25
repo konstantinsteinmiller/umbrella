@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Selectie",
     'switchTitle': "Schakelaar",
     'motionTitle': "Beweging",
+    'clipboard': {
+      'copied': "Elementen gekopieerd: {n}. Plak ze met {key} in elk level",
+      'pasted': "Elementen geplakt: {n}",
+      'nothing': "Niets om te plakken: selecteer eerst elementen en kopieer ze ({key})",
+      'notElements': "Het klembord bevat geen level-elementen"
+    },
     'prefabs': {
       'title': "Opslaan als prefab",
       'nameLabel': "Naam van de prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Terug naar het spel",
       'undo': "Ongedaan maken",
       'redo': "Opnieuw",
+      'cut': "Knippen",
+      'copy': "Kopiëren",
+      'paste': "Plakken",
       'duplicate': "Dupliceren",
       'savePrefab': "Opslaan als prefab…",
       'delete': "Verwijderen",

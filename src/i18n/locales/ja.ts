@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "選択中",
     'switchTitle': "スイッチ",
     'motionTitle': "動き",
+    'clipboard': {
+      'copied': "コピーした要素：{n}。{key} でどのレベルにも貼り付けられます",
+      'pasted': "貼り付けた要素：{n}",
+      'nothing': "貼り付けるものがありません：先に要素を選択してコピーしてください（{key}）",
+      'notElements': "クリップボードにレベルの要素がありません"
+    },
     'prefabs': {
       'title': "プレハブとして保存",
       'nameLabel': "プレハブ名",
@@ -169,6 +175,9 @@ export default {
       'back': "ゲームに戻る",
       'undo': "元に戻す",
       'redo': "やり直し",
+      'cut': "切り取り",
+      'copy': "コピー",
+      'paste': "貼り付け",
       'duplicate': "複製",
       'savePrefab': "プレハブとして保存…",
       'delete': "削除",

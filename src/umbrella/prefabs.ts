@@ -8,11 +8,16 @@
  * Links inside the prefab survive (a Player Warp to a gate that is in it too); links out of it are dropped.
  * Coin groups get fresh group numbers in the target level; the level medallion is pasted only into a level
  * that has none; the player start is never part of a prefab.
+ *
+ * The same collection also travels through the system clipboard (Copy / Cut / Paste, Ctrl+C / X / V) as a small
+ * JSON text, so elements go from one level to another, another tab or another browser, without saving a prefab.
+ * Pasted text is untrusted: it is checked by the level importer's own rules before anything enters the level.
  */
 import { ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { MAX_COINS, type CoinDef, type GateDef, type LevelDef, type Motion, type Vec } from './levels'
 import { nextCoinGroup } from './coinGrid'
+import { parseLevel } from './customLevels'
 
 export const PREFAB_GROUPS = ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as const
 export type PrefabGroup = (typeof PREFAB_GROUPS)[number]
@@ -161,4 +166,40 @@ export const pastePrefab = (level: LevelDef, p: Prefab, center: Vec, snap: (v: n
     }
   }
   return { made, coinsSkipped, medallionSkipped }
+}
+
+// ── The clipboard form: `{ "umbrella-elements": 1, items }` ──
+const CLIP_TAG = 'umbrella-elements'
+const CLIP_MAX = 2_000_000
+
+/** The text Copy puts on the clipboard. */
+export const prefabToClipboard = (p: Prefab): string => JSON.stringify({ [CLIP_TAG]: 1, items: p.items })
+
+/** Elements from clipboard text, checked like an imported level; null when the text holds none (or bad ones). */
+export const prefabFromClipboard = (text: string | null | undefined): Prefab | null => {
+  if (!text || text.length > CLIP_MAX || !text.includes(CLIP_TAG)) return null
+  let data: unknown
+  try { data = JSON.parse(text) } catch { return null }
+  const d = data as { [CLIP_TAG]?: unknown; items?: unknown } | null
+  if (!d || typeof d !== 'object' || d[CLIP_TAG] !== 1 || !d.items || typeof d.items !== 'object' || Array.isArray(d.items)) return null
+  const src = d.items as Record<string, unknown>
+  const arr = (g: PrefabGroup): unknown[] => (Array.isArray(src[g]) ? (src[g] as unknown[]) : [])
+  // A throwaway level around the elements, so the importer's checks apply to every field of every element.
+  const shell: Record<string, unknown> = { id: 0, world: { w: 1280, h: 720 }, spawn: { x: 0, y: 0 } }
+  for (const g of PREFAB_GROUPS) if (g !== 'medallions') shell[g] = arr(g)
+  const med = arr('medallions')[0]
+  if (med !== undefined) shell.medallion = med
+  const level = parseLevel(shell)
+  if (!level) return null
+  const items: Partial<Record<PrefabGroup, Item[]>> = {}
+  for (const g of PREFAB_GROUPS) {
+    const list = listIn(level, g)
+    if (list.length) items[g] = JSON.parse(JSON.stringify(list)) as Item[]
+  }
+  // A link must lead to one of the pasted gates.
+  const gates = (items.gates ?? []) as unknown as GateDef[]
+  for (const g of gates) if (g.link !== undefined && !(Number.isInteger(g.link) && g.link >= 0 && g.link < gates.length)) delete g.link
+  const all = Object.values(items).flat() as Item[]
+  if (!all.length) return null
+  return { id: 'clipboard', name: '', createdAt: Date.now(), bounds: boundsOf(all), items }
 }

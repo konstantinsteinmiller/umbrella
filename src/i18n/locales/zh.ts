@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "选中项",
     'switchTitle': "开关",
     'motionTitle': "运动",
+    'clipboard': {
+      'copied': "已复制元素：{n} 个。用 {key} 粘贴到任意关卡",
+      'pasted': "已粘贴元素：{n} 个",
+      'nothing': "没有可粘贴的内容：请先选中元素并复制（{key}）",
+      'notElements': "剪贴板中没有关卡元素"
+    },
     'prefabs': {
       'title': "另存为预制件",
       'nameLabel': "预制件名称",
@@ -169,6 +175,9 @@ export default {
       'back': "返回游戏",
       'undo': "撤销",
       'redo': "重做",
+      'cut': "剪切",
+      'copy': "复制",
+      'paste': "粘贴",
       'duplicate': "复制",
       'savePrefab': "另存为预制件…",
       'delete': "删除",

@@ -136,6 +136,12 @@ export default {
     'selectionTitle': "Selection",
     'switchTitle': "Switch",
     'motionTitle': "Motion",
+    'clipboard': {
+      'copied': "Elements copied: {n}. Paste them into any level with {key}",
+      'pasted': "Elements pasted: {n}",
+      'nothing': "Nothing to paste: select elements and copy them first ({key})",
+      'notElements': "The clipboard holds no level elements"
+    },
     'prefabs': {
       'title': "Save as prefab",
       'nameLabel': "Prefab name",
@@ -172,6 +178,9 @@ export default {
       'back': "Back to game",
       'undo': "Undo",
       'redo': "Redo",
+      'cut': "Cut",
+      'copy': "Copy",
+      'paste': "Paste",
       'duplicate': "Duplicate",
       'savePrefab': "Save as prefab…",
       'delete': "Delete",

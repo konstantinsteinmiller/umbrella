@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Sélection",
     'switchTitle': "Interrupteur",
     'motionTitle': "Mouvement",
+    'clipboard': {
+      'copied': "Éléments copiés : {n}. Colle-les dans n’importe quel niveau avec {key}",
+      'pasted': "Éléments collés : {n}",
+      'nothing': "Rien à coller : sélectionne d’abord des éléments et copie-les ({key})",
+      'notElements': "Le presse-papiers ne contient aucun élément de niveau"
+    },
     'prefabs': {
       'title': "Enregistrer comme prefab",
       'nameLabel': "Nom du prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Retour au jeu",
       'undo': "Annuler",
       'redo': "Rétablir",
+      'cut': "Couper",
+      'copy': "Copier",
+      'paste': "Coller",
       'duplicate': "Dupliquer",
       'savePrefab': "Enregistrer comme prefab…",
       'delete': "Supprimer",

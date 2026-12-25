@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Pilihan",
     'switchTitle': "Saklar",
     'motionTitle': "Gerakan",
+    'clipboard': {
+      'copied': "Elemen disalin: {n}. Tempel ke level mana pun dengan {key}",
+      'pasted': "Elemen ditempel: {n}",
+      'nothing': "Tidak ada yang bisa ditempel: pilih elemen lalu salin dulu ({key})",
+      'notElements': "Papan klip tidak berisi elemen level"
+    },
     'prefabs': {
       'title': "Simpan sebagai prefab",
       'nameLabel': "Nama prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Kembali ke game",
       'undo': "Urungkan",
       'redo': "Ulangi",
+      'cut': "Potong",
+      'copy': "Salin",
+      'paste': "Tempel",
       'duplicate': "Duplikat",
       'savePrefab': "Simpan sebagai prefab…",
       'delete': "Hapus",

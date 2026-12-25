@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Seçim",
     'switchTitle': "Anahtar",
     'motionTitle': "Hareket",
+    'clipboard': {
+      'copied': "Kopyalanan öğe: {n}. {key} ile herhangi bir bölüme yapıştır",
+      'pasted': "Yapıştırılan öğe: {n}",
+      'nothing': "Yapıştırılacak bir şey yok: önce öğeleri seçip kopyala ({key})",
+      'notElements': "Panoda bölüm öğesi yok"
+    },
     'prefabs': {
       'title': "Prefab olarak kaydet",
       'nameLabel': "Prefab adı",
@@ -169,6 +175,9 @@ export default {
       'back': "Oyuna dön",
       'undo': "Geri al",
       'redo': "Yinele",
+      'cut': "Kes",
+      'copy': "Kopyala",
+      'paste': "Yapıştır",
       'duplicate': "Çoğalt",
       'savePrefab': "Prefab olarak kaydet…",
       'delete': "Sil",

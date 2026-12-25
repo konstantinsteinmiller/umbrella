@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Zaznaczenie",
     'switchTitle': "Przełącznik",
     'motionTitle': "Ruch",
+    'clipboard': {
+      'copied': "Skopiowane elementy: {n}. Wklej je do dowolnego poziomu skrótem {key}",
+      'pasted': "Wklejone elementy: {n}",
+      'nothing': "Nie ma czego wkleić: najpierw zaznacz elementy i je skopiuj ({key})",
+      'notElements': "Schowek nie zawiera elementów poziomu"
+    },
     'prefabs': {
       'title': "Zapisz jako prefab",
       'nameLabel': "Nazwa prefabu",
@@ -169,6 +175,9 @@ export default {
       'back': "Wróć do gry",
       'undo': "Cofnij",
       'redo': "Ponów",
+      'cut': "Wytnij",
+      'copy': "Kopiuj",
+      'paste': "Wklej",
       'duplicate': "Duplikuj",
       'savePrefab': "Zapisz jako prefab…",
       'delete': "Usuń",

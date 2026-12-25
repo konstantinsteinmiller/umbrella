@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Đang chọn",
     'switchTitle': "Công tắc",
     'motionTitle': "Chuyển động",
+    'clipboard': {
+      'copied': "Đã sao chép thành phần: {n}. Dán vào màn bất kỳ bằng {key}",
+      'pasted': "Đã dán thành phần: {n}",
+      'nothing': "Không có gì để dán: hãy chọn và sao chép thành phần trước ({key})",
+      'notElements': "Bộ nhớ tạm không chứa thành phần màn chơi"
+    },
     'prefabs': {
       'title': "Lưu thành prefab",
       'nameLabel': "Tên prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Về trò chơi",
       'undo': "Hoàn tác",
       'redo': "Làm lại",
+      'cut': "Cắt",
+      'copy': "Sao chép",
+      'paste': "Dán",
       'duplicate': "Nhân bản",
       'savePrefab': "Lưu thành prefab…",
       'delete': "Xóa",

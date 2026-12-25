@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "선택",
     'switchTitle': "스위치",
     'motionTitle': "움직임",
+    'clipboard': {
+      'copied': "복사한 요소: {n}개. {key}(으)로 어느 레벨에나 붙여 넣으세요",
+      'pasted': "붙여 넣은 요소: {n}개",
+      'nothing': "붙여 넣을 것이 없습니다. 먼저 요소를 선택하고 복사하세요 ({key})",
+      'notElements': "클립보드에 레벨 요소가 없습니다"
+    },
     'prefabs': {
       'title': "프리팹으로 저장",
       'nameLabel': "프리팹 이름",
@@ -169,6 +175,9 @@ export default {
       'back': "게임으로 돌아가기",
       'undo': "실행 취소",
       'redo': "다시 실행",
+      'cut': "잘라내기",
+      'copy': "복사",
+      'paste': "붙여넣기",
       'duplicate': "복제",
       'savePrefab': "프리팹으로 저장…",
       'delete': "삭제",

@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Seleção",
     'switchTitle': "Interruptor",
     'motionTitle': "Movimento",
+    'clipboard': {
+      'copied': "Elementos copiados: {n}. Cole-os em qualquer nível com {key}",
+      'pasted': "Elementos colados: {n}",
+      'nothing': "Nada para colar: primeiro selecione elementos e copie-os ({key})",
+      'notElements': "A área de transferência não tem elementos de nível"
+    },
     'prefabs': {
       'title': "Salvar como prefab",
       'nameLabel': "Nome do prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Voltar ao jogo",
       'undo': "Desfazer",
       'redo': "Refazer",
+      'cut': "Recortar",
+      'copy': "Copiar",
+      'paste': "Colar",
       'duplicate': "Duplicar",
       'savePrefab': "Salvar como prefab…",
       'delete': "Excluir",

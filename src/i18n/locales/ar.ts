@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "التحديد",
     'switchTitle': "المفتاح",
     'motionTitle': "الحركة",
+    'clipboard': {
+      'copied': "العناصر المنسوخة: {n}. الصقها في أي مستوى باستخدام {key}",
+      'pasted': "العناصر الملصقة: {n}",
+      'nothing': "لا شيء للصق: حدّد عناصر وانسخها أولًا ({key})",
+      'notElements': "لا تحتوي الحافظة على عناصر مستوى"
+    },
     'prefabs': {
       'title': "حفظ كقالب جاهز",
       'nameLabel': "اسم القالب",
@@ -169,6 +175,9 @@ export default {
       'back': "العودة إلى اللعبة",
       'undo': "تراجع",
       'redo': "إعادة",
+      'cut': "قص",
+      'copy': "نسخ",
+      'paste': "لصق",
       'duplicate': "تكرار",
       'savePrefab': "حفظ كقالب جاهز…",
       'delete': "حذف",

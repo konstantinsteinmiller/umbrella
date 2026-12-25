@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Selección",
     'switchTitle': "Interruptor",
     'motionTitle': "Movimiento",
+    'clipboard': {
+      'copied': "Elementos copiados: {n}. Pégalos en cualquier nivel con {key}",
+      'pasted': "Elementos pegados: {n}",
+      'nothing': "Nada que pegar: primero selecciona elementos y cópialos ({key})",
+      'notElements': "El portapapeles no contiene elementos de nivel"
+    },
     'prefabs': {
       'title': "Guardar como prefab",
       'nameLabel': "Nombre del prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Volver al juego",
       'undo': "Deshacer",
       'redo': "Rehacer",
+      'cut': "Cortar",
+      'copy': "Copiar",
+      'paste': "Pegar",
       'duplicate': "Duplicar",
       'savePrefab': "Guardar como prefab…",
       'delete': "Eliminar",

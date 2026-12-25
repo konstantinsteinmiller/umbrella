@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Selezione",
     'switchTitle': "Interruttore",
     'motionTitle': "Movimento",
+    'clipboard': {
+      'copied': "Elementi copiati: {n}. Incollali in qualsiasi livello con {key}",
+      'pasted': "Elementi incollati: {n}",
+      'nothing': "Niente da incollare: prima seleziona degli elementi e copiali ({key})",
+      'notElements': "Gli appunti non contengono elementi di livello"
+    },
     'prefabs': {
       'title': "Salva come prefab",
       'nameLabel': "Nome del prefab",
@@ -169,6 +175,9 @@ export default {
       'back': "Torna al gioco",
       'undo': "Annulla",
       'redo': "Ripeti",
+      'cut': "Taglia",
+      'copy': "Copia",
+      'paste': "Incolla",
       'duplicate': "Duplica",
       'savePrefab': "Salva come prefab…",
       'delete': "Elimina",

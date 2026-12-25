@@ -133,6 +133,12 @@ export default {
     'selectionTitle': "Auswahl",
     'switchTitle': "Schalter",
     'motionTitle': "Bewegung",
+    'clipboard': {
+      'copied': "Elemente kopiert: {n}. Mit {key} in jedes Level einfügen",
+      'pasted': "Elemente eingefügt: {n}",
+      'nothing': "Nichts zum Einfügen: Wähle zuerst Elemente aus und kopiere sie ({key})",
+      'notElements': "In der Zwischenablage sind keine Level-Elemente"
+    },
     'prefabs': {
       'title': "Als Prefab speichern",
       'nameLabel': "Name des Prefabs",
@@ -169,6 +175,9 @@ export default {
       'back': "Zurück zum Spiel",
       'undo': "Rückgängig",
       'redo': "Wiederholen",
+      'cut': "Ausschneiden",
+      'copy': "Kopieren",
+      'paste': "Einfügen",
       'duplicate': "Duplizieren",
       'savePrefab': "Als Prefab speichern…",
       'delete': "Löschen",
