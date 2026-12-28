@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "도착 발판이 없어요 — 레벨을 클리어할 수 없어요.",
       'spawnOutside': "플레이어 시작점이 월드 밖에 있어요.",
+      'elementsOutside': "요소 {n}개가 월드 밖에 있습니다(위쪽을 줄인 뒤). 안으로 옮기거나 삭제하세요.",
       'roomTriggerNoArrival': "출구가 없는 플레이어 워프가 있습니다(어디서도 이어지지 않음).",
       'roomTriggerNoRooms': "플레이어 워프가 있지만 \"화면 전환\"이 꺼져 있습니다: 카메라가 각 방에 머물지 않고 자유롭게 따라갑니다.",
       'noScroll': "화면이 월드 전체를 덮어요 — 스크롤되지 않아요.",

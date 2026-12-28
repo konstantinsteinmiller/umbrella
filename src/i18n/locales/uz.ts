@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Marra platformasi yo‘q — darajani yutib bo‘lmaydi.",
       'spawnOutside': "O‘yinchi starti dunyodan tashqarida.",
+      'elementsOutside': "{n} ta element dunyodan tashqarida qoldi (yuqori qismi kichraytirilgach). Ularni ichkariga suring yoki o‘chiring.",
       'roomTriggerNoArrival': "Teleportning chiqishi yo'q (unga hech narsa olib bormaydi).",
       'roomTriggerNoRooms': "Teleportlar qo'yilgan, lekin \"Ekran o'tishlari\" o'chiq: kamera har xonada qolish o'rniga erkin ergashadi.",
       'noScroll': "Ekran butun dunyoni qoplaydi — hech narsa aylanmaydi.",

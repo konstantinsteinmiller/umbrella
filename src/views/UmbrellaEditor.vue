@@ -49,6 +49,7 @@ import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
 import { LADDER_H, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor } from '@/umbrella/levels'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
+import { countOutside, setWorldHeightFromTop } from '@/umbrella/levelShift'
 import { deletePrefab, makePrefab, pastePrefab, prefabFromClipboard, prefabs, prefabSize, prefabToClipboard, savePrefab, translateMotion, type Prefab } from '@/umbrella/prefabs'
 import { communityEnabled, getQuota, submitLevel } from '@/umbrella/community'
 import ConfirmModal from '@/components/umbrella/ConfirmModal.vue'
@@ -1809,13 +1810,17 @@ const presetIndex = computed(() => WORLD_PRESETS.findIndex((p) =>
 const setWorldPreset = (i: number) => {
   const p = WORLD_PRESETS[i]
   if (!p) return
+  // A taller (or shorter) world gains (or loses) its height at the top: the layout stays where it was.
+  setWorldHeightFromTop(level.value, p.h, p.view?.h ?? level.value.view?.h ?? SCREEN.h)
   level.value.world = { w: p.w, h: p.h }
   if (p.view) level.value.view = { ...p.view }
   else delete level.value.view
   fitView()
 }
 const setWorldSize = (key: 'w' | 'h', v: number) => {
-  if (Number.isFinite(v) && v >= 100) level.value.world[key] = Math.round(v)
+  if (!Number.isFinite(v) || v < 100) return
+  if (key === 'h') setWorldHeightFromTop(level.value, v, screenSize.value.h)
+  else level.value.world.w = Math.round(v)
 }
 /** How many screens a world is across and down, for any number: a screen is the level's own view size (1280 × 720 unless set). */
 const MAX_SCREENS = 50
@@ -1827,7 +1832,8 @@ const setScreens = (axis: 'x' | 'y', v: number) => {
   const n = Math.max(1, Math.min(MAX_SCREENS, Math.floor(v)))
   const s = screenSize.value
   if (axis === 'x') level.value.world.w = n * s.w
-  else level.value.world.h = n * s.h
+  // Rows come and go at the top: everything moves down (or up) one screen per row, so the layout stays where it was.
+  else setWorldHeightFromTop(level.value, n * s.h, s.h)
   // More than one screen scrolls with the player.
   if (!level.value.view && (screensX.value > 1 || screensY.value > 1)) level.value.view = { ...SCREEN }
   fitView()
@@ -2077,6 +2083,8 @@ const problems = computed(() => {
   if (!L.platforms.some((p) => p.finish)) out.push(t('umbrellaEditor.problem.noFinish'))
   const sp = L.spawn
   if (sp.x < 0 || sp.y < 0 || sp.x > L.world.w || sp.y > L.world.h) out.push(t('umbrellaEditor.problem.spawnOutside'))
+  const outside = countOutside(L) - (sp.x < 0 || sp.y < 0 || sp.x > L.world.w || sp.y > L.world.h ? 1 : 0)
+  if (outside > 0) out.push(t('umbrellaEditor.problem.elementsOutside', { n: outside }))
   if (L.view && L.view.w >= L.world.w && L.view.h >= L.world.h) out.push(t('umbrellaEditor.problem.noScroll'))
   const used = new Set([...(L.buttons ?? []), ...(L.timers ?? [])].map((b) => b.channel))
   const switched = [...L.platforms, ...L.winds].some((x) => x.channel !== undefined && !used.has(x.channel))

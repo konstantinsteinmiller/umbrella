@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Keine Zielplattform — das Level kann nicht gewonnen werden.",
       'spawnOutside': "Der Spielerstart liegt außerhalb der Welt.",
+      'elementsOutside': "{n} Element(e) liegen außerhalb der Welt (nachdem ihr oberer Teil verkleinert wurde). Verschiebe sie hinein oder lösche sie.",
       'roomTriggerNoArrival': "Ein Spieler-Warp hat keinen Ausgang (nichts führt zu ihm).",
       'roomTriggerNoRooms': "Spieler-Warps sind gesetzt, aber \"Bildschirmwechsel\" ist aus: Die Kamera folgt frei, statt in jedem Raum zu bleiben.",
       'noScroll': "Der Bildschirm deckt die ganze Welt ab — nichts scrollt.",

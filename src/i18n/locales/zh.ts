@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "没有终点平台——关卡无法通过。",
       'spawnOutside': "玩家起点在世界之外。",
+      'elementsOutside': "有 {n} 个元素位于世界之外（缩小顶部后）。请将它们移入或删除。",
       'roomTriggerNoArrival': "有玩家传送没有出口（没有任何传送通往它）。",
       'roomTriggerNoRooms': "已放置玩家传送，但“屏幕切换”已关闭：镜头会自由跟随，而不是停留在各个房间。",
       'noScroll': "屏幕覆盖了整个世界——不会滚动。",

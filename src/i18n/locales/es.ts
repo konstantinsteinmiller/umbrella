@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "No hay plataforma de meta: el nivel no se puede ganar.",
       'spawnOutside': "El inicio del jugador está fuera del mundo.",
+      'elementsOutside': "{n} elemento(s) quedan fuera del mundo (tras reducir su parte superior). Muévelos dentro o elimínalos.",
       'roomTriggerNoArrival': "Un teletransporte no tiene salida (nada lleva a él).",
       'roomTriggerNoRooms': "Hay teletransportes pero \"Transiciones de pantalla\" está desactivado: la cámara sigue libremente en lugar de quedarse en cada sala.",
       'noScroll': "La pantalla cubre todo el mundo: nada se desplaza.",

@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Pas de plateforme d'arrivée — le niveau ne peut pas être gagné.",
       'spawnOutside': "Le départ du joueur est hors du monde.",
+      'elementsOutside': "{n} élément(s) se trouvent hors du monde (après réduction de son haut). Ramenez-les à l’intérieur ou supprimez-les.",
       'roomTriggerNoArrival': "Un téléporteur n'a pas de sortie (rien n'y mène).",
       'roomTriggerNoRooms': "Des téléporteurs sont placés mais « Transitions d'écran » est désactivé : la caméra suit librement au lieu de rester dans chaque salle.",
       'noScroll': "L'écran couvre tout le monde — rien ne défile.",

@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Sem plataforma de chegada — o nível não pode ser vencido.",
       'spawnOutside': "O início do jogador está fora do mundo.",
+      'elementsOutside': "{n} elemento(s) ficaram fora do mundo (depois de reduzir a parte de cima). Mova-os para dentro ou apague-os.",
       'roomTriggerNoArrival': "Um teletransporte não tem saída (nada leva a ele).",
       'roomTriggerNoRooms': "Há teletransportes, mas \"Transições de tela\" está desligado: a câmera segue livremente em vez de ficar em cada sala.",
       'noScroll': "A tela cobre o mundo inteiro — nada rola.",

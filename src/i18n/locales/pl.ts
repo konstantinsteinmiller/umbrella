@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Brak platformy mety — poziomu nie da się wygrać.",
       'spawnOutside': "Start gracza jest poza światem.",
+      'elementsOutside': "{n} element(ów) leży poza światem (po zmniejszeniu jego górnej części). Przesuń je do środka lub usuń.",
       'roomTriggerNoArrival': "Teleport gracza nie ma wyjścia (nic do niego nie prowadzi).",
       'roomTriggerNoRooms': "Są teleporty, ale \"Przejścia ekranów\" są wyłączone: kamera podąża swobodnie zamiast zostać w każdym pokoju.",
       'noScroll': "Ekran obejmuje cały świat — nic się nie przewija.",

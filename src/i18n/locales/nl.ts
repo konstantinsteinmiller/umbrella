@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Geen finishplatform — het level kan niet worden gewonnen.",
       'spawnOutside': "Het startpunt van de speler ligt buiten de wereld.",
+      'elementsOutside': "{n} element(en) liggen buiten de wereld (nadat de bovenkant kleiner is gemaakt). Verplaats ze naar binnen of verwijder ze.",
       'roomTriggerNoArrival': "Een speler-warp heeft geen uitgang (niets leidt ernaar).",
       'roomTriggerNoRooms': "Er zijn speler-warps, maar \"Schermovergangen\" staat uit: de camera volgt vrij in plaats van in elke kamer te blijven.",
       'noScroll': "Het scherm beslaat de hele wereld — er scrollt niets.",

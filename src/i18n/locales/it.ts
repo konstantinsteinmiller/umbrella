@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Nessuna piattaforma d'arrivo — il livello non si può vincere.",
       'spawnOutside': "La partenza del giocatore è fuori dal mondo.",
+      'elementsOutside': "{n} elemento/i si trovano fuori dal mondo (dopo averne ridotto la parte alta). Spostali dentro o eliminali.",
       'roomTriggerNoArrival': "Un teletrasporto non ha uscita (niente porta a esso).",
       'roomTriggerNoRooms': "Ci sono teletrasporti ma \"Transizioni di schermo\" è disattivato: la telecamera segue liberamente invece di restare in ogni stanza.",
       'noScroll': "Lo schermo copre tutto il mondo — non scorre nulla.",

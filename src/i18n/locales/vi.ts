@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Không có bục đích — màn này không thể thắng.",
       'spawnOutside': "Điểm xuất phát nằm ngoài thế giới.",
+      'elementsOutside': "{n} phần tử nằm ngoài thế giới (sau khi thu nhỏ phần trên). Hãy di chuyển vào trong hoặc xóa chúng.",
       'roomTriggerNoArrival': "Một điểm dịch chuyển không có lối ra (không gì dẫn tới nó).",
       'roomTriggerNoRooms': "Đã đặt điểm dịch chuyển nhưng \"Chuyển màn hình\" đang tắt: camera đi theo tự do thay vì ở lại từng phòng.",
       'noScroll': "Màn hình bao trọn thế giới — không có gì để cuộn.",

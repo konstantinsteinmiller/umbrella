@@ -494,6 +494,7 @@ export default {
     'problem': {
       'noFinish': "No finish platform — the level cannot be won.",
       'spawnOutside': "The player start is outside the world.",
+      'elementsOutside': "{n} element(s) lie outside the world (after its top was made smaller). Move them in or delete them.",
       'roomTriggerNoArrival': "A Player Warp has no exit (nothing leads to it).",
       'roomTriggerNoRooms': "Player Warps are placed but \"Screen transitions\" is off: the camera follows freely instead of staying in each room.",
       'noScroll': "The screen covers the whole world — nothing scrolls.",

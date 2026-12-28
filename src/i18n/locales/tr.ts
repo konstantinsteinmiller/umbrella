@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Bitiş platformu yok — seviye kazanılamaz.",
       'spawnOutside': "Oyuncu başlangıcı dünyanın dışında.",
+      'elementsOutside': "{n} öğe dünyanın dışında kaldı (üst kısmı küçültüldükten sonra). İçeri taşıyın ya da silin.",
       'roomTriggerNoArrival': "Bir ışınlayıcının çıkışı yok (ona hiçbir şey götürmüyor).",
       'roomTriggerNoRooms': "Işınlayıcılar yerleştirildi ama \"Ekran geçişleri\" kapalı: kamera her odada kalmak yerine serbestçe takip ediyor.",
       'noScroll': "Ekran tüm dünyayı kaplıyor — hiçbir şey kaymıyor.",

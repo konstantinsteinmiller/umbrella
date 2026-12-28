@@ -491,6 +491,7 @@ export default {
     'problem': {
       'noFinish': "Tidak ada platform finis — level tidak bisa dimenangkan.",
       'spawnOutside': "Titik mulai pemain berada di luar dunia.",
+      'elementsOutside': "{n} elemen berada di luar dunia (setelah bagian atasnya diperkecil). Pindahkan ke dalam atau hapus.",
       'roomTriggerNoArrival': "Sebuah Warp Pemain tidak punya pintu keluar (tak ada yang menuju ke sana).",
       'roomTriggerNoRooms': "Ada Warp Pemain tetapi \"Transisi layar\" mati: kamera mengikuti bebas, bukan tetap di tiap ruangan.",
       'noScroll': "Layar menutupi seluruh dunia — tidak ada yang bergulir.",
