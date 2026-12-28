@@ -47,6 +47,8 @@ import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
+import { PARALLAX_DEFAULT_SPEED, PARALLAX_DRIFT_MAX, PARALLAX_SPEED_MAX } from '@/umbrella/parallax'
+import type { ParallaxLayer, ParallaxSlot } from '@/umbrella/levels'
 import { CHEST_MAX, KEY_ANGLES, type ChestDef, type KeyAngle, type KeyDef } from '@/umbrella/levels'
 import { CHEST_BONUS, CHEST_GOLD, chestBox, keyBox } from '@/umbrella/treasures'
 import { LADDER_H, LADDER_POINTS, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor, type LadderDef, type LadderPoint } from '@/umbrella/levels'
@@ -1675,6 +1677,54 @@ const previewSound = (slot: LevelSoundSlot) => {
   const buf = levelSoundBuffer(level.value.sounds?.[slot])
   if (buf) playLevelBuffer(buf, 0)
   else flash('Loading the sound… try again in a moment')
+}
+// ── Parallax layers (umbrella/parallax.ts): one repeating image per layer, uploaded to the levels bucket like a picture
+//    board's (designer). Listed front to back: FG1, the level itself, BG1, BG2, BG3. ──
+const LAYER_ROWS: (ParallaxSlot | 'player')[] = ['fg1', 'player', 'bg1', 'bg2', 'bg3']
+/** The longest side a layer image is stored at, tried in turn until it fits the bucket's size limit. */
+const LAYER_SIDES = [1920, 1440, 960]
+const layerBusy = ref<ParallaxSlot | null>(null)
+const layerPicker = ref<HTMLInputElement | null>(null)
+let layerPickSlot: ParallaxSlot | null = null
+const layerOf = (slot: ParallaxSlot): ParallaxLayer | undefined => level.value.layers?.[slot]
+const editLayer = (slot: ParallaxSlot): ParallaxLayer => ((level.value.layers ??= {})[slot] ??= {})
+const pickLayer = (slot: ParallaxSlot) => { layerPickSlot = slot; layerPicker.value?.click() }
+const onLayerFile = async (e: Event) => {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const slot = layerPickSlot
+  if (!file || !slot || !designer.value || layerBusy.value) return
+  layerBusy.value = slot
+  try {
+    let img: Awaited<ReturnType<typeof addImage>> | null = null
+    for (const side of LAYER_SIDES) {
+      try { img = await addImage(file, side); break } catch (err) { if ((err as Error).message !== 'size' || side === LAYER_SIDES[LAYER_SIDES.length - 1]) throw err }
+    }
+    editLayer(slot).image = img!.id
+    flash(t(img!.uploaded ? 'umbrellaEditor.layers.saved' : 'umbrellaEditor.layers.kept'))
+  } catch {
+    flash(t('umbrellaEditor.layers.failed'))
+  } finally {
+    layerBusy.value = null
+  }
+}
+const removeLayer = (slot: ParallaxSlot) => {
+  const all = level.value.layers
+  if (!all) return
+  delete all[slot]
+  if (!Object.keys(all).length) delete level.value.layers
+}
+/** Sets one setting of a layer; a blank or default value is not stored. */
+const setLayer = <K extends keyof ParallaxLayer>(slot: ParallaxSlot, key: K, v: ParallaxLayer[K] | undefined) => {
+  const l = editLayer(slot)
+  if (v === undefined || (typeof v === 'number' && !Number.isFinite(v))) delete l[key]
+  else l[key] = v
+}
+const layerNum = (v: string, lo: number, hi: number): number | undefined => {
+  if (v.trim() === '') return undefined
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : undefined
 }
 const selectedPicture = computed(() => (selected.value?.group === 'pictures' ? (selected.value.ent as PictureDef) : null))
 const pictureBusy = ref(false)
@@ -3498,6 +3548,52 @@ onUnmounted(() => {
             <button v-if="level.sounds?.[slot]" class="mini danger" :aria-label="`Remove ${SOUND_LABELS[slot]}`" @click="removeSound(slot)">✕</button>
           </div>
           <input ref="soundPicker" type="file" :accept="SOUND_ACCEPT" hidden @change="onSoundFile" />
+
+          <div class="head">{{ t('umbrellaEditor.layers.title') }}</div>
+          <p class="hint">{{ t('umbrellaEditor.layers.hint') }}</p>
+          <div v-for="row in LAYER_ROWS" :key="row" class="layer-box" :class="{ player: row === 'player' }">
+            <template v-if="row === 'player'">
+              <div class="row"><b>{{ t('umbrellaEditor.layers.player') }}</b></div>
+            </template>
+            <template v-else>
+              <div class="row">
+                <b>{{ t(`umbrellaEditor.layers.${row}`) }}</b>
+                <button class="mini" :disabled="layerBusy !== null" @click="pickLayer(row)">{{ layerBusy === row ? t('umbrellaEditor.layers.saving') : layerOf(row)?.image ? t('umbrellaEditor.layers.replace') : t('umbrellaEditor.layers.choose') }}</button>
+                <button v-if="layerOf(row)" class="mini danger" :aria-label="`${t('umbrellaEditor.layers.remove')} · ${t(`umbrellaEditor.layers.${row}`)}`" @click="removeLayer(row)">✕</button>
+              </div>
+              <template v-if="layerOf(row)?.image">
+                <label class="row">{{ t('umbrellaEditor.layers.speed') }}
+                  <input class="rot-slider" type="range" min="0" :max="PARALLAX_SPEED_MAX" step="0.05" :value="layerOf(row)!.speed ?? PARALLAX_DEFAULT_SPEED[row]" @input="setLayer(row, 'speed', +($event.target as HTMLInputElement).value)" />
+                  <span class="menu-count">{{ (layerOf(row)!.speed ?? PARALLAX_DEFAULT_SPEED[row]).toFixed(2) }}×</span>
+                </label>
+                <label class="row">{{ t('umbrellaEditor.layers.follows') }}
+                  <select class="field" :value="layerOf(row)!.axis ?? 'both'" @change="setLayer(row, 'axis', ($event.target as HTMLSelectElement).value === 'both' ? undefined : (($event.target as HTMLSelectElement).value as 'x' | 'y'))">
+                    <option value="both">{{ t('umbrellaEditor.layers.axisBoth') }}</option>
+                    <option value="x">{{ t('umbrellaEditor.layers.axisX') }}</option>
+                    <option value="y">{{ t('umbrellaEditor.layers.axisY') }}</option>
+                  </select>
+                </label>
+                <label class="row">{{ t('umbrellaEditor.layers.drift') }}
+                  <input class="field num" type="number" min="0" :max="PARALLAX_DRIFT_MAX" step="5" :value="layerOf(row)!.drift ?? 0" @change="setLayer(row, 'drift', layerNum(($event.target as HTMLInputElement).value, 0, PARALLAX_DRIFT_MAX) || undefined)" />
+                  <select class="field" :aria-label="t('umbrellaEditor.layers.direction')" :value="layerOf(row)!.driftDir ?? 'left'" @change="setLayer(row, 'driftDir', ($event.target as HTMLSelectElement).value as 'left')">
+                    <option v-for="d in ['left', 'right', 'up', 'down']" :key="d" :value="d">{{ t(`umbrellaEditor.layers.${d}`) }}</option>
+                  </select>
+                </label>
+                <label class="row">{{ t('umbrellaEditor.layers.size') }}
+                  <input class="field num" type="number" min="0.1" max="10" step="0.1" :value="layerOf(row)!.scale ?? 1" @change="setLayer(row, 'scale', layerNum(($event.target as HTMLInputElement).value, 0.1, 10))" />
+                </label>
+                <label class="row">{{ t('umbrellaEditor.layers.offset') }}
+                  <input class="field num" type="number" step="10" :value="layerOf(row)!.offsetY ?? 0" @change="setLayer(row, 'offsetY', layerNum(($event.target as HTMLInputElement).value, -100000, 100000) || undefined)" />
+                </label>
+                <label class="row">{{ t('umbrellaEditor.layers.opacity') }}
+                  <input class="rot-slider" type="range" min="0" max="1" step="0.05" :value="layerOf(row)!.opacity ?? 1" @input="setLayer(row, 'opacity', +($event.target as HTMLInputElement).value === 1 ? undefined : +($event.target as HTMLInputElement).value)" />
+                </label>
+                <label class="check"><input type="checkbox" :checked="!!layerOf(row)!.repeatY" @change="setLayer(row, 'repeatY', ($event.target as HTMLInputElement).checked || undefined)" /> {{ t('umbrellaEditor.layers.repeatY') }}</label>
+                <label class="check"><input type="checkbox" :checked="!!layerOf(row)!.hidden" @change="setLayer(row, 'hidden', ($event.target as HTMLInputElement).checked || undefined)" /> {{ t('umbrellaEditor.layers.hidden') }}</label>
+              </template>
+            </template>
+          </div>
+          <input ref="layerPicker" type="file" :accept="IMAGE_ACCEPT" hidden @change="onLayerFile" />
         </template>
 
         <div class="head">{{ t('umbrellaEditor.selectionTitle') }}</div>
@@ -4285,6 +4381,11 @@ onUnmounted(() => {
 .menu-trash:hover { background: #b91c1c; }
 .menu-empty { max-width: 260px; padding: 6px 8px 6px 22px; color: var(--ink); opacity: 0.65; font-size: 12px; }
 /* The multi-selection's right-click menu: placed at the pointer. */
+.layer-box { border: 1px solid rgba(160, 200, 255, 0.18); border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
+.layer-box.player { border-style: dashed; opacity: 0.75; }
+.layer-box .row { gap: 6px; }
+.layer-box .row > b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-box .mini { white-space: nowrap; }
 .ctx-menu { position: fixed; z-index: 120; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .body { flex: 1; min-height: 0; display: flex; }

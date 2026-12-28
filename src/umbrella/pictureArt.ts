@@ -17,6 +17,8 @@ import { ARROW_DEFAULT_ANGLE, type ArrowDef, type PictureDef } from './levels'
 let imageSource: (id: string | undefined) => CanvasImageSource | null = () => null
 /** Hands over the image lookup (levelImages.ts). */
 export const setPictureImageSource = (fn: (id: string | undefined) => CanvasImageSource | null): void => { imageSource = fn }
+/** An uploaded level image by id (null until it has loaded), for whatever draws one (parallax layers too). */
+export const pictureImage = (id: string | undefined): CanvasImageSource | null => imageSource(id)
 
 /** The arrow's width against its height (the board's own arrow is 44 x 54). */
 const ARROW_ASPECT = 44 / 54

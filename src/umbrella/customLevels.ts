@@ -29,7 +29,7 @@ import overridesFromDisk from 'virtual:campaign-overrides'
 import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
-import { parseLives, CHEST_MAX, COLLECT_SHAPES, KEY_ANGLES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
+import { parseLives, CHEST_MAX, COLLECT_SHAPES, PARALLAX_SLOTS, KEY_ANGLES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
 
@@ -73,6 +73,21 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.timers && (!Array.isArray(l.timers) || !l.timers.every((m) => isRect(m) && num(m.channel) && num(m.duration) && m.duration > 0 && (m.trigger === undefined || num(m.trigger)) && (m.onCollision === undefined || typeof m.onCollision === 'boolean') && (m.onRelease === undefined || typeof m.onRelease === 'boolean') && (m.visible === undefined || typeof m.visible === 'boolean')))) return null
   if (l.checkpoints && (!Array.isArray(l.checkpoints) || !l.checkpoints.every((c) => !!c && num(c.x) && num(c.y)))) return null
   if (l.stars && (!Array.isArray(l.stars) || !l.stars.every((s) => !!s && num(s.x) && num(s.y) && (s.shape === undefined || COLLECT_SHAPES.includes(s.shape))))) return null
+  // Parallax layers: known slots, an image id, numbers in range.
+  if (l.layers !== undefined) {
+    const ly = l.layers as unknown
+    if (!ly || typeof ly !== 'object' || Array.isArray(ly)) return null
+    const inRange = (v: unknown, lo: number, hi: number) => v === undefined || (num(v) && v >= lo && v <= hi)
+    for (const [slot, layer] of Object.entries(ly as Record<string, unknown>)) {
+      const g = layer as Record<string, unknown> | null
+      if (!(PARALLAX_SLOTS as string[]).includes(slot) || !g || typeof g !== 'object' || Array.isArray(g)) return null
+      if (g.image !== undefined && !isImageId(g.image)) return null
+      if (!inRange(g.speed, 0, 2) || !inRange(g.drift, 0, 400) || !inRange(g.scale, 0.1, 10) || !inRange(g.offsetY, -100_000, 100_000) || !inRange(g.opacity, 0, 1)) return null
+      if (g.axis !== undefined && !['x', 'y', 'both'].includes(g.axis as string)) return null
+      if (g.driftDir !== undefined && !['left', 'right', 'up', 'down'].includes(g.driftDir as string)) return null
+      if ((g.repeatY !== undefined && typeof g.repeatY !== 'boolean') || (g.hidden !== undefined && typeof g.hidden !== 'boolean')) return null
+    }
+  }
   // Treasures: keys (turned by a quarter turn), chests (gold and bonus within CHEST_MAX), and locked doors.
   if (l.keys && (!Array.isArray(l.keys) || l.keys.length > 200 || !l.keys.every((k) => !!k && num(k.x) && num(k.y) && (k.angle === undefined || (KEY_ANGLES as number[]).includes(k.angle))))) return null
   const amount = (v: unknown) => v === undefined || (num(v) && v >= 0 && v <= CHEST_MAX)

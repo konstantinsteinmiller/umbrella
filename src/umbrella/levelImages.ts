@@ -108,11 +108,11 @@ export const looksLikeImage = (f: { name: string; type: string }): boolean =>
   f.type.startsWith('image/') || ((f.type === '' || f.type === 'application/octet-stream') && (IMAGE_EXTENSIONS as readonly string[]).includes(f.name.split('.').pop()?.toLowerCase() ?? ''))
 
 /** A dropped file, shrunk to at most IMAGE_MAX_SIDE and encoded as a small WebP (PNG / JPEG where the browser cannot: see encodeCanvas). A flat copy: animation is dropped. */
-export const prepareImage = async (file: Blob): Promise<{ blob: Blob; w: number; h: number }> => {
+export const prepareImage = async (file: Blob, maxSide = IMAGE_MAX_SIDE): Promise<{ blob: Blob; w: number; h: number }> => {
   // No gate on file.type: Windows hands over an empty or odd type for some files (.webp, .avif), so the decoder decides.
   let bmp: ImageBitmap
   try { bmp = await createImageBitmap(file) } catch { throw new Error('type') }
-  const k = Math.min(1, IMAGE_MAX_SIDE / Math.max(bmp.width, bmp.height))
+  const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height))
   const w = Math.max(1, Math.round(bmp.width * k))
   const h = Math.max(1, Math.round(bmp.height * k))
   const cv = document.createElement('canvas')
@@ -188,8 +188,8 @@ const upload = async (id: string, blob: Blob): Promise<boolean> => {
 
 export interface AddedImage { id: string; w: number; h: number; uploaded: boolean }
 /** Takes a dropped file: shrinks it, names it, keeps it here and uploads it when it can. Throws 'type' / 'encode' / 'size'. */
-export const addImage = async (file: Blob): Promise<AddedImage> => {
-  const { blob, w, h } = await prepareImage(file)
+export const addImage = async (file: Blob, maxSide = IMAGE_MAX_SIDE): Promise<AddedImage> => {
+  const { blob, w, h } = await prepareImage(file, maxSide)
   const id = await imageIdOf(await blob.arrayBuffer())
   blobs.set(id, blob)
   loaded.delete(id)
@@ -219,6 +219,6 @@ export const uploadPending = async (): Promise<{ sent: number; left: number }> =
 /** How many images wait for an upload. */
 export const pendingImageCount = (): number => Object.keys(readPending()).length
 
-/** The image ids a level uses. */
-export const imageIdsOf = (l: { pictures?: { image?: string }[] }): string[] =>
-  [...new Set((l.pictures ?? []).map((p) => p.image).filter(isImageId))]
+/** The image ids a level uses: its picture boards' and its parallax layers'. */
+export const imageIdsOf = (l: { pictures?: { image?: string }[]; layers?: Partial<Record<string, { image?: string }>> }): string[] =>
+  [...new Set([...(l.pictures ?? []).map((p) => p.image), ...Object.values(l.layers ?? {}).map((p) => p?.image)].filter(isImageId))]

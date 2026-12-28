@@ -197,6 +197,34 @@ export interface StarDef { x: number; y: number; shape?: CollectShape }
  *  click there selects them all. Absent: a coin of its own. */
 export interface CoinDef { x: number; y: number; group?: number }
 
+/** Parallax layers (parallax.ts): BG3 farthest … BG1 behind the level, FG1 in front of it. */
+export type ParallaxSlot = 'bg3' | 'bg2' | 'bg1' | 'fg1'
+export const PARALLAX_SLOTS: ParallaxSlot[] = ['bg3', 'bg2', 'bg1', 'fg1']
+/** Which of the camera's movements a layer follows (at its own speed): sideways, up and down, or both. */
+export type ParallaxAxis = 'x' | 'y' | 'both'
+export type ParallaxDir = 'left' | 'right' | 'up' | 'down'
+export interface ParallaxLayer {
+  /** The repeating image (an id on the levels bucket, like a picture board's). Absent: the layer shows nothing. */
+  image?: string
+  /** Against the level as the camera moves: 0 stands still on screen, 1 moves with the level, up to 2. Absent: the slot's default. */
+  speed?: number
+  /** Absent: 'both'. */
+  axis?: ParallaxAxis
+  /** Drifting on its own (world px/s; absent / 0: still) towards `driftDir` (absent: left). */
+  drift?: number
+  driftDir?: ParallaxDir
+  /** The image's height in screens (absent: 1). */
+  scale?: number
+  /** Moves the image down (+) or up (−) from its place on the floor (world px). */
+  offsetY?: number
+  /** 0…1 (absent: 1). */
+  opacity?: number
+  /** Repeats up and down too (it always does while drifting up or down). */
+  repeatY?: boolean
+  /** Switched off for now (kept with its settings). */
+  hidden?: boolean
+}
+
 /** A key (treasures.ts) centred on (x, y), lying turned by `angle` (0, 90, 180, 270°; absent: 0): touched, it follows the
  *  player and opens the first locked door he comes near. */
 export interface KeyDef { x: number; y: number; angle?: KeyAngle }
@@ -385,6 +413,8 @@ export interface LevelDef {
   stars?: StarDef[]
   /** Common coins: the wallet's (absent: none). */
   coins?: CoinDef[]
+  /** Parallax layers around the level (parallax.ts; absent: none). */
+  layers?: Partial<Record<ParallaxSlot, ParallaxLayer>>
   /** Keys and treasure chests (treasures.ts; absent: none). */
   keys?: KeyDef[]
   chests?: ChestDef[]

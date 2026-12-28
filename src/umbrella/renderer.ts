@@ -9,6 +9,7 @@
 
 import { channelOn, channelRushed, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
 import { drawChest, drawKeyRun, drawLockedDoor } from './treasureArt'
+import { drawLayers } from './parallax'
 import { chestFrame } from './treasures'
 import { drawPrickbait, drawPweeg, drawUmbrella, drawWalldorf, heldAt, type PweegLook, type PweegPose } from './characters'
 import type { Tuning } from './tuning'
@@ -17,7 +18,7 @@ import { DEFAULT_COLLECT_SHAPE, MEDALLION_PAINT, type MedallionColor, type Butto
 import { artLayer, isLantern, paintedGame } from './kite'
 import { kiteArt } from './art/hooks'
 import { drawSignVector } from './signArt'
-import { drawArrow, drawPicture } from './pictureArt'
+import { drawArrow, drawPicture, pictureImage } from './pictureArt'
 import { drawLesson } from './lessonArt'
 import { frameFocus } from './cameraFocus'
 import { clampToRegion, inRegion, regionOfView, roomAt, roomGrid, wallRegion } from './cameraWalls'
@@ -304,6 +305,28 @@ export const shotCentre = (w: World, box: { x: number; y: number; w: number; h: 
     at = clampToRegion(at, v.w, v.h, wallRegion(l, g, r.col, r.row), l.world)
   }
   return { x: at.x + v.w / 2, y: at.y + v.h / 2 }
+}
+
+/** What a frame shows, for the parallax layers: the visible world box, where the camera's screen starts, one screen's height. */
+/** In the editor (and other previews with their own camera, zoomed out over the whole world) the layers sit as for a
+ *  camera held inside the world, stay inside the world's box, and the foreground shows at half strength. */
+const parallaxView = (camera: Camera, cw: number, ch: number, w: World, preview: boolean) => {
+  const vis = { x: -camera.ox / camera.s, y: -camera.oy / camera.s, w: cw / camera.s, h: ch / camera.s }
+  const screen = cameraScreen(w)
+  const { w: ww, h: wh } = w.level.world
+  let cam = camera.view ? { x: camera.view.x, y: camera.view.y } : { x: vis.x, y: vis.y }
+  if (preview) cam = { x: Math.max(0, Math.min(ww - screen.w, cam.x)), y: Math.max(0, Math.min(wh - screen.h, cam.y)) }
+  return { vis, cam, viewH: screen.h, preview }
+}
+const drawLayerSide = (ctx: CanvasRenderingContext2D, w: World, v: ReturnType<typeof parallaxView>, side: 'back' | 'front') => {
+  if (!v.preview) { drawLayers(ctx, w.level, side, v.vis, v.cam, v.viewH, w.time, pictureImage); return }
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, w.level.world.w, w.level.world.h)
+  ctx.clip()
+  if (side === 'front') ctx.globalAlpha = 0.5
+  drawLayers(ctx, w.level, side, v.vis, v.cam, v.viewH, w.time, pictureImage)
+  ctx.restore()
 }
 
 /** Forget where the follow camera was: the next frame looks straight at the player (after he was moved across the level). */
@@ -1841,6 +1864,9 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     const sky = w.level.fixedScreen || w.level.verticalCamera ? 4000 : 0
     ctx.fillRect(0, -sky, w.level.world.w, w.level.world.h + sky)
   }
+  // Parallax layers behind the level (parallax.ts), farthest first, over the sky (a painted night sky stays behind them).
+  const layerView = w.level.layers ? parallaxView(camera, cw, ch, w, !!cam) : null
+  if (layerView) drawLayerSide(ctx, w, layerView, 'back')
 
   for (const def of w.level.winds) {
     const wind = liveWind(w, def)
@@ -2014,6 +2040,8 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   const beam = opts.hidePlayer ? null : beamProgress(w)
   if (beam !== null) drawBeamIn(ctx, w, t, beam, -oy / s)
   else if (!opts.hidePlayer && !blinkedOut(w)) drawPlayer(ctx, w, t, dt)
+  // The foreground layer, in front of everything.
+  if (layerView) drawLayerSide(ctx, w, layerView, 'front')
   if (clipRoom) ctx.restore()
   return camera
 }

@@ -13,6 +13,10 @@ export const imageIdsIn = (...docs) => {
       if (k === 'pictures' && Array.isArray(x)) {
         for (const p of x) if (p && typeof p.image === 'string' && ID_RE.test(p.image)) ids.add(p.image)
       }
+      // Parallax layers: { bg3: { image }, ..., fg1: { image } }.
+      if (k === 'layers' && x && typeof x === 'object' && !Array.isArray(x)) {
+        for (const p of Object.values(x)) if (p && typeof p.image === 'string' && ID_RE.test(p.image)) ids.add(p.image)
+      }
       walk(x)
     }
   }
