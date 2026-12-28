@@ -1126,6 +1126,8 @@ const resizeCoinGroupTo = (d: { group: number; orig: Vec[]; pending: number[] | 
 const onPointerMove = (e: PointerEvent) => {
   // Where a paste lands: under the mouse while it is over the level (kept in client px, so a later pan or zoom still counts).
   hoverClient = e.pointerType === 'mouse' ? { clientX: e.clientX, clientY: e.clientY } : null
+  // A ladder's warp dots answer the mouse with a pointing hand (the GUI sketch); elsewhere the canvas keeps its own cursor.
+  if (e.pointerType === 'mouse' && canvasRef.value) canvasRef.value.style.cursor = warpDotAt(toWorld(e)) ? 'pointer' : ''
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pinch && fingers.size >= 2) {
