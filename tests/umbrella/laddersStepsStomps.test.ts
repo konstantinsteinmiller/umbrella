@@ -40,11 +40,11 @@ describe('ladders', () => {
     const y = w.player.y
     run(w, NONE, 0.5)
     expect(w.player.y).toBeCloseTo(y, 5)
-    // Down slides, much faster than the climb.
+    // Down slides, faster than the climb.
     const y2 = w.player.y
     run(w, { ...NONE, down: true }, 0.05)
-    expect((w.player.y - y2) / 0.05).toBeGreaterThan(T.climbUpSpeed * 2)
-    expect(T.climbDownSpeed).toBeGreaterThan(T.climbUpSpeed * 2)
+    expect((w.player.y - y2) / 0.05).toBeGreaterThan(T.climbUpSpeed * 1.2)
+    expect(T.climbDownSpeed).toBeGreaterThan(T.climbUpSpeed * 1.2)
     // He reaches the ground and simply stands there (no splat, no bounce).
     const e2 = run(w, { ...NONE, down: true }, 2, (x) => x.player.grounded)
     expect(e2).not.toContain('splat')

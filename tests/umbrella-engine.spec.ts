@@ -72,9 +72,10 @@ describe('umbrella engine', () => {
     w.player.y = wind.y + 250
     w.player.open = true
     run(w, 3)
-    const cy = w.player.y + 18
+    const cy = w.player.y + w.player.h / 2
     expect(cy).toBeGreaterThan(wind.y - 30)
-    expect(cy).toBeLessThan(wind.y + 60)
+    // Inside the current's soft top edge (windEdge deep), near its top.
+    expect(cy).toBeLessThan(wind.y + T.windEdge * 0.6)
   })
 
   it('an open umbrella bobs at the top of an updraft, then settles (Revision 1)', () => {
@@ -302,7 +303,8 @@ describe('a Walldorf pressing down on Pweeg as he stands on a platform', () => {
       platforms: [{ x: 300, y: 400, w: 400, h: 40 }], winds: [],
       hazards: [{ kind: 'pillar' as const, x: 380, y: 300, w: 140, h: 60, contact: 'bounce' as const }]
     }
-    const w = createWorld(lvl)
+    // At the tuned size (a world made at another size takes it on its first step, moving his head).
+    const w = createWorld(lvl, { w: T.playerWidth, h: T.playerHeight })
     const pl = w.player
     pl.x = 420; pl.y = 400 - pl.h; pl.vx = 0; pl.vy = 0
     // The Walldorf's bottom just 1 px past the forgiving hit-box inset into his head.

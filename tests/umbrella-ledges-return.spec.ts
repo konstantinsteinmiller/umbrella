@@ -55,9 +55,9 @@ describe('a removable cloud that returns', () => {
 
   it('comes back after the player has been away for returnAfter seconds', () => {
     const w = createWorld(cloud({ returnAfter: 3 }))
-    run(w, 3, { ...none, right: true })
+    run(w, 2, { ...none, right: true }) // through it and out the far side (still on the floor)
     expect(melted(w)).toBeGreaterThan(0)
-    run(w, 1.5, { ...none, right: true }) // out the far side, but not away long enough
+    run(w, 1.5) // away, but not long enough yet
     run(w, 4)
     expect(melted(w)).toBe(0)
     expect(w.puffBack[1]).toBeDefined()
