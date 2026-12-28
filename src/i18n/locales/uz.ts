@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Tanlangan",
     'switchTitle': "Kalit",
     'motionTitle': "Harakat",
+    'ladderWarp': {
+      'title': "Narvon teleportlari",
+      'hint': "Narvon yonidagi nuqtani (yuqori, o‘rta yoki past), so‘ng boshqa narvondagi nuqtani bosing: bir nuqtadan tirmashib o‘tgan o‘yinchi boshqasiga o‘tadi va ekranda ko‘ringuncha o‘zi tirmashishda davom etadi. Bog‘lanishni olib tashlash uchun bog‘langan nuqtani qayta bosing.",
+      'top': "Yuqori",
+      'middle': "O‘rta",
+      'bottom': "Past",
+      'leadsTo': "Olib boradi",
+      'none': "— hech qayerga",
+      'option': "Narvon {n} · {point}",
+      'self': "shu narvon",
+      'pick': "Endi bog‘lash uchun boshqa narvondagi nuqtani bosing (Esc — bekor qilish).",
+      'linked': "Narvon teleporti bog‘landi.",
+      'unlinked': "Narvon teleporti olib tashlandi."
+    },
     'clipboard': {
       'copied': "Nusxalangan elementlar: {n}. Ularni {key} bilan istalgan darajaga qo‘ying",
       'pasted': "Qo‘yilgan elementlar: {n}",

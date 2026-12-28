@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Selezione",
     'switchTitle': "Interruttore",
     'motionTitle': "Movimento",
+    'ladderWarp': {
+      'title': "Teletrasporti a scala",
+      'hint': "Fai clic su un punto accanto alla scala (cima, metà o base), poi su un punto di un’altra scala: superando un punto arrampicandosi, il giocatore passa all’altro e continua a salire da solo finché non è sullo schermo. Fai di nuovo clic su un punto collegato per rimuovere il collegamento.",
+      'top': "Cima",
+      'middle': "Metà",
+      'bottom': "Base",
+      'leadsTo': "Porta a",
+      'none': "— da nessuna parte",
+      'option': "Scala {n} · {point}",
+      'self': "questa scala",
+      'pick': "Ora fai clic su un punto di un’altra scala per collegarla (Esc annulla).",
+      'linked': "Teletrasporto a scala collegato.",
+      'unlinked': "Teletrasporto a scala rimosso."
+    },
     'clipboard': {
       'copied': "Elementi copiati: {n}. Incollali in qualsiasi livello con {key}",
       'pasted': "Elementi incollati: {n}",

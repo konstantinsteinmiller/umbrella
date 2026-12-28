@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Seçim",
     'switchTitle': "Anahtar",
     'motionTitle': "Hareket",
+    'ladderWarp': {
+      'title': "Merdiven ışınlanmaları",
+      'hint': "Merdivenin yanındaki bir noktaya (üst, orta veya alt), sonra başka bir merdivendeki noktaya tıkla: bir noktayı tırmanarak geçen oyuncu diğerine geçer ve ekranda görünene kadar kendiliğinden tırmanır. Bağlantıyı kaldırmak için bağlı noktaya yeniden tıkla.",
+      'top': "Üst",
+      'middle': "Orta",
+      'bottom': "Alt",
+      'leadsTo': "Şuraya gider",
+      'none': "— hiçbir yere",
+      'option': "Merdiven {n} · {point}",
+      'self': "bu merdiven",
+      'pick': "Şimdi bağlamak için başka bir merdivendeki noktaya tıkla (Esc iptal eder).",
+      'linked': "Merdiven ışınlanması bağlandı.",
+      'unlinked': "Merdiven ışınlanması kaldırıldı."
+    },
     'clipboard': {
       'copied': "Kopyalanan öğe: {n}. {key} ile herhangi bir bölüme yapıştır",
       'pasted': "Yapıştırılan öğe: {n}",

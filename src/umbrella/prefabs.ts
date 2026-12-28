@@ -15,7 +15,8 @@
  */
 import { ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
-import { MAX_COINS, type CoinDef, type GateDef, type LevelDef, type Motion, type Vec } from './levels'
+import { MAX_COINS, type CoinDef, type GateDef, type LadderDef, type LevelDef, type Motion, type Vec } from './levels'
+import { remapLadderLinks } from './ladderWarp'
 import { nextCoinGroup } from './coinGrid'
 import { parseLevel } from './customLevels'
 
@@ -71,12 +72,15 @@ export const makePrefab = (name: string, level: LevelDef, refs: readonly PrefabR
   const items: Partial<Record<PrefabGroup, Item[]>> = {}
   // Gates: the prefab's own index for each level index, so links inside the set can be kept.
   const gateIndex = new Map<number, number>()
+  // Ladders the same way: a ladder warp between two ladders of the set is kept.
+  const ladderIndex = new Map<number, number>()
   const sorted = [...refs].sort((a, b) => (a.group === b.group ? a.i - b.i : 0))
   for (const r of sorted) {
     const src = listIn(level, r.group)[r.i]
     if (!src) continue
     const list = (items[r.group] ??= [])
     if (r.group === 'gates') gateIndex.set(r.i, list.length)
+    if (r.group === 'ladders') ladderIndex.set(r.i, list.length)
     list.push(JSON.parse(JSON.stringify(src)) as Item)
   }
   for (const g of (items.gates ?? []) as unknown as GateDef[]) {
@@ -85,6 +89,7 @@ export const makePrefab = (name: string, level: LevelDef, refs: readonly PrefabR
     if (local === undefined) delete g.link
     else g.link = local
   }
+  remapLadderLinks((items.ladders ?? []) as unknown as LadderDef[], (i) => ladderIndex.get(i))
   // One medallion per level at most.
   if (items.medallions && items.medallions.length > 1) items.medallions = items.medallions.slice(0, 1)
   const all = Object.values(items).flat() as Item[]
@@ -161,6 +166,7 @@ export const pastePrefab = (level: LevelDef, p: Prefab, center: Vec, snap: (v: n
     for (const it of src) {
       const copy = moved(it)
       if (g === 'gates' && typeof copy.link === 'number') copy.link += base
+      if (g === 'ladders') remapLadderLinks([copy as unknown as LadderDef], (i) => i + base)
       list.push(copy)
       made.push({ group: g, i: list.length - 1 })
     }

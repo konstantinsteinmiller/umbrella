@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Pilihan",
     'switchTitle': "Saklar",
     'motionTitle': "Gerakan",
+    'ladderWarp': {
+      'title': "Warp tangga",
+      'hint': "Klik titik di samping tangga (atas, tengah, atau bawah), lalu titik di tangga lain: saat memanjat melewati satu titik, pemain pindah ke titik lainnya dan terus memanjat sendiri sampai terlihat di layar. Klik lagi titik yang terhubung untuk menghapus tautannya.",
+      'top': "Atas",
+      'middle': "Tengah",
+      'bottom': "Bawah",
+      'leadsTo': "Menuju",
+      'none': "— tidak ke mana pun",
+      'option': "Tangga {n} · {point}",
+      'self': "tangga ini",
+      'pick': "Sekarang klik titik di tangga lain untuk menautkannya (Esc membatalkan).",
+      'linked': "Warp tangga ditautkan.",
+      'unlinked': "Warp tangga dihapus."
+    },
     'clipboard': {
       'copied': "Elemen disalin: {n}. Tempel ke level mana pun dengan {key}",
       'pasted': "Elemen ditempel: {n}",

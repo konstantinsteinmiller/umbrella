@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Auswahl",
     'switchTitle': "Schalter",
     'motionTitle': "Bewegung",
+    'ladderWarp': {
+      'title': "Leiter-Warps",
+      'hint': "Klicke einen Punkt neben der Leiter (oben, Mitte oder Fuß), dann einen Punkt an einer anderen Leiter: Wer an einem Punkt vorbeiklettert, kommt zum anderen und klettert von selbst weiter, bis er im Bild ist. Klicke einen verbundenen Punkt erneut, um die Verbindung zu entfernen.",
+      'top': "Oben",
+      'middle': "Mitte",
+      'bottom': "Fuß",
+      'leadsTo': "Führt zu",
+      'none': "— nirgendwohin",
+      'option': "Leiter {n} · {point}",
+      'self': "diese Leiter",
+      'pick': "Klicke jetzt einen Punkt an einer anderen Leiter, um sie zu verbinden (Esc bricht ab).",
+      'linked': "Leiter-Warp verbunden.",
+      'unlinked': "Leiter-Warp entfernt."
+    },
     'clipboard': {
       'copied': "Elemente kopiert: {n}. Mit {key} in jedes Level einfügen",
       'pasted': "Elemente eingefügt: {n}",

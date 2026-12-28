@@ -46,6 +46,7 @@ import { setSignTouch } from '@/umbrella/signArt'
 import { playtestStats, type QuitState } from '@/umbrella/playtestStats'
 import { stickAt } from '@/umbrella/stick'
 import { ARRIVE_TIME, drawWarp, startWarp, warpPosition, warpTime, type Warp } from '@/umbrella/warp'
+import { ladderWarpAlpha } from '@/umbrella/ladderWarp'
 import { DEFAULT_TUNING, type Tuning } from '@/umbrella/tuning'
 import { applyTuning, createTuningGui, exportTuning, type TuningExport, type TuningGui } from '@/umbrella/tuningGui'
 import { createEnemyCues, ENEMY_BED_IDLE } from '@/umbrella/enemySounds'
@@ -959,6 +960,14 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
     }
     // A Death Zone is a fall cut short: its 'out' (just before) already whistles.
     if (e === 'death-zone') continue
+    // A ladder warp: the keys held are let go (he climbs by himself on the other side), and the camera jumps with him.
+    if (e === 'ladder-warp') {
+      held.left = held.right = held.up = held.down = false
+      togglePending = false
+      playSfx('arrive', { hazard: 'mine', duration: 0.5, pan })
+      continue
+    }
+    if (e === 'ladder-arrive') { snapCamera(world); continue }
     // A designer's uploaded sound replaces the built-in one for these events (the effects around it still run).
     if (e !== 'bump' && e !== 'charge-bump' && e !== 'mine-clash' && playOwnSound(e, pan)) {
       if (e === 'win') { danceHops = 0; if (timeLimit.value) showRating(timeStars(timeLeft.value, timeLimit.value)) }
@@ -1273,6 +1282,13 @@ const frame = (now: number) => {
   if (ctx && intro) intro.draw(ctx, { finish: t('umbrella.finish') }, dtReal)
   else if (ctx) {
     const cam = render(ctx, world, { finish: t('umbrella.finish') }, tuning, timeFrozen.value ? 0 : dtReal, undefined, { padBottom: controlsBand(el) })
+    // What the camera shows, for the engine (a ladder warp hands the controls back once he is wholly in it).
+    const seen = { x: -cam.ox / cam.s, y: -cam.oy / cam.s, w: el.width / cam.s, h: el.height / cam.s }
+    if (cam.view) {
+      const x0 = Math.max(seen.x, cam.view.x)
+      const y0 = Math.max(seen.y, cam.view.y)
+      world.viewBox = { x: x0, y: y0, w: Math.min(seen.x + seen.w, cam.view.x + cam.view.w) - x0, h: Math.min(seen.y + seen.h, cam.view.y + cam.view.h) - y0 }
+    } else world.viewBox = seen
     if (rating.value) placeRating(cam)
     checkSeeThrough(cam, now)
     if (warp) drawWarp(ctx, cam, warp)
@@ -1283,7 +1299,7 @@ const frame = (now: number) => {
       ctx.fillStyle = `rgba(255, 255, 255, ${flash})`
       ctx.fillRect(0, 0, el.width, el.height)
     }
-    const dark = roomFadeAlpha()
+    const dark = Math.max(roomFadeAlpha(), ladderWarpAlpha(world.ladderWarp))
     if (dark > 0) {
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.fillStyle = `rgba(0, 0, 0, ${dark})`

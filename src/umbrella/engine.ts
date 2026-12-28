@@ -5,6 +5,7 @@
 
 import { boxHitsSpikes } from './spikeGeometry'
 import { parseLives, stompsOf } from './levels'
+import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLink, ladderWarpTrigger, placeOnLadder, wholeInView, type LadderWarpRun } from './ladderWarp'
 import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LadderDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
 import { puffLayout, puffTouched } from './puffs'
@@ -162,6 +163,11 @@ export interface World {
   gate: number
   /** Per gate: its channel was on last tick (a channel-fired Player Warp fires as the channel turns on). */
   gateChannel: boolean[]
+  /** A ladder warp under way (ladderWarp.ts): the fade, then his climb on the other ladder. Absent: none. */
+  ladderWarp?: LadderWarpRun
+  /** What the camera shows (world units), set by the scene each frame: a ladder warp gives the controls back once he is
+   *  wholly inside it. Absent (headless): treated as showing everything. */
+  viewBox?: { x: number; y: number; w: number; h: number }
   /** The player has walked or toggled the umbrella since this world began (the input that starts a
    *  timed level's clock): a following mine waits until then, so a slow start is never blown up. */
   moved: boolean
@@ -189,6 +195,8 @@ export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 
   | 'stomp' | 'stomp-defeat' | 'stomp-plated'
   /** The player got through a countdown door: it closes early (the countdown's sound stops). */
   | 'door-rush'
+  /** A ladder warp: set off (the fade begins), and the moment he is put on the other ladder (the camera jumps). */
+  | 'ladder-warp' | 'ladder-arrive'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -786,6 +794,36 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   const events: GameEvent[] = []
   // A fresh list per tick (never emptied in place: a headless fork of this world shares the array).
   if (w.started) w.started = undefined
+  // ── A ladder warp: the world holds still through the fade (he is moved at its darkest); then he climbs on by himself
+  //    until he is wholly on screen, and the controls are his again. ──
+  const lw = w.ladderWarp
+  if (lw) {
+    lw.t += dt
+    if (lw.stage === 'fade') {
+      const out = lw.cut ? 0 : LADDER_FADE_OUT
+      if (!lw.moved && lw.t >= out) {
+        lw.moved = true
+        const pl = w.player
+        lw.dir = placeOnLadder(w.level, pl, lw.to, lw.dir)
+        pl.climb = lw.to.ladder
+        pl.open = false
+        pl.grounded = false
+        pl.standing = -1
+        pl.fallTime = 0
+        pl.noGrab = false
+        pl.bounced = false
+        pl.autoShow = -1
+        events.push('ladder-arrive')
+      }
+      if (lw.moved && lw.t >= out + (lw.cut ? 0 : LADDER_FADE_IN)) { lw.stage = 'climb'; lw.t = 0 }
+      return events
+    }
+    const pl = w.player
+    const l = w.level.ladders?.[lw.to.ladder]
+    const settled = lw.t >= LADDER_AUTO_MIN && wholeInView(pl, w.viewBox) && (lw.to.point !== 'top' || !l || pl.y >= l.y)
+    if (pl.climb !== lw.to.ladder || settled || lw.t >= LADDER_AUTO_MAX) w.ladderWarp = undefined
+    else input = { left: false, right: false, toggle: false, up: lw.dir < 0, down: lw.dir > 0 }
+  }
   if (input.left || input.right || input.toggle || input.up || input.down) w.moved = true
   w.time += dt
   w.phaseTime += dt
@@ -1187,7 +1225,16 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   }
   // Climbing: past the top he stands on it; off its side or its foot he lets go; on the ground at its foot he gets off.
   let letGo = false
-  if (climbing) {
+  // A ladder warp point passed this tick (out of a linked top, down to a linked foot, past a linked middle): the warp
+  // begins, and he stays on this ladder, still, until the fade has moved him.
+  const warpAt = climbing && !w.ladderWarp && pl.climb !== undefined ? ladderWarpTrigger(w.level, pl.climb, pl, yBeforeMove) : undefined
+  if (warpAt && pl.climb !== undefined) {
+    const to = ladderLink(w.level, pl.climb, warpAt.point)!
+    w.ladderWarp = { from: { ladder: pl.climb, point: warpAt.point }, to, stage: 'fade', t: 0, moved: false, dir: warpAt.dir, cut: !!climbing!.warpCut }
+    pl.vx = pl.vy = 0
+    pl.grounded = false
+    events.push('ladder-warp')
+  } else if (climbing) {
     if (pl.grounded) pl.climb = undefined
     else if (pl.y + pl.h <= climbing.y + 0.5 && pl.vy <= 0) {
       pl.climb = undefined

@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "选中项",
     'switchTitle': "开关",
     'motionTitle': "运动",
+    'ladderWarp': {
+      'title': "梯子传送",
+      'hint': "点击梯子旁的圆点（顶部、中部或底部），再点击另一架梯子上的圆点：爬过一个点时，玩家会到达另一个点，并自动继续攀爬直到出现在屏幕中。再次点击已连接的圆点可解除连接。",
+      'top': "顶部",
+      'middle': "中部",
+      'bottom': "底部",
+      'leadsTo': "通往",
+      'none': "— 无",
+      'option': "梯子 {n} · {point}",
+      'self': "这架梯子",
+      'pick': "现在点击另一架梯子上的圆点进行连接（Esc 取消）。",
+      'linked': "已连接梯子传送。",
+      'unlinked': "已解除梯子传送。"
+    },
     'clipboard': {
       'copied': "已复制元素：{n} 个。用 {key} 粘贴到任意关卡",
       'pasted': "已粘贴元素：{n} 个",

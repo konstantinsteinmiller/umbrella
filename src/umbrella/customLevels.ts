@@ -29,7 +29,7 @@ import overridesFromDisk from 'virtual:campaign-overrides'
 import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
-import { parseLives, COLLECT_SHAPES, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
+import { parseLives, COLLECT_SHAPES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
 
@@ -86,6 +86,16 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.pictures && (!Array.isArray(l.pictures) || !l.pictures.every((p) => isRect(p) && (p.image === undefined || isImageId(p.image)) && (p.frame === undefined || typeof p.frame === 'boolean') && (p.ropes === undefined || typeof p.ropes === 'boolean') && (p.angle === undefined || num(p.angle)) && (p.pad === undefined || (num(p.pad) && p.pad >= 0 && p.pad <= 200))))) return null
   if (l.deathZones && (!Array.isArray(l.deathZones) || !l.deathZones.every(isRect))) return null
   if (l.ladders && (!Array.isArray(l.ladders) || !l.ladders.every((d) => isRect(d) && d.w > 0 && d.h > 0))) return null
+  // Ladder warps: each point leads to a point of a ladder of this level.
+  const ladderCount = l.ladders?.length ?? 0
+  const goodLink = (k: unknown) => {
+    const v = k as { ladder?: unknown; point?: unknown } | null
+    return !!v && typeof v === 'object' && Number.isInteger(v.ladder) && (v.ladder as number) >= 0 && (v.ladder as number) < ladderCount &&
+      (LADDER_POINTS as unknown[]).includes(v.point)
+  }
+  if ((l.ladders ?? []).some((d) => d.warps !== undefined && (typeof d.warps !== 'object' || d.warps === null || Array.isArray(d.warps) ||
+    Object.entries(d.warps).some(([p, k]) => !(LADDER_POINTS as string[]).includes(p) || !goodLink(k))))) return null
+  if ((l.ladders ?? []).some((d) => d.warpCut !== undefined && typeof d.warpCut !== 'boolean')) return null
   if (l.cameraWalls && (!Array.isArray(l.cameraWalls) || !l.cameraWalls.every((c) => !!c && (c.dir === 'v' || c.dir === 'h') && Number.isInteger(c.col) && Number.isInteger(c.row) && c.col >= 0 && c.row >= 0))) return null
   const badCutscene = (c: unknown) => c !== undefined && (!c || typeof c !== 'object' || Array.isArray(c) ||
     !Object.entries(c).every(([k, v]) => (k === 'off' ? typeof v === 'boolean' : ['pan', 'hold', 'open'].includes(k) && num(v) && v >= 0)))

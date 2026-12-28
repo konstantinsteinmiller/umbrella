@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Selectie",
     'switchTitle': "Schakelaar",
     'motionTitle': "Beweging",
+    'ladderWarp': {
+      'title': "Ladderwarps",
+      'hint': "Klik op een punt naast de ladder (boven, midden of voet) en dan op een punt van een andere ladder: wie langs het ene punt klimt, komt bij het andere uit en klimt vanzelf verder tot hij in beeld is. Klik nogmaals op een gekoppeld punt om de koppeling te verwijderen.",
+      'top': "Boven",
+      'middle': "Midden",
+      'bottom': "Voet",
+      'leadsTo': "Leidt naar",
+      'none': "— nergens",
+      'option': "Ladder {n} · {point}",
+      'self': "deze ladder",
+      'pick': "Klik nu op een punt van een andere ladder om te koppelen (Esc annuleert).",
+      'linked': "Ladderwarp gekoppeld.",
+      'unlinked': "Ladderwarp verwijderd."
+    },
     'clipboard': {
       'copied': "Elementen gekopieerd: {n}. Plak ze met {key} in elk level",
       'pasted': "Elementen geplakt: {n}",

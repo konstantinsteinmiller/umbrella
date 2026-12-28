@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Zaznaczenie",
     'switchTitle': "Przełącznik",
     'motionTitle': "Ruch",
+    'ladderWarp': {
+      'title': "Teleporty drabin",
+      'hint': "Kliknij kropkę przy drabinie (góra, środek lub dół), a potem kropkę przy innej drabinie: gracz, który minie jeden punkt, trafia do drugiego i wspina się dalej sam, aż będzie na ekranie. Kliknij połączoną kropkę ponownie, aby usunąć połączenie.",
+      'top': "Góra",
+      'middle': "Środek",
+      'bottom': "Dół",
+      'leadsTo': "Prowadzi do",
+      'none': "— donikąd",
+      'option': "Drabina {n} · {point}",
+      'self': "ta drabina",
+      'pick': "Teraz kliknij kropkę innej drabiny, aby je połączyć (Esc anuluje).",
+      'linked': "Teleport drabiny połączony.",
+      'unlinked': "Teleport drabiny usunięty."
+    },
     'clipboard': {
       'copied': "Skopiowane elementy: {n}. Wklej je do dowolnego poziomu skrótem {key}",
       'pasted': "Wklejone elementy: {n}",

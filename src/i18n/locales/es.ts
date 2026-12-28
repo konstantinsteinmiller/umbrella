@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Selección",
     'switchTitle': "Interruptor",
     'motionTitle': "Movimiento",
+    'ladderWarp': {
+      'title': "Teletransportes de escalera",
+      'hint': "Haz clic en un punto junto a la escalera (arriba, centro o pie) y luego en un punto de otra escalera: al subir o bajar más allá de un punto, el jugador pasa al otro y sigue trepando solo hasta verse en pantalla. Vuelve a hacer clic en un punto enlazado para quitar el enlace.",
+      'top': "Arriba",
+      'middle': "Centro",
+      'bottom': "Pie",
+      'leadsTo': "Lleva a",
+      'none': "— ninguna parte",
+      'option': "Escalera {n} · {point}",
+      'self': "esta escalera",
+      'pick': "Ahora haz clic en un punto de otra escalera para enlazarla (Esc cancela).",
+      'linked': "Teletransporte de escalera enlazado.",
+      'unlinked': "Teletransporte de escalera eliminado."
+    },
     'clipboard': {
       'copied': "Elementos copiados: {n}. Pégalos en cualquier nivel con {key}",
       'pasted': "Elementos pegados: {n}",

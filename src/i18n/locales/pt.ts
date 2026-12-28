@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Seleção",
     'switchTitle': "Interruptor",
     'motionTitle': "Movimento",
+    'ladderWarp': {
+      'title': "Teletransportes de escada",
+      'hint': "Clique num ponto ao lado da escada (topo, meio ou base) e depois num ponto de outra escada: ao passar por um ponto escalando, o jogador vai para o outro e continua subindo sozinho até aparecer na tela. Clique de novo num ponto ligado para remover a ligação.",
+      'top': "Topo",
+      'middle': "Meio",
+      'bottom': "Base",
+      'leadsTo': "Leva a",
+      'none': "— lugar nenhum",
+      'option': "Escada {n} · {point}",
+      'self': "esta escada",
+      'pick': "Agora clique num ponto de outra escada para ligar (Esc cancela).",
+      'linked': "Teletransporte de escada ligado.",
+      'unlinked': "Teletransporte de escada removido."
+    },
     'clipboard': {
       'copied': "Elementos copiados: {n}. Cole-os em qualquer nível com {key}",
       'pasted': "Elementos colados: {n}",

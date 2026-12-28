@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "Đang chọn",
     'switchTitle': "Công tắc",
     'motionTitle': "Chuyển động",
+    'ladderWarp': {
+      'title': "Dịch chuyển thang",
+      'hint': "Nhấp vào một chấm bên cạnh thang (đỉnh, giữa hoặc chân), rồi một chấm trên thang khác: khi trèo qua một điểm, người chơi sẽ sang điểm kia và tự trèo tiếp cho đến khi hiện trên màn hình. Nhấp lại vào chấm đã nối để gỡ liên kết.",
+      'top': "Đỉnh",
+      'middle': "Giữa",
+      'bottom': "Chân",
+      'leadsTo': "Dẫn tới",
+      'none': "— không đâu cả",
+      'option': "Thang {n} · {point}",
+      'self': "thang này",
+      'pick': "Giờ hãy nhấp vào một chấm trên thang khác để nối (Esc để hủy).",
+      'linked': "Đã nối dịch chuyển thang.",
+      'unlinked': "Đã gỡ dịch chuyển thang."
+    },
     'clipboard': {
       'copied': "Đã sao chép thành phần: {n}. Dán vào màn bất kỳ bằng {key}",
       'pasted': "Đã dán thành phần: {n}",

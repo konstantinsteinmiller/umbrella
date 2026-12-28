@@ -136,6 +136,20 @@ export default {
     'selectionTitle': "Selection",
     'switchTitle': "Switch",
     'motionTitle': "Motion",
+    'ladderWarp': {
+      'title': "Ladder warps",
+      'hint': "Click a dot beside the ladder (top, middle or foot), then a dot on another ladder: climbing past one point takes the player to the other, and he climbs on by himself until he is on screen. Click a linked dot again to remove its link.",
+      'top': "Top",
+      'middle': "Middle",
+      'bottom': "Foot",
+      'leadsTo': "Leads to",
+      'none': "— nowhere",
+      'option': "Ladder {n} · {point}",
+      'self': "this ladder",
+      'pick': "Now click a dot on another ladder to link it (Esc cancels).",
+      'linked': "Ladder warp linked.",
+      'unlinked': "Ladder warp removed."
+    },
     'clipboard': {
       'copied': "Elements copied: {n}. Paste them into any level with {key}",
       'pasted': "Elements pasted: {n}",

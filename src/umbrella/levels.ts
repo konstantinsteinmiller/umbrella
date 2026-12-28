@@ -164,7 +164,18 @@ export interface TimerDef {
 
 /** A ladder: the player passes through it, grabs it (on the ground or in mid-air) with Up / Down, climbs up slowly and
  *  slides down fast, and can stand on its top edge (a one-way ledge: it only stops a fall from above). */
-export interface LadderDef { x: number; y: number; w: number; h: number }
+/** A ladder's warp points: its top, its middle and its foot. */
+export type LadderPoint = 'top' | 'middle' | 'bottom'
+export const LADDER_POINTS: LadderPoint[] = ['top', 'middle', 'bottom']
+/** Where a ladder warp point leads: a point on another ladder (index into level.ladders). */
+export interface LadderLink { ladder: number; point: LadderPoint }
+export interface LadderDef {
+  x: number; y: number; w: number; h: number
+  /** Ladder warps (ladderWarp.ts): a point leads to a point on another ladder, both ways. Absent: an ordinary ladder. */
+  warps?: Partial<Record<LadderPoint, LadderLink>>
+  /** Its warps cut straight to the other ladder, without the black fade. */
+  warpCut?: boolean
+}
 export const LADDER_W = 44
 export const LADDER_H = 200
 

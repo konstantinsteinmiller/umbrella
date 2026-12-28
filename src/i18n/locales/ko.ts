@@ -133,6 +133,20 @@ export default {
     'selectionTitle': "선택",
     'switchTitle': "스위치",
     'motionTitle': "움직임",
+    'ladderWarp': {
+      'title': "사다리 워프",
+      'hint': "사다리 옆의 점(위, 가운데, 아래)을 누른 다음 다른 사다리의 점을 누르세요. 한 점을 지나 오르내리면 다른 점으로 이동하고, 화면에 보일 때까지 스스로 계속 오릅니다. 연결된 점을 다시 누르면 연결이 해제됩니다.",
+      'top': "위",
+      'middle': "가운데",
+      'bottom': "아래",
+      'leadsTo': "이동 위치",
+      'none': "— 없음",
+      'option': "사다리 {n} · {point}",
+      'self': "이 사다리",
+      'pick': "이제 다른 사다리의 점을 눌러 연결하세요(Esc로 취소).",
+      'linked': "사다리 워프를 연결했습니다.",
+      'unlinked': "사다리 워프를 해제했습니다."
+    },
     'clipboard': {
       'copied': "복사한 요소: {n}개. {key}(으)로 어느 레벨에나 붙여 넣으세요",
       'pasted': "붙여 넣은 요소: {n}개",
