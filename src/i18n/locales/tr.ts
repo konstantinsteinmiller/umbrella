@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Klavye kısayolları"
     },
     'toolGroup': {
+      'treasures': "Hazineler",
       'layout': "Yerleşim",
       'currents': "Akıntılar",
       'hazards': "Tehlikeler",
@@ -219,6 +220,9 @@ export default {
       'switches': "Anahtarlar"
     },
     'tool': {
+      'key': "Anahtar",
+      'locked-door': "Kilitli kapı",
+      'chest': "Hazine sandığı",
       'select': "Seç / taşı",
       'platform': "Platform",
       'cloud': "Bulut",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Dikenler"
     },
     'toolHint': {
+      'key': "Anahtar koymak için tıkla. Dokunulunca oyuncuyu izler ve yaklaştığı ilk kilitli kapıyı açar.",
+      'locked-door': "Yalnızca anahtarla açılan bir kapı için zemine tıkla (veya bir kutu sürükle).",
+      'chest': "Sandık koymak için bir platforma tıkla: yakınında altın para sayacına akar; dokunmak kalanı ve bir bonusu öder.",
       'select': "Seçmek için tıkla, taşımak için sürükle. Yeşil köşe boyutlandırır; sarı noktalar yolu taşır.",
       'platform': "Platform çizmek için bir kutu sürükle.",
       'cloud': "Bulut platformu çizmek için bir kutu sürükleyin. Platform gibi çalışır ama bulut olarak çizilir.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Fare tekerleği yakınlaştırır, orta tuşla veya Alt ile sürüklemek kaydırır, boş alana çift tıklamak sığdırır. Sağ tık siler.",
     'fingerHint': "Yakınlaştırmak ve kaydırmak için iki parmakla sıkıştırın. Seçmek için bir nesneye dokunun, sonra sürükleyin; şeklini değiştirmek için yuvarlak tutamaçları ve kare tutamacı sürükleyin. Boş zemini sürüklemek görünümü kaydırır.",
     'kind': {
+      'key': "Anahtar",
+      'chest': "Hazine sandığı",
+      'lockedDoor': "Kilitli kapı",
       'platform': "Platform",
       'cloud': "Bulut",
       'finish': "Bitiş platformu",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "3× uzaklaştırılmış"
     },
     'prop': {
+      'lock': "Kilitli: anahtar açar",
+      'lockHint': "Oyuncu yakına bir anahtar getirene kadar katıdır: anahtar kilide uçar ve kapı kayarak açılır.",
+      'keyHint': "Dokunulan anahtar oyuncuyu (zıplayarak) izler ve yaklaştığı ilk kilitli kapıya uçar. Düşmek onu yerine koyar; kontrol noktası saklar.",
+      'chestGold': "İçindeki altın",
+      'chestBonus': "Dokunma bonusu",
+      'chestHint': "Sandığın yakınında altın 3 saniyede sayaca akar; dokunmak kalanı ve bonusu öder. Kampanya sandığı her kayıtta bir kez öder.",
       'world': "Dünya boyutu",
       'worldW': "Genişlik",
       'worldH': "Yükseklik",

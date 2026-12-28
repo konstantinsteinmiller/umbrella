@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Tastenkürzel"
     },
     'toolGroup': {
+      'treasures': "Schätze",
       'layout': "Layout",
       'currents': "Strömungen",
       'hazards': "Gefahren",
@@ -219,6 +220,9 @@ export default {
       'switches': "Schalter"
     },
     'tool': {
+      'key': "Schlüssel",
+      'locked-door': "Verschlossene Tür",
+      'chest': "Schatztruhe",
       'select': "Auswählen / verschieben",
       'platform': "Plattform",
       'cloud': "Wolke",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Stacheln"
     },
     'toolHint': {
+      'key': "Klicke, um einen Schlüssel zu setzen. Berührt folgt er der Spielfigur und öffnet die erste verschlossene Tür, der sie nahe kommt.",
+      'locked-door': "Klicke auf den Boden (oder ziehe einen Rahmen) für eine Tür, die nur ein Schlüssel öffnet.",
+      'chest': "Klicke auf eine Plattform, um dort eine Schatztruhe aufzustellen: In ihrer Nähe strömt das Gold in den Münzzähler; Berühren zahlt den Rest plus einen Bonus.",
       'select': "Klicken zum Auswählen, ziehen zum Verschieben. Die grüne Ecke ändert die Größe, gelbe Punkte verschieben einen Pfad.",
       'platform': "Ziehe ein Rechteck, um eine Plattform zu zeichnen.",
       'cloud': "Ziehe ein Rechteck, um eine Wolkenplattform zu zeichnen. Sie funktioniert wie eine Plattform, sieht aber wie eine Wolke aus.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Mausrad zoomt, mittlere Maustaste oder Alt + Ziehen verschiebt, Doppelklick ins Leere passt an. Rechtsklick löscht.",
     'fingerHint': "Mit zwei Fingern zoomen und verschieben. Ein Objekt antippen, um es auszuwählen, dann ziehen; an den runden Griffen und dem quadratischen Griff ziehen, um es zu verändern. Auf leerem Grund ziehen verschiebt die Ansicht.",
     'kind': {
+      'key': "Schlüssel",
+      'chest': "Schatztruhe",
+      'lockedDoor': "Verschlossene Tür",
       'platform': "Plattform",
       'cloud': "Wolke",
       'finish': "Zielplattform",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "3× herausgezoomt"
     },
     'prop': {
+      'lock': "Verschlossen: ein Schlüssel öffnet sie",
+      'lockHint': "Fest, bis die Spielfigur einen Schlüssel in ihre Nähe bringt: Der Schlüssel fliegt ins Schloss und die Tür gleitet auf.",
+      'keyHint': "Berührt folgt der Schlüssel der Spielfigur (hüpfend) und fliegt in die erste verschlossene Tür, der sie nahe kommt. Ein Sturz legt ihn zurück; ein Kontrollpunkt behält ihn.",
+      'chestGold': "Gold darin",
+      'chestBonus': "Bonus beim Berühren",
+      'chestHint': "In der Nähe der Truhe strömt das Gold in 3 Sekunden in den Münzzähler; Berühren zahlt den Rest plus den Bonus. Eine Kampagnen-Truhe zahlt einmal pro Spielstand.",
       'world': "Weltgröße",
       'worldW': "Breite",
       'worldH': "Höhe",

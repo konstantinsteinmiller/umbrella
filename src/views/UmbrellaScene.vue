@@ -47,6 +47,7 @@ import { playtestStats, type QuitState } from '@/umbrella/playtestStats'
 import { stickAt } from '@/umbrella/stick'
 import { ARRIVE_TIME, drawWarp, startWarp, warpPosition, warpTime, type Warp } from '@/umbrella/warp'
 import { ladderWarpAlpha } from '@/umbrella/ladderWarp'
+import { keptDoors } from '@/umbrella/treasures'
 import { DEFAULT_TUNING, type Tuning } from '@/umbrella/tuning'
 import { applyTuning, createTuningGui, exportTuning, type TuningExport, type TuningGui } from '@/umbrella/tuningGui'
 import { createEnemyCues, ENEMY_BED_IDLE } from '@/umbrella/enemySounds'
@@ -321,11 +322,108 @@ const levelHasCoins = ref(false)
 const hudCoins = computed(() => Math.min(WALLET_MAX, wallet.value + visitCoins.value))
 const hudCoinsText = computed(() => formatWallet(hudCoins.value, locale.value))
 const showCoins = computed(() => hudCoins.value > 0 || levelHasCoins.value)
-const takeCoins = (n: number) => {
+const takeCoins = (n: number, pop = true) => {
   if (banksCoins()) bankCoins(n)
   else visitCoins.value += n
-  coinPop.value++
+  if (pop) coinPop.value++
 }
+// ── Treasure chests (treasures.ts): a campaign chest pays once per save (what is left in it is saved per level); an
+//    editor test or a player level fills it again every run. Payouts rise from the chest as big arcade numbers. ──
+const CHESTS_KEY = 'umb_chests'
+type ChestSave = { left: number; open: boolean }[]
+const savedChests = (id: number): ChestSave | undefined => {
+  if (!banksCoins()) return undefined
+  const all = getState<Record<string, ChestSave>>(CHESTS_KEY, {})
+  return Array.isArray(all?.[id]) ? all[id] : undefined
+}
+let chestsDirty = false
+let chestsSavedAt = 0
+const saveChests = (force = false) => {
+  if (!chestsDirty || !banksCoins()) return
+  const now = performance.now()
+  if (!force && now - chestsSavedAt < 500) return
+  const all = { ...getState<Record<string, ChestSave>>(CHESTS_KEY, {}) }
+  all[world.level.id] = world.chests.map((c) => ({ left: c.left, open: c.open }))
+  setState(CHESTS_KEY, all)
+  chestsDirty = false
+  chestsSavedAt = now
+}
+/** Numbers rising from a chest: the stream's are gathered into one every POPUP_GATHER seconds. */
+interface Popup { x: number; y: number; n: number; t: number; big: boolean; chest: number }
+const popups: Popup[] = []
+const POPUP_LIFE = 1.1
+const POPUP_GATHER = 0.3
+const streamed = new Map<number, { n: number; x: number; y: number; since: number; chimeAt: number }>()
+const takePayouts = () => {
+  const paid = world.paid
+  if (!paid?.length) {
+    // The stream stopped (out of reach, or emptied): its last gathered coins rise now, and the save catches up.
+    for (const [i, s] of streamed) { if (s.n > 0) popups.push({ x: s.x, y: s.y, n: s.n, t: 0, big: false, chest: i }); streamed.delete(i) }
+    saveChests(true)
+    return
+  }
+  chestsDirty = true
+  for (const p of paid) {
+    takeCoins(p.amount, p.kind !== 'drain')
+    if (p.kind === 'gold' || p.kind === 'bonus') {
+      // Touched: the stream's last gathered coins join the big number (one number, not a third one on top), and the
+      // bonus rises with it, just above.
+      let n = p.amount
+      if (p.kind === 'gold') {
+        n += streamed.get(p.chest)?.n ?? 0
+        streamed.delete(p.chest)
+        // The stream's numbers still rising from this chest fold into the big one too.
+        for (let i = popups.length - 1; i >= 0; i--) if (!popups[i]!.big && popups[i]!.chest === p.chest) { n += popups[i]!.n; popups.splice(i, 1) }
+      }
+      popups.push({ x: p.x, y: p.y, n, t: 0, big: true, chest: p.chest })
+      continue
+    }
+    const s = streamed.get(p.chest) ?? { n: 0, x: p.x, y: p.y, since: world.time, chimeAt: -1 }
+    s.n += p.amount
+    if (world.time - s.chimeAt >= 0.15) { s.chimeAt = world.time; playCommonCoin(playerPan(), 0) }
+    if (world.time - s.since >= POPUP_GATHER) {
+      popups.push({ x: s.x, y: s.y, n: s.n, t: 0, big: false, chest: p.chest })
+      coinPop.value++
+      s.n = 0
+      s.since = world.time
+    }
+    streamed.set(p.chest, s)
+  }
+  saveChests()
+}
+/** The rising numbers: bright gold digits with a thick dark ink outline, popping in, rising, fading out. */
+const drawPopups = (ctx: CanvasRenderingContext2D, cam: { s: number; ox: number; oy: number }, dt: number) => {
+  if (!popups.length) return
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.lineJoin = 'round'
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const p = popups[i]!
+    p.t += dt
+    if (p.t >= POPUP_LIFE) { popups.splice(i, 1); continue }
+    if (p.t < 0) continue
+    const u = p.t / POPUP_LIFE
+    const pop = 1 + 0.4 * Math.max(0, 1 - p.t / 0.14)
+    const size = (p.big ? 34 : 22) * cam.s * pop
+    const x = p.x * cam.s + cam.ox
+    const y = (p.y - 70 * Math.min(1, u * 1.4)) * cam.s + cam.oy
+    ctx.globalAlpha = u < 0.72 ? 1 : Math.max(0, 1 - (u - 0.72) / 0.28)
+    ctx.font = `900 ${size}px system-ui, "Segoe UI", sans-serif`
+    const text = `+${formatWallet(p.n, locale.value)}`
+    ctx.lineWidth = Math.max(3, size * 0.24)
+    ctx.strokeStyle = '#2a1400'
+    ctx.strokeText(text, x, y)
+    const g = ctx.createLinearGradient(0, y - size * 0.8, 0, y)
+    g.addColorStop(0, '#fff7c2')
+    g.addColorStop(1, p.big ? '#ffc21a' : '#ffd84a')
+    ctx.fillStyle = g
+    ctx.fillText(text, x, y)
+  }
+  ctx.restore()
+}
+
 const syncStars = () => {
   const hasCoins = (world.level.coins?.length ?? 0) > 0
   if (levelHasCoins.value !== hasCoins) levelHasCoins.value = hasCoins
@@ -636,7 +734,7 @@ const showChapterCard = (i: number, afterIntro = false) => {
 
 /** Life points on screen (top left) on a level that gives more than one; 0: no counter. */
 const hudLives = ref(0)
-let world: World = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight })
+let world: World = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { chests: savedChests(levelDef().id) })
 startBeam(world, 'spawn')
 const held = { left: false, right: false, up: false, down: false }
 let togglePending = false
@@ -815,7 +913,10 @@ const runClock = (input: Input) => {
 const reload = (opts: { at?: { x: number; y: number } } = {}) => {
   // Puffs wiped from a removable cloud stay gone, and a medallion picked up stays picked up, when the same level starts over.
   const same = world.level.id === levelDef().id ? { puffs: world.puffs, medallionGot: world.medallionGot } : {}
-  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { ...same, ...opts })
+  saveChests(true)
+  popups.length = 0
+  streamed.clear()
+  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, -1, { ...same, chests: savedChests(levelDef().id), ...opts })
   roomFade = null
   doorShow = null
   resetPlayerPose()
@@ -856,7 +957,12 @@ const fail = () => {
   if (playing.value) canRate.value = true
   const cp = world.checkpoint
   if (cp < 0) { restart(); return }
-  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, { starsGot: world.starsGot, coinsGot: world.coinsGot, medallionGot: world.medallionGot, puffs: world.puffs })
+  saveChests(true)
+  streamed.clear()
+  world = createWorld(levelDef(), { w: tuning.playerWidth, h: tuning.playerHeight }, cp, {
+    starsGot: world.starsGot, coinsGot: world.coinsGot, medallionGot: world.medallionGot, puffs: world.puffs,
+    keys: world.keys.map((k) => k.state), doors: keptDoors(world.keys), chests: world.chests.map((c) => ({ left: c.left, open: c.open }))
+  })
   brokenFlash.value = false
   roomFade = null
   doorShow = null
@@ -968,6 +1074,10 @@ const onEvents = (events: GameEvent[], vyBefore: number) => {
       continue
     }
     if (e === 'ladder-arrive') { snapCamera(world); continue }
+    // Treasures: a key's pickup, a lock turning open, a chest's lid.
+    if (e === 'key') { playSfx('open', { intensity: 0.6, quick: true, pan }); continue }
+    if (e === 'unlock') { playSfx('step', { intensity: 1, pan }); playSfx('open', { intensity: 0.5, pan }); continue }
+    if (e === 'chest') { if (!playCoinPickup(pan)) playSfx('open', { intensity: 0.9, quick: true, pan }); continue }
     // A designer's uploaded sound replaces the built-in one for these events (the effects around it still run).
     if (e !== 'bump' && e !== 'charge-bump' && e !== 'mine-clash' && playOwnSound(e, pan)) {
       if (e === 'win') { danceHops = 0; if (timeLimit.value) showRating(timeStars(timeLeft.value, timeLimit.value)) }
@@ -1215,6 +1325,7 @@ const tick = () => {
   onEvents(events, vyBefore)
   if (events.includes('star') || events.includes('medallion')) syncStars()
   if (events.includes('coin')) takeCoins(events.reduce((n, e) => (e === 'coin' ? n + 1 : n), 0))
+  if (world.chests.length) takePayouts()
   enemyCues(events)
   startDoorShow()
   // Failure resets the level at the spawn point, or revives at the last checkpoint.
@@ -1292,6 +1403,7 @@ const frame = (now: number) => {
     if (rating.value) placeRating(cam)
     checkSeeThrough(cam, now)
     if (warp) drawWarp(ctx, cam, warp)
+    drawPopups(ctx, cam, timeFrozen.value ? 0 : dtReal)
     // A Timed Door cutscene's cut: a quick white flash hides the camera's jump.
     const flash = doorShow ? doorShot(doorShow).flash : 0
     if (flash > 0) {

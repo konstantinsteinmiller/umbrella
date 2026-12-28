@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Raccourcis clavier"
     },
     'toolGroup': {
+      'treasures': "Trésors",
       'layout': "Disposition",
       'currents': "Courants",
       'hazards': "Dangers",
@@ -219,6 +220,9 @@ export default {
       'switches': "Interrupteurs"
     },
     'tool': {
+      'key': "Clé",
+      'locked-door': "Porte verrouillée",
+      'chest': "Coffre au trésor",
       'select': "Sélectionner / déplacer",
       'platform': "Plateforme",
       'cloud': "Nuage",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Pics"
     },
     'toolHint': {
+      'key': "Cliquez pour placer une clé. Touchée, elle suit le joueur et ouvre la première porte verrouillée dont il s’approche.",
+      'locked-door': "Cliquez sur le sol (ou tracez un cadre) pour une porte que seule une clé ouvre.",
+      'chest': "Cliquez sur une plateforme pour y poser un coffre : près de lui, l’or afflue dans le compteur de pièces ; le toucher verse le reste plus un bonus.",
       'select': "Clique pour sélectionner, fais glisser pour déplacer. Le coin vert redimensionne ; les points jaunes déplacent un trajet.",
       'platform': "Trace un rectangle pour dessiner une plateforme.",
       'cloud': "Faites glisser un cadre pour dessiner une plateforme nuage. Elle se joue comme une plateforme, mais se dessine en nuage.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "La molette zoome, clic du milieu ou Alt + glisser déplace la vue, double-clic dans le vide ajuste. Clic droit supprime.",
     'fingerHint': "Pincez avec deux doigts pour zoomer et déplacer. Touchez un objet pour le sélectionner, puis faites-le glisser ; tirez sur les poignées rondes et la carrée pour le modifier. Glissez sur le vide pour déplacer la vue.",
     'kind': {
+      'key': "Clé",
+      'chest': "Coffre au trésor",
+      'lockedDoor': "Porte verrouillée",
       'platform': "Plateforme",
       'cloud': "Nuage",
       'finish': "Plateforme d'arrivée",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "Dézoomé 3×"
     },
     'prop': {
+      'lock': "Verrouillée : une clé l’ouvre",
+      'lockHint': "Solide jusqu’à ce que le joueur approche une clé : la clé vole dans la serrure et la porte coulisse.",
+      'keyHint': "Touchée, la clé suit le joueur (en sautillant) et vole dans la première porte verrouillée dont il s’approche. Une chute la remet en place ; un point de contrôle la garde.",
+      'chestGold': "Or à l’intérieur",
+      'chestBonus': "Bonus au contact",
+      'chestHint': "Près du coffre, l’or afflue dans le compteur en 3 secondes ; le toucher verse le reste plus le bonus. Un coffre de campagne paie une fois par sauvegarde.",
       'world': "Taille du monde",
       'worldW': "Largeur",
       'worldH': "Hauteur",

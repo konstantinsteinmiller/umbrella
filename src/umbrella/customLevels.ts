@@ -29,7 +29,7 @@ import overridesFromDisk from 'virtual:campaign-overrides'
 import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
-import { parseLives, COLLECT_SHAPES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
+import { parseLives, CHEST_MAX, COLLECT_SHAPES, KEY_ANGLES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
 
@@ -73,6 +73,11 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.timers && (!Array.isArray(l.timers) || !l.timers.every((m) => isRect(m) && num(m.channel) && num(m.duration) && m.duration > 0 && (m.trigger === undefined || num(m.trigger)) && (m.onCollision === undefined || typeof m.onCollision === 'boolean') && (m.onRelease === undefined || typeof m.onRelease === 'boolean') && (m.visible === undefined || typeof m.visible === 'boolean')))) return null
   if (l.checkpoints && (!Array.isArray(l.checkpoints) || !l.checkpoints.every((c) => !!c && num(c.x) && num(c.y)))) return null
   if (l.stars && (!Array.isArray(l.stars) || !l.stars.every((s) => !!s && num(s.x) && num(s.y) && (s.shape === undefined || COLLECT_SHAPES.includes(s.shape))))) return null
+  // Treasures: keys (turned by a quarter turn), chests (gold and bonus within CHEST_MAX), and locked doors.
+  if (l.keys && (!Array.isArray(l.keys) || l.keys.length > 200 || !l.keys.every((k) => !!k && num(k.x) && num(k.y) && (k.angle === undefined || (KEY_ANGLES as number[]).includes(k.angle))))) return null
+  const amount = (v: unknown) => v === undefined || (num(v) && v >= 0 && v <= CHEST_MAX)
+  if (l.chests && (!Array.isArray(l.chests) || l.chests.length > 200 || !l.chests.every((c) => !!c && num(c.x) && num(c.y) && amount(c.gold) && amount(c.bonus)))) return null
+  if (l.platforms.some((p) => p.lock !== undefined && typeof p.lock !== 'boolean')) return null
   if (l.coins && (!Array.isArray(l.coins) || l.coins.length > MAX_COINS || !l.coins.every((c) => !!c && num(c.x) && num(c.y) && (c.group === undefined || num(c.group))))) return null
   if (l.medallion !== undefined && (!l.medallion || !num(l.medallion.x) || !num(l.medallion.y) || !MEDALLION_COLORS.includes(l.medallion.color))) return null
   if (l.gates && (!Array.isArray(l.gates) || !l.gates.every((g) => isRect(g) && num(g.to) && (g.link === undefined || num(g.link)) && (g.instant === undefined || typeof g.instant === 'boolean') && (g.arriveOpen === undefined || typeof g.arriveOpen === 'boolean') && (g.channel === undefined || num(g.channel)) && (g.cut === undefined || typeof g.cut === 'boolean') && (g.visible === undefined || typeof g.visible === 'boolean')))) return null

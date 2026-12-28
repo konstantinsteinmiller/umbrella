@@ -47,6 +47,8 @@ import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
+import { CHEST_MAX, KEY_ANGLES, type ChestDef, type KeyAngle, type KeyDef } from '@/umbrella/levels'
+import { CHEST_BONUS, CHEST_GOLD, chestBox, keyBox } from '@/umbrella/treasures'
 import { LADDER_H, LADDER_POINTS, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor, type LadderDef, type LadderPoint } from '@/umbrella/levels'
 import { ladderLink, ladderLinkPairs, ladderRemoved, linkLadderPoints, pointY, unlinkLadderPoint } from '@/umbrella/ladderWarp'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
@@ -99,11 +101,14 @@ import { historyKey, localSave, localSaves, localVersion, localVersions, mergeSa
 
 type Tool =
   | 'select' | 'platform' | 'cloud' | 'ladder' | 'finish' | 'spawn' | 'checkpoint' | 'button' | 'timer' | 'door' | 'star' | 'coin' | 'medallion' | 'gate' | 'room-trigger' | 'room-start' | 'sign' | 'sign-float' | 'arrow' | 'picture' | 'lesson'
+  | 'key' | 'locked-door' | 'chest'
   | 'death-zone' | 'camera-wall'
   | 'wind-up' | 'wind-down' | 'wind-left' | 'wind-right' | 'super'
   | 'pillar' | 'mine' | 'fan' | 'spikes'
 
-type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons' | 'deathZones' | 'ladders'
+type Group = 'platforms' | 'winds' | 'hazards' | 'buttons' | 'timers' | 'checkpoints' | 'stars' | 'coins' | 'medallions' | 'gates' | 'signs' | 'arrows' | 'pictures' | 'lessons' | 'deathZones' | 'ladders' | 'keys' | 'chests'
+/** Elements placed by a point (no size of their own): no resize knob. */
+const POINT_GROUPS: Group[] = ['checkpoints', 'stars', 'coins', 'medallions', 'keys', 'chests']
 type Entity = { group: Group; i: number }
 /** `arm`: a swing's rest point (sets its arc angle and rope); `phase`: a circle's start pin. */
 type HandleKey = 'a' | 'b' | 'center' | 'pivot' | 'arm' | 'phase' | 'turn' | 'rotate'
@@ -156,6 +161,12 @@ const TOOL_GROUPS: { id: string; tools: { id: Tool; icon: string; keys: Keys; /*
     { id: 'coin', icon: '◉', keys: { key: 'e' } },
     { id: 'star', icon: '★', keys: { key: 't' } },
     { id: 'medallion', icon: '🪙', keys: { key: 'u' } }
+  ] },
+  // Treasures (umbrella/treasures.ts): a key follows the player and opens a locked door; a chest pays out its gold.
+  { id: 'treasures', tools: [
+    { id: 'key', icon: '🔑', keys: { key: 'y' } },
+    { id: 'locked-door', icon: '🔒', keys: { key: 'r' } },
+    { id: 'chest', icon: '🧰', keys: { key: 'z' } }
   ] },
   { id: 'hazards', tools: [
     { id: 'pillar', icon: '▮', keys: { key: 'p' } },
@@ -421,9 +432,9 @@ const redo = () => {
 }
 
 // ── Geometry helpers ──
-const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef | DeathZoneDef)[] =>
+const listIn = (L: LevelDef, g: Group): (PlatformDef | WindDef | HazardDef | ButtonDef | TimerDef | CheckpointDef | StarDef | CoinDef | MedallionDef | GateDef | SignDef | ArrowDef | PictureDef | LessonDef | DeathZoneDef | KeyDef | ChestDef)[] =>
   g === 'platforms' ? L.platforms : g === 'winds' ? L.winds : g === 'hazards' ? (L.hazards ??= []) : g === 'buttons' ? (L.buttons ??= []) : g === 'timers' ? (L.timers ??= [])
-    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : g === 'deathZones' ? (L.deathZones ??= []) : g === 'ladders' ? (L.ladders ??= []) : (L.checkpoints ??= [])
+    : g === 'medallions' ? (L.medallion ? [L.medallion] : []) : g === 'stars' ? (L.stars ??= []) : g === 'coins' ? (L.coins ??= []) : g === 'gates' ? (L.gates ??= []) : g === 'signs' ? (L.signs ??= []) : g === 'arrows' ? (L.arrows ??= []) : g === 'pictures' ? (L.pictures ??= []) : g === 'lessons' ? (L.lessons ??= []) : g === 'deathZones' ? (L.deathZones ??= []) : g === 'ladders' ? (L.ladders ??= []) : g === 'keys' ? (L.keys ??= []) : g === 'chests' ? (L.chests ??= []) : (L.checkpoints ??= [])
 const listOf = (g: Group) => listIn(level.value, g)
 const hazards = () => (level.value.hazards ??= [])
 const entityOf = (e: Entity) => listOf(e.group)[e.i]
@@ -456,6 +467,8 @@ const shownRect = (e: Entity): { x: number; y: number; w: number; h: number } =>
             : e.group === 'stars' ? starBox(level.value.stars![e.i]!)
             : e.group === 'coins' ? coinBox(level.value.coins![e.i]!)
             : e.group === 'medallions' ? starBox(level.value.medallion!)
+            : e.group === 'keys' ? keyBox(level.value.keys![e.i]!)
+            : e.group === 'chests' ? chestBox(level.value.chests![e.i]!)
               : checkpointBox(level.value.checkpoints![e.i]!)
 
 /** A swing's rest point (the middle of its arc) and a circle mover's start: the engine's pose at time 0. */
@@ -607,7 +620,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const r = shownRect(cur)
     const gr = grabRadius()
     if (cur.group === 'arrows' && Math.hypot(p.x - turnHandle(level.value.arrows![cur.i]!).x, p.y - turnHandle(level.value.arrows![cur.i]!).y) <= gr * 1.15) return { sel: cur, handle: 'turn' }
-    if (cur.group !== 'checkpoints' && cur.group !== 'stars' && cur.group !== 'coins' && cur.group !== 'medallions') {
+    if (!POINT_GROUPS.includes(cur.group)) {
       const k = knobOf(cur)
       if (Math.hypot(p.x - k.x, p.y - k.y) <= gr) return { sel: cur, resize: true }
     }
@@ -625,7 +638,7 @@ const hitTest = (p: Vec): { sel: Selection; handle?: HandleKey; resize?: boolean
     const near = nearSmall(p)
     if (near) return { sel: near }
   }
-  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms', 'deathZones', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
+  for (const group of ['medallions', 'keys', 'stars', 'coins', 'chests', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms', 'deathZones', 'winds', 'signs', 'pictures', 'lessons'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) if (inside(localOf(p, { group, i }), shownRect({ group, i }), 3)) return { sel: { type: 'entity', group, i } }
   }
@@ -643,7 +656,7 @@ const nearSmall = (p: Vec): Selection => {
   const sp = level.value.spawn
   const dSpawn = distToRect(p, { x: sp.x - tuning.playerWidth / 2, y: sp.y - tuning.playerHeight, w: tuning.playerWidth, h: tuning.playerHeight })
   if (dSpawn <= bestD) { best = { type: 'spawn' }; bestD = dSpawn }
-  for (const group of ['medallions', 'stars', 'coins', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms'] as Group[]) {
+  for (const group of ['medallions', 'keys', 'stars', 'coins', 'chests', 'checkpoints', 'buttons', 'timers', 'gates', 'arrows', 'hazards', 'ladders', 'platforms'] as Group[]) {
     const list = listOf(group)
     for (let i = list.length - 1; i >= 0; i--) {
       const d = distToRect(localOf(p, { group, i }), shownRect({ group, i }))
@@ -825,6 +838,26 @@ const place = (t: Tool, a: Vec, b: Vec) => {
       sel = { type: 'entity', group: 'deathZones', i: list.length - 1 }
       break
     }
+    case 'key': {
+      // Centred on the click, lying flat; turn it in its properties.
+      const list = (L.keys ??= [])
+      list.push({ x: snapV(a.x), y: snapV(a.y) })
+      sel = { type: 'entity', group: 'keys', i: list.length - 1 }
+      break
+    }
+    case 'chest': {
+      // Standing on the click (a platform's top), holding the default gold and bonus.
+      const list = (L.chests ??= [])
+      list.push({ x: snapV(a.x), y: snapV(a.y) })
+      sel = { type: 'entity', group: 'chests', i: list.length - 1 }
+      break
+    }
+    case 'locked-door': {
+      // Its foot on the click (the floor), standing up; a drag gives it the box.
+      L.platforms.push(dragged ? { x, y, w: w(40), h: h(160), lock: true } : { x: snapV(a.x - 20), y: snapV(a.y) - 160, w: 40, h: 160, lock: true })
+      sel = { type: 'entity', group: 'platforms', i: L.platforms.length - 1 }
+      break
+    }
     case 'checkpoint': {
       const list = (L.checkpoints ??= [])
       list.push({ x: snapV(a.x), y: snapV(a.y) })
@@ -1003,7 +1036,7 @@ const selectionBoxHits = (box: { x: number; y: number; w: number; h: number }): 
   const out: Selection[] = []
   const sp = level.value.spawn
   if (inside({ x: sp.x, y: sp.y - tuning.playerHeight / 2 }, box)) out.push({ type: 'spawn' })
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders', 'keys', 'chests'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       if (inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, box)) out.push({ type: 'entity', group, i })
@@ -1091,7 +1124,7 @@ const onPointerMove = (e: PointerEvent) => {
     return
   }
   if (drag.mode === 'resize') {
-    if (drag.target.group === 'checkpoints' || drag.target.group === 'stars' || drag.target.group === 'coins' || drag.target.group === 'medallions') return
+    if (POINT_GROUPS.includes(drag.target.group)) return
     const ent = entityOf(drag.target)! as PlatformDef
     if (drag.target.group === 'arrows') {
       // An arrow is sized from its centre: the green corner sets half its side.
@@ -1965,7 +1998,7 @@ const setAngle = (pf: { angle?: number }, deg: number) => {
     delete (pf as PlatformDef).dropThrough
   }
 }
-const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen' | 'cut' | 'slippery', on: boolean) => {
+const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen' | 'cut' | 'slippery' | 'lock', on: boolean) => {
   const o = ent as Record<string, unknown>
   if (on) o[key] = true
   else delete o[key]
@@ -2117,13 +2150,28 @@ const setLedge = (p: PlatformDef, key: 'oneWay' | 'dropThrough', on: boolean) =>
 }
 const selectedGate = computed(() => (selected.value?.group === 'gates' ? (selected.value.ent as GateDef) : null))
 const selectedCheckpoint = computed(() => (selected.value?.group === 'checkpoints' ? (selected.value.ent as CheckpointDef) : null))
-const rectKeys = computed(() => (selected.value?.group === 'checkpoints' || selected.value?.group === 'stars' || selected.value?.group === 'coins' || selected.value?.group === 'medallions' || selected.value?.group === 'arrows' ? (['x', 'y'] as const) : (['x', 'y', 'w', 'h'] as const)))
+const selectedKey = computed(() => (selected.value?.group === 'keys' ? (selected.value.ent as KeyDef) : null))
+const selectedChest = computed(() => (selected.value?.group === 'chests' ? (selected.value.ent as ChestDef) : null))
+const setKeyAngle = (k: KeyDef, v: number) => {
+  if (v) k.angle = v as KeyAngle
+  else delete k.angle
+}
+/** A chest's gold or bonus: blank (or the default) keeps the default. */
+const setChestAmount = (c: ChestDef, key: 'gold' | 'bonus', v: string) => {
+  const n = Math.round(Number(v))
+  const def = key === 'gold' ? CHEST_GOLD : CHEST_BONUS
+  if (v.trim() === '' || !Number.isFinite(n) || n === def) delete c[key]
+  else c[key] = Math.max(0, Math.min(CHEST_MAX, n))
+}
+const rectKeys = computed(() => (selected.value && (POINT_GROUPS.includes(selected.value.group) || selected.value.group === 'arrows') ? (['x', 'y'] as const) : (['x', 'y', 'w', 'h'] as const)))
 const selectedKind = computed(() => {
   const s = selected.value
   if (!s) return ''
   if (s.group === 'hazards') return (s.ent as HazardDef).kind
   if (s.group === 'winds') return (s.ent as WindDef).super ? 'super' : 'wind'
-  if (s.group === 'platforms') return (s.ent as PlatformDef).finish ? 'finish' : (s.ent as PlatformDef).door ? 'door' : (s.ent as PlatformDef).cloud ? 'cloud' : 'platform'
+  if (s.group === 'platforms') return (s.ent as PlatformDef).finish ? 'finish' : (s.ent as PlatformDef).door ? 'door' : (s.ent as PlatformDef).lock ? 'lockedDoor' : (s.ent as PlatformDef).cloud ? 'cloud' : 'platform'
+  if (s.group === 'keys') return 'key'
+  if (s.group === 'chests') return 'chest'
   return s.group === 'buttons' ? 'button' : s.group === 'timers' ? 'timer' : s.group === 'gates' ? 'gate' : s.group === 'signs' ? ((s.ent as SignDef).kind === 'float' ? 'sign-float' : 'sign') : s.group === 'arrows' ? 'arrow' : s.group === 'pictures' ? 'picture' : s.group === 'lessons' ? 'lesson' : s.group === 'deathZones' ? 'deathZone' : s.group === 'ladders' ? 'ladder' : s.group === 'stars' ? 'star' : s.group === 'coins' ? 'coin' : s.group === 'medallions' ? 'medallion' : 'checkpoint'
 })
 /** The campaign levels a gate can lead to, for its dropdown. */
@@ -2816,7 +2864,7 @@ const paint = (now: number) => {
   // A camouflaged removable cloud looks like any cloud: the editor marks it with a dashed outline so it is not lost.
   for (const p of world.platforms) if (p.vanish && p.camouflage) strokeRect(ctx, p, 'rgba(255,170,60,0.85)', [5 / s, 4 / s])
   // Off-world things (a lunge resting off-screen) still need an outline to grab.
-  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as Group[]) {
+  for (const group of ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders', 'keys', 'chests'] as Group[]) {
     listOf(group).forEach((_, i) => {
       const r = shownRect({ group, i })
       const off = r.x < 0 || r.y < 0 || r.x + r.w > L.world.w || r.y + r.h > L.world.h
@@ -3017,7 +3065,7 @@ const paint = (now: number) => {
       ctx.fillText(`${deg}°`, rh.x + hs + cssPx(6), rh.y)
       ctx.fillStyle = '#4ade80'
     }
-    if (sel.group !== 'checkpoints' && sel.group !== 'coins') {
+    if (sel.group !== 'checkpoints' && sel.group !== 'coins' && sel.group !== 'keys' && sel.group !== 'chests') {
       const k = knobOf(sel)
       if (coarse.value) {
         // On a finger the knob stands off the corner on a short stalk.
@@ -3516,11 +3564,30 @@ onUnmounted(() => {
               <input class="field num" type="number" min="-180" max="180" step="1" :value="selectedPlatform.angle ?? 0" @change="setAngle(selectedPlatform, +($event.target as HTMLInputElement).value)" />
               <button type="button" class="rot-reset" :aria-label="t('umbrellaEditor.prop.rotationReset')" :title="t('umbrellaEditor.prop.rotationReset')" @click="setAngle(selectedPlatform, 0)">0°</button>
             </div>
+            <label v-if="!selectedPlatform.finish && !selectedPlatform.cloud" class="check" :title="t('umbrellaEditor.prop.lockHint')"><input type="checkbox" :checked="!!selectedPlatform.lock" @change="setFlag(selectedPlatform, 'lock', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.lock') }}</label>
+            <p v-if="selectedPlatform.lock && !selectedPlatform.finish" class="hint">{{ t('umbrellaEditor.prop.lockHint') }}</p>
             <label v-if="!selectedPlatform.finish" class="check" :title="t('umbrellaEditor.prop.slipperyHint')"><input type="checkbox" :checked="!!selectedPlatform.slippery" @change="setFlag(selectedPlatform, 'slippery', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.slippery') }}</label>
             <p v-if="selectedPlatform.slippery && !selectedPlatform.finish" class="hint">{{ t('umbrellaEditor.prop.slipperyHint') }}</p>
             <label v-if="selectedPlatform.cloud && !selectedPlatform.finish" class="check"><input type="checkbox" :checked="!!selectedPlatform.outline" @change="setFlag(selectedPlatform, 'outline', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.cloudOutline') }}</label>
           </template>
 
+          <template v-if="selectedKey">
+            <p class="hint">{{ t('umbrellaEditor.prop.keyHint') }}</p>
+            <label class="row">{{ t('umbrellaEditor.prop.rotation') }}
+              <select class="field" :value="selectedKey.angle ?? 0" @change="setKeyAngle(selectedKey, +($event.target as HTMLSelectElement).value)">
+                <option v-for="a in KEY_ANGLES" :key="a" :value="a">{{ a }}°</option>
+              </select>
+            </label>
+          </template>
+          <template v-if="selectedChest">
+            <p class="hint">{{ t('umbrellaEditor.prop.chestHint') }}</p>
+            <label class="row">{{ t('umbrellaEditor.prop.chestGold') }}
+              <input class="field num" type="number" min="0" :max="CHEST_MAX" step="100" :value="selectedChest.gold ?? CHEST_GOLD" @change="setChestAmount(selectedChest, 'gold', ($event.target as HTMLInputElement).value)" />
+            </label>
+            <label class="row">{{ t('umbrellaEditor.prop.chestBonus') }}
+              <input class="field num" type="number" min="0" :max="CHEST_MAX" step="50" :value="selectedChest.bonus ?? CHEST_BONUS" @change="setChestAmount(selectedChest, 'bonus', ($event.target as HTMLInputElement).value)" />
+            </label>
+          </template>
           <template v-if="selectedLadder">
             <div class="head">{{ t('umbrellaEditor.ladderWarp.title') }}</div>
             <p class="hint">{{ t('umbrellaEditor.ladderWarp.hint') }}</p>

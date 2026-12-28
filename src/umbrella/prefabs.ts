@@ -20,7 +20,7 @@ import { remapLadderLinks } from './ladderWarp'
 import { nextCoinGroup } from './coinGrid'
 import { parseLevel } from './customLevels'
 
-export const PREFAB_GROUPS = ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders'] as const
+export const PREFAB_GROUPS = ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'checkpoints', 'stars', 'coins', 'medallions', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'ladders', 'keys', 'chests'] as const
 export type PrefabGroup = (typeof PREFAB_GROUPS)[number]
 export interface PrefabRef { group: PrefabGroup; i: number }
 type Item = { x: number; y: number; w?: number; h?: number; motion?: Motion } & Record<string, unknown>

@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Atajos de teclado"
     },
     'toolGroup': {
+      'treasures': "Tesoros",
       'layout': "Diseño",
       'currents': "Corrientes",
       'hazards': "Peligros",
@@ -219,6 +220,9 @@ export default {
       'switches': "Interruptores"
     },
     'tool': {
+      'key': "Llave",
+      'locked-door': "Puerta cerrada",
+      'chest': "Cofre del tesoro",
       'select': "Seleccionar / mover",
       'platform': "Plataforma",
       'cloud': "Nube",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Pinchos"
     },
     'toolHint': {
+      'key': "Haz clic para colocar una llave. Al tocarla, sigue al jugador y abre la primera puerta cerrada a la que se acerque.",
+      'locked-door': "Haz clic en el suelo (o arrastra un recuadro) para una puerta que solo abre una llave.",
+      'chest': "Haz clic en una plataforma para poner un cofre: cerca de él, el oro fluye al contador de monedas; al tocarlo paga el resto más una bonificación.",
       'select': "Haz clic para seleccionar y arrastra para mover. La esquina verde cambia el tamaño; los puntos amarillos mueven una ruta.",
       'platform': "Arrastra un recuadro para dibujar una plataforma.",
       'cloud': "Arrastra un recuadro para dibujar una plataforma de nube. Funciona como una plataforma, pero se dibuja como una nube.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "La rueda del ratón hace zoom, arrastrar con el botón central o Alt desplaza, doble clic en vacío ajusta. Clic derecho elimina.",
     'fingerHint': "Pellizca con dos dedos para hacer zoom y desplazar. Toca un objeto para seleccionarlo y arrástralo; arrastra los tiradores redondos y el cuadrado para cambiarlo. Arrastra en el vacío para mover la vista.",
     'kind': {
+      'key': "Llave",
+      'chest': "Cofre del tesoro",
+      'lockedDoor': "Puerta cerrada",
       'platform': "Plataforma",
       'cloud': "Nube",
       'finish': "Plataforma de meta",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "Alejado 3×"
     },
     'prop': {
+      'lock': "Cerrada: una llave la abre",
+      'lockHint': "Sólida hasta que el jugador acerque una llave: la llave vuela a la cerradura y la puerta se desliza.",
+      'keyHint': "Al tocarla, la llave sigue al jugador (dando saltitos) y vuela a la primera puerta cerrada a la que se acerque. Una caída la devuelve; un punto de control la conserva.",
+      'chestGold': "Oro dentro",
+      'chestBonus': "Bonificación al tocarlo",
+      'chestHint': "Cerca del cofre, el oro fluye al contador en 3 segundos; al tocarlo paga el resto más la bonificación. Un cofre de campaña paga una vez por partida guardada.",
       'world': "Tamaño del mundo",
       'worldW': "Ancho",
       'worldH': "Alto",

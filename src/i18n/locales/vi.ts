@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Phím tắt"
     },
     'toolGroup': {
+      'treasures': "Kho báu",
       'layout': "Bố cục",
       'currents': "Luồng gió",
       'hazards': "Nguy hiểm",
@@ -219,6 +220,9 @@ export default {
       'switches': "Công tắc"
     },
     'tool': {
+      'key': "Chìa khóa",
+      'locked-door': "Cửa khóa",
+      'chest': "Rương kho báu",
       'select': "Chọn / di chuyển",
       'platform': "Bục",
       'cloud': "Đám mây",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Gai"
     },
     'toolHint': {
+      'key': "Nhấp để đặt chìa khóa. Khi chạm vào, nó đi theo người chơi và mở cánh cửa khóa đầu tiên cậu đến gần.",
+      'locked-door': "Nhấp lên sàn (hoặc kéo khung) để đặt cánh cửa chỉ chìa khóa mới mở được.",
+      'chest': "Nhấp lên bệ để đặt rương: ở gần, vàng chảy vào bộ đếm xu; chạm vào sẽ nhận phần còn lại cùng tiền thưởng.",
       'select': "Nhấp để chọn, kéo để di chuyển. Góc xanh lá đổi kích thước; chấm vàng di chuyển đường đi.",
       'platform': "Kéo một khung để vẽ bục.",
       'cloud': "Kéo một khung để vẽ nền tảng đám mây. Nó hoạt động như nền tảng, nhưng được vẽ thành đám mây.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Lăn chuột để thu phóng, kéo chuột giữa hoặc Alt-kéo để di chuyển, nhấp đúp chỗ trống để vừa khung. Chuột phải để xóa.",
     'fingerHint': "Chụm hai ngón tay để phóng to và di chuyển. Chạm vào một vật để chọn rồi kéo; kéo các núm tròn và núm vuông để đổi hình dạng. Kéo trên nền trống để dịch chuyển khung nhìn.",
     'kind': {
+      'key': "Chìa khóa",
+      'chest': "Rương kho báu",
+      'lockedDoor': "Cửa khóa",
       'platform': "Bục",
       'cloud': "Đám mây",
       'finish': "Bục đích",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "thu nhỏ 3×"
     },
     'prop': {
+      'lock': "Đã khóa: chìa khóa mở được",
+      'lockHint': "Không đi qua được cho đến khi người chơi mang chìa khóa tới gần: chìa khóa bay vào ổ và cửa trượt mở.",
+      'keyHint': "Khi chạm vào, chìa khóa đi theo người chơi (nhảy tưng tưng) và bay vào cánh cửa khóa đầu tiên cậu đến gần. Rơi xuống sẽ đưa nó về chỗ cũ; điểm lưu giữ lại nó.",
+      'chestGold': "Vàng bên trong",
+      'chestBonus': "Thưởng khi chạm",
+      'chestHint': "Ở gần rương, vàng chảy vào bộ đếm trong 3 giây; chạm vào sẽ nhận phần còn lại cùng tiền thưởng. Rương trong chiến dịch chỉ trả một lần cho mỗi bản lưu.",
       'world': "Kích thước thế giới",
       'worldW': "Rộng",
       'worldH': "Cao",

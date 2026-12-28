@@ -8,6 +8,8 @@
 // (tests/umbrella/vectorGolden.test.ts pins the vector path call for call).
 
 import { channelOn, channelRushed, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
+import { drawChest, drawKeyRun, drawLockedDoor } from './treasureArt'
+import { chestFrame } from './treasures'
 import { drawPrickbait, drawPweeg, drawUmbrella, drawWalldorf, heldAt, type PweegLook, type PweegPose } from './characters'
 import type { Tuning } from './tuning'
 import { spikeAngle } from './spikeGeometry'
@@ -1873,6 +1875,9 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   ;(w.level.stars ?? []).forEach((st, i) => { if (!w.starsGot[i]) drawStar(ctx, st, false, w.time, i * 1.7) })
   ;(w.level.coins ?? []).forEach((c, i) => { if (!w.coinsGot[i]) drawCoin(ctx, c, w.time) })
   if (w.level.medallion && !w.medallionGot) drawMedallion(ctx, w.level.medallion, false, w.time)
+  // Treasures: chests (their heap sinks as the gold streams out), then keys (lying, following, flying into a lock).
+  ;(w.level.chests ?? []).forEach((c, i) => drawChest(ctx, c, chestFrame(w.chests[i], c), w.time))
+  w.keys.forEach((k, i) => drawKeyRun(ctx, k, w.level.keys?.[i]?.angle ?? 0, w.time))
 
   // Zoomed-out levels scale the labels back up so they stay readable.
   const zoomOut = (w.level.view?.w ?? w.level.world.w) / 1280
@@ -1889,6 +1894,8 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     ctx.restore()
   }
   const drawPlatform = (p: Platform): void => {
+    // A locked door (treasures.ts): its own slab and lock plate, sliding away once a key opens it.
+    if (p.lock && !p.finish) { drawLockedDoor(ctx, p, w.time); return }
     // A removable cloud is always the puffs (the painted platform sheets never draw it).
     if (isVanishCloud(p) && p.camouflage) {
       // Looks like the normal cloud, painted build included; only touching it shows it melts.

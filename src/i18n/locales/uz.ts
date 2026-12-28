@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Klaviatura yorliqlari"
     },
     'toolGroup': {
+      'treasures': "Xazinalar",
       'layout': "Joylashuv",
       'currents': "Oqimlar",
       'hazards': "Xavflar",
@@ -219,6 +220,9 @@ export default {
       'switches': "Kalitlar"
     },
     'tool': {
+      'key': "Kalit",
+      'locked-door': "Qulflangan eshik",
+      'chest': "Xazina sandig‘i",
       'select': "Tanlash / surish",
       'platform': "Platforma",
       'cloud': "Bulut",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Tikanlar"
     },
     'toolHint': {
+      'key': "Kalit qo‘yish uchun bosing. Unga tegilsa, o‘yinchiga ergashadi va u yaqinlashgan birinchi qulflangan eshikni ochadi.",
+      'locked-door': "Faqat kalit ochadigan eshik qo‘yish uchun polni bosing (yoki ramka torting).",
+      'chest': "Sandiq qo‘yish uchun platformani bosing: yonida oltin tangalar hisoblagichiga oqadi; tegish qolganini va bonusni to‘laydi.",
       'select': "Tanlash uchun bosing, surish uchun torting. Yashil burchak o‘lchamni o‘zgartiradi; sariq nuqtalar yo‘lni suradi.",
       'platform': "Platforma chizish uchun ramka torting.",
       'cloud': "Bulut platformasini chizish uchun to'rtburchakni suring. U platforma kabi ishlaydi, lekin bulut shaklida chiziladi.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Sichqoncha g‘ildiragi — masshtab, o‘rta tugma yoki Alt bilan tortish — surish, bo‘sh joyni ikki marta bosish — moslash. O‘ng tugma o‘chiradi.",
     'fingerHint': "Kattalashtirish va siljitish uchun ikki barmoq bilan chimchilang. Tanlash uchun narsaga tegib, so‘ng sudrang; shaklini o‘zgartirish uchun yumaloq va to‘rtburchak tutqichlarni sudrang. Ko‘rinishni siljitish uchun bo‘sh joyni sudrang.",
     'kind': {
+      'key': "Kalit",
+      'chest': "Xazina sandig‘i",
+      'lockedDoor': "Qulflangan eshik",
       'platform': "Platforma",
       'cloud': "Bulut",
       'finish': "Marra platformasi",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "3× uzoqlashtirilgan"
     },
     'prop': {
+      'lock': "Qulflangan: uni kalit ochadi",
+      'lockHint': "O‘yinchi kalitni yaqinlashtirguncha qattiq: kalit qulfga uchadi va eshik surilib ochiladi.",
+      'keyHint': "Tegilgan kalit o‘yinchiga (sakrab) ergashadi va u yaqinlashgan birinchi qulflangan eshikka uchadi. Yiqilish uni joyiga qaytaradi; nazorat nuqtasi saqlaydi.",
+      'chestGold': "Ichidagi oltin",
+      'chestBonus': "Tegish uchun bonus",
+      'chestHint': "Sandiq yonida oltin 3 soniyada hisoblagichga oqadi; tegish qolganini va bonusni to‘laydi. Kampaniya sandig‘i har saqlashda bir marta to‘laydi.",
       'world': "Dunyo o‘lchami",
       'worldW': "Eni",
       'worldH': "Bo‘yi",

@@ -75,6 +75,8 @@ export interface PlatformDef {
    *  is solid along its slanted faces; a finish pad is never turned. */
   angle?: number
   motion?: Motion
+  /** A locked door (treasures.ts): solid until a carried key reaches it; then it slides up into its lintel. */
+  lock?: boolean
   /** A slippery slope (a turned platform): he can neither stand nor walk on it and slides down its face, counted as in
    *  the air, so the umbrella can open and float him off. No effect on an upright platform. */
   slippery?: boolean
@@ -194,6 +196,17 @@ export interface StarDef { x: number; y: number; shape?: CollectShape }
  *  out again on every run of the level). `group`: coins placed together in the editor (one drag) share a number, so a
  *  click there selects them all. Absent: a coin of its own. */
 export interface CoinDef { x: number; y: number; group?: number }
+
+/** A key (treasures.ts) centred on (x, y), lying turned by `angle` (0, 90, 180, 270°; absent: 0): touched, it follows the
+ *  player and opens the first locked door he comes near. */
+export interface KeyDef { x: number; y: number; angle?: KeyAngle }
+export type KeyAngle = 0 | 90 | 180 | 270
+export const KEY_ANGLES: KeyAngle[] = [0, 90, 180, 270]
+/** A treasure chest (treasures.ts) standing on (x, y): near it, its `gold` streams into the coin counter; touched, it pays
+ *  the rest plus its `bonus`. Absent: 5000 and 500. */
+export interface ChestDef { x: number; y: number; gold?: number; bonus?: number }
+/** The most gold (or bonus) one chest may hold. */
+export const CHEST_MAX = 99_999
 /** At most this many coins in one level (a shared level is untrusted, and a drag in the editor stops here too). */
 export const MAX_COINS = 2000
 
@@ -372,6 +385,9 @@ export interface LevelDef {
   stars?: StarDef[]
   /** Common coins: the wallet's (absent: none). */
   coins?: CoinDef[]
+  /** Keys and treasure chests (treasures.ts; absent: none). */
+  keys?: KeyDef[]
+  chests?: ChestDef[]
   /** The level's one medallion coin (absent: none). */
   medallion?: MedallionDef
   gates?: GateDef[]

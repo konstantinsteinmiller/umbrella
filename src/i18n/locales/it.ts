@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Scorciatoie da tastiera"
     },
     'toolGroup': {
+      'treasures': "Tesori",
       'layout': "Layout",
       'currents': "Correnti",
       'hazards': "Pericoli",
@@ -219,6 +220,9 @@ export default {
       'switches': "Interruttori"
     },
     'tool': {
+      'key': "Chiave",
+      'locked-door': "Porta chiusa a chiave",
+      'chest': "Forziere",
       'select': "Seleziona / sposta",
       'platform': "Piattaforma",
       'cloud': "Nuvola",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Spuntoni"
     },
     'toolHint': {
+      'key': "Fai clic per posare una chiave. Toccata, segue il giocatore e apre la prima porta chiusa a cui si avvicina.",
+      'locked-door': "Fai clic sul pavimento (o trascina un riquadro) per una porta che si apre solo con una chiave.",
+      'chest': "Fai clic su una piattaforma per mettervi un forziere: vicino a esso l’oro fluisce nel contatore di monete; toccarlo paga il resto più un bonus.",
       'select': "Clicca per selezionare, trascina per spostare. L'angolo verde ridimensiona; i punti gialli spostano un percorso.",
       'platform': "Trascina un riquadro per disegnare una piattaforma.",
       'cloud': "Trascina un riquadro per disegnare una piattaforma nuvola. Si gioca come una piattaforma, ma è disegnata come una nuvola.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "La rotella zooma, trascina col tasto centrale o con Alt per spostare, doppio clic sul vuoto per adattare. Il tasto destro elimina.",
     'fingerHint': "Pizzica con due dita per zoomare e spostare. Tocca un oggetto per selezionarlo, poi trascinalo; trascina le maniglie rotonde e quella quadrata per modificarlo. Trascina sul vuoto per spostare la vista.",
     'kind': {
+      'key': "Chiave",
+      'chest': "Forziere",
+      'lockedDoor': "Porta chiusa a chiave",
       'platform': "Piattaforma",
       'cloud': "Nuvola",
       'finish': "Piattaforma d'arrivo",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "zoom indietro 3×"
     },
     'prop': {
+      'lock': "Chiusa: la apre una chiave",
+      'lockHint': "Solida finché il giocatore non avvicina una chiave: la chiave vola nella serratura e la porta scorre via.",
+      'keyHint': "Toccata, la chiave segue il giocatore (saltellando) e vola nella prima porta chiusa a cui si avvicina. Una caduta la rimette a posto; un checkpoint la conserva.",
+      'chestGold': "Oro dentro",
+      'chestBonus': "Bonus al tocco",
+      'chestHint': "Vicino al forziere l’oro fluisce nel contatore in 3 secondi; toccarlo paga il resto più il bonus. Un forziere della campagna paga una volta per salvataggio.",
       'world': "Dimensione del mondo",
       'worldW': "Larghezza",
       'worldH': "Altezza",

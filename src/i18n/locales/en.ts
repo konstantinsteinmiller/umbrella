@@ -214,6 +214,7 @@ export default {
       'shortcuts': "Keyboard shortcuts"
     },
     'toolGroup': {
+      'treasures': "Treasures",
       'layout': "Layout",
       'currents': "Currents",
       'hazards': "Hazards",
@@ -222,6 +223,9 @@ export default {
       'switches': "Switches"
     },
     'tool': {
+      'key': "Key",
+      'locked-door': "Locked door",
+      'chest': "Treasure chest",
       'select': "Select / move",
       'platform': "Platform",
       'cloud': "Cloud",
@@ -254,6 +258,9 @@ export default {
       'spikes': "Spikes"
     },
     'toolHint': {
+      'key': "Click to place a key. Touched, it follows the player and opens the first locked door he comes near.",
+      'locked-door': "Click on the floor (or drag a box) for a door that only a key opens.",
+      'chest': "Click on a platform to stand a treasure chest there: near it the gold streams into the coin counter; touching it pays the rest plus a bonus.",
       'select': "Click to select, drag to move. The green corner resizes; yellow dots move a path.",
       'platform': "Drag a box to draw a platform.",
       'cloud': "Drag a box to draw a cloud platform. It plays like a platform, but is drawn as a cloud.",
@@ -288,6 +295,9 @@ export default {
     'canvasHint': "Mouse wheel zooms, middle-drag or Alt-drag pans, double-click empty space to fit. Right-click deletes.",
     'fingerHint': "Pinch with two fingers to zoom and pan. Tap a thing to select it, then drag it; drag the round knobs and the square one to reshape it. Drag empty ground to move the view.",
     'kind': {
+      'key': "Key",
+      'chest': "Treasure chest",
+      'lockedDoor': "Locked door",
       'platform': "Platform",
       'cloud': "Cloud",
       'finish': "Finish platform",
@@ -332,6 +342,12 @@ export default {
       'zoom3': "3× zoomed out"
     },
     'prop': {
+      'lock': "Locked: a key opens it",
+      'lockHint': "Solid until the player brings a key near it: the key flies into the lock and the door slides open.",
+      'keyHint': "Touched, the key follows the player (hopping) and flies into the first locked door he comes near. A fall puts it back; a checkpoint keeps it.",
+      'chestGold': "Gold inside",
+      'chestBonus': "Bonus for touching it",
+      'chestHint': "Near the chest the gold streams into the coin counter over 3 seconds; touching it pays the rest plus the bonus. A campaign chest pays once per save.",
       'world': "World size",
       'worldW': "Width",
       'worldH': "Height",

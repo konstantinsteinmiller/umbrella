@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Skróty klawiszowe"
     },
     'toolGroup': {
+      'treasures': "Skarby",
       'layout': "Układ",
       'currents': "Prądy",
       'hazards': "Zagrożenia",
@@ -219,6 +220,9 @@ export default {
       'switches': "Przełączniki"
     },
     'tool': {
+      'key': "Klucz",
+      'locked-door': "Zamknięte drzwi",
+      'chest': "Skrzynia skarbów",
       'select': "Zaznacz / przesuń",
       'platform': "Platforma",
       'cloud': "Chmura",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Kolce"
     },
     'toolHint': {
+      'key': "Kliknij, aby położyć klucz. Dotknięty podąża za graczem i otwiera pierwsze zamknięte drzwi, do których ten się zbliży.",
+      'locked-door': "Kliknij podłogę (lub przeciągnij ramkę), aby dodać drzwi otwierane tylko kluczem.",
+      'chest': "Kliknij platformę, aby postawić na niej skrzynię: w jej pobliżu złoto spływa do licznika monet; dotknięcie wypłaca resztę i premię.",
       'select': "Kliknij, aby zaznaczyć, przeciągnij, aby przesunąć. Zielony róg zmienia rozmiar; żółte kropki przesuwają ścieżkę.",
       'platform': "Przeciągnij prostokąt, aby narysować platformę.",
       'cloud': "Przeciągnij prostokąt, aby narysować platformę-chmurę. Działa jak platforma, ale wygląda jak chmura.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Kółko myszy przybliża, środkowy przycisk lub Alt z przeciąganiem przesuwa widok, dwuklik w pustym miejscu dopasowuje. Prawy przycisk usuwa.",
     'fingerHint': "Ściągnij dwoma palcami, aby przybliżać i przesuwać. Dotknij obiektu, aby go zaznaczyć, i przeciągnij; przeciągaj okrągłe uchwyty i kwadratowy, aby zmienić jego kształt. Przeciągnięcie po pustym miejscu przesuwa widok.",
     'kind': {
+      'key': "Klucz",
+      'chest': "Skrzynia skarbów",
+      'lockedDoor': "Zamknięte drzwi",
       'platform': "Platforma",
       'cloud': "Chmura",
       'finish': "Platforma mety",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "oddalenie 3×"
     },
     'prop': {
+      'lock': "Zamknięte: otwiera je klucz",
+      'lockHint': "Lite, dopóki gracz nie przyniesie klucza: klucz wlatuje do zamka, a drzwi się rozsuwają.",
+      'keyHint': "Dotknięty klucz podąża za graczem (podskakując) i wlatuje do pierwszych zamkniętych drzwi, do których ten się zbliży. Upadek go odkłada; punkt kontrolny go zachowuje.",
+      'chestGold': "Złoto w środku",
+      'chestBonus': "Premia za dotknięcie",
+      'chestHint': "Przy skrzyni złoto spływa do licznika w 3 sekundy; dotknięcie wypłaca resztę i premię. Skrzynia w kampanii płaci raz na zapis.",
       'world': "Rozmiar świata",
       'worldW': "Szerokość",
       'worldH': "Wysokość",

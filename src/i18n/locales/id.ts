@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Pintasan keyboard"
     },
     'toolGroup': {
+      'treasures': "Harta karun",
       'layout': "Tata letak",
       'currents': "Arus",
       'hazards': "Bahaya",
@@ -219,6 +220,9 @@ export default {
       'switches': "Saklar"
     },
     'tool': {
+      'key': "Kunci",
+      'locked-door': "Pintu terkunci",
+      'chest': "Peti harta",
       'select': "Pilih / pindah",
       'platform': "Platform",
       'cloud': "Awan",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Duri"
     },
     'toolHint': {
+      'key': "Klik untuk menaruh kunci. Saat disentuh, kunci mengikuti pemain dan membuka pintu terkunci pertama yang didekatinya.",
+      'locked-door': "Klik di lantai (atau seret kotak) untuk pintu yang hanya bisa dibuka kunci.",
+      'chest': "Klik di platform untuk menaruh peti: di dekatnya emas mengalir ke penghitung koin; menyentuhnya membayar sisanya plus bonus.",
       'select': "Klik untuk memilih, seret untuk memindah. Sudut hijau mengubah ukuran; titik kuning memindah lintasan.",
       'platform': "Seret kotak untuk menggambar platform.",
       'cloud': "Seret kotak untuk menggambar platform awan. Berfungsi seperti platform, tetapi digambar sebagai awan.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Roda mouse untuk zoom, seret tombol tengah atau Alt untuk menggeser, klik ganda di area kosong untuk menyesuaikan. Klik kanan menghapus.",
     'fingerHint': "Cubit dengan dua jari untuk zoom dan menggeser. Ketuk objek untuk memilihnya, lalu seret; seret gagang bulat dan gagang persegi untuk mengubah bentuknya. Seret di area kosong untuk menggeser tampilan.",
     'kind': {
+      'key': "Kunci",
+      'chest': "Peti harta",
+      'lockedDoor': "Pintu terkunci",
       'platform': "Platform",
       'cloud': "Awan",
       'finish': "Platform finis",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "diperkecil 3×"
     },
     'prop': {
+      'lock': "Terkunci: dibuka dengan kunci",
+      'lockHint': "Padat sampai pemain membawa kunci ke dekatnya: kunci terbang ke lubang kunci dan pintu bergeser terbuka.",
+      'keyHint': "Saat disentuh, kunci mengikuti pemain (melompat-lompat) dan terbang ke pintu terkunci pertama yang didekatinya. Jatuh mengembalikannya; checkpoint menyimpannya.",
+      'chestGold': "Emas di dalam",
+      'chestBonus': "Bonus saat disentuh",
+      'chestHint': "Di dekat peti, emas mengalir ke penghitung dalam 3 detik; menyentuhnya membayar sisanya plus bonus. Peti kampanye membayar sekali per simpanan.",
       'world': "Ukuran dunia",
       'worldW': "Lebar",
       'worldH': "Tinggi",

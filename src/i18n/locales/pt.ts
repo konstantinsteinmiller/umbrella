@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Atalhos de teclado"
     },
     'toolGroup': {
+      'treasures': "Tesouros",
       'layout': "Layout",
       'currents': "Correntes",
       'hazards': "Perigos",
@@ -219,6 +220,9 @@ export default {
       'switches': "Interruptores"
     },
     'tool': {
+      'key': "Chave",
+      'locked-door': "Porta trancada",
+      'chest': "Baú do tesouro",
       'select': "Selecionar / mover",
       'platform': "Plataforma",
       'cloud': "Nuvem",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Espinhos"
     },
     'toolHint': {
+      'key': "Clique para colocar uma chave. Ao ser tocada, segue o jogador e abre a primeira porta trancada de que ele se aproximar.",
+      'locked-door': "Clique no chão (ou arraste uma caixa) para uma porta que só uma chave abre.",
+      'chest': "Clique numa plataforma para pôr um baú: perto dele o ouro flui para o contador de moedas; tocá-lo paga o resto mais um bônus.",
       'select': "Clique para selecionar, arraste para mover. O canto verde redimensiona; os pontos amarelos movem um trajeto.",
       'platform': "Arraste uma caixa para desenhar uma plataforma.",
       'cloud': "Arraste uma caixa para desenhar uma plataforma de nuvem. Funciona como uma plataforma, mas é desenhada como uma nuvem.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "A roda do mouse dá zoom, arrastar com o botão do meio ou Alt move a vista, clique duplo no vazio ajusta. Botão direito exclui.",
     'fingerHint': "Faça o gesto de pinça com dois dedos para ampliar e mover. Toque num objeto para selecioná-lo e arraste-o; arraste as alças redondas e a quadrada para alterá-lo. Arraste no vazio para mover a vista.",
     'kind': {
+      'key': "Chave",
+      'chest': "Baú do tesouro",
+      'lockedDoor': "Porta trancada",
       'platform': "Plataforma",
       'cloud': "Nuvem",
       'finish': "Plataforma de chegada",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "3× mais afastado"
     },
     'prop': {
+      'lock': "Trancada: uma chave a abre",
+      'lockHint': "Sólida até o jogador trazer uma chave para perto: a chave voa para a fechadura e a porta desliza.",
+      'keyHint': "Ao ser tocada, a chave segue o jogador (saltitando) e voa para a primeira porta trancada de que ele se aproximar. Uma queda a devolve; um checkpoint a mantém.",
+      'chestGold': "Ouro dentro",
+      'chestBonus': "Bônus ao tocar",
+      'chestHint': "Perto do baú o ouro flui para o contador em 3 segundos; tocá-lo paga o resto mais o bônus. Um baú da campanha paga uma vez por jogo salvo.",
       'world': "Tamanho do mundo",
       'worldW': "Largura",
       'worldH': "Altura",

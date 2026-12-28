@@ -5,6 +5,7 @@
 
 import { boxHitsSpikes } from './spikeGeometry'
 import { parseLives, stompsOf } from './levels'
+import { freshChests, freshKeys, stepTreasures, type ChestRun, type KeyRun, type KeyState, type Payout } from './treasures'
 import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLink, ladderWarpTrigger, placeOnLadder, wholeInView, type LadderWarpRun } from './ladderWarp'
 import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LadderDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
@@ -36,6 +37,8 @@ export interface Platform extends PlatformDef {
   mt?: number
   /** A countdown door's full height (its `h` shrinks while it is open and lowering). */
   fullH?: number
+  /** A locked door: when a key opened it (world time); absent: still locked. */
+  unlockedAt?: number
 }
 
 export interface Hazard extends HazardDef {
@@ -163,6 +166,10 @@ export interface World {
   gate: number
   /** Per gate: its channel was on last tick (a channel-fired Player Warp fires as the channel turns on). */
   gateChannel: boolean[]
+  /** Keys and treasure chests as they are now (treasures.ts), and the coins they paid out this tick (emptied every tick). */
+  keys: KeyRun[]
+  chests: ChestRun[]
+  paid?: Payout[]
   /** A ladder warp under way (ladderWarp.ts): the fade, then his climb on the other ladder. Absent: none. */
   ladderWarp?: LadderWarpRun
   /** What the camera shows (world units), set by the scene each frame: a ladder warp gives the controls back once he is
@@ -197,6 +204,8 @@ export type GameEvent = 'open' | 'close' | 'break' | 'land' | 'win' | 'splat' | 
   | 'door-rush'
   /** A ladder warp: set off (the fade begins), and the moment he is put on the other ladder (the camera jumps). */
   | 'ladder-warp' | 'ladder-arrive'
+  /** Treasures: a key picked up, a locked door opened by one, a chest touched (its payouts are in World.paid). */
+  | 'key' | 'unlock' | 'chest'
 
 /** Is this button channel on right now? */
 export const channelOn = (w: World, channel: number | undefined): boolean =>
@@ -341,7 +350,9 @@ export const inDeathZone = (pl: { x: number; y: number; w: number; h: number }, 
 
 /** A switched platform is solid (and drawn) only while its channel says so. */
 export const platformActive = (w: World, p: PlatformDef): boolean =>
-  p.closing && p.channel !== undefined
+  p.lock && (p as Platform).unlockedAt !== undefined
+    ? false
+    : p.closing && p.channel !== undefined
     ? p.h > 0.5
     : !isVanishCloud(p) && (p.channel === undefined || !!p.switchMotion || channelOn(w, p.channel) !== !!p.whenOff)
 
@@ -468,6 +479,11 @@ export interface WorldOptions {
   puffs?: Record<number, number[]>
   /** Start with the feet here instead of the spawn (coming back out of a gate). */
   at?: { x: number; y: number }
+  /** Treasures kept across a checkpoint revive: each key's state, the doors keys opened, each chest's gold. A chest's gold
+   *  is also how a campaign level remembers a looted chest (once per save). */
+  keys?: KeyState[]
+  doors?: number[]
+  chests?: { left: number; open: boolean }[]
 }
 /** The highest the player's top can go (world px): below the top bar, which covers the first ~50 px of the view. */
 export const CEILING_Y = 56
@@ -488,8 +504,10 @@ const freshPuffs = (level: LevelDef, kept?: Record<number, number[]>): Record<nu
   return out
 }
 export const createWorld = (level: LevelDef, size = { w: PLAYER_W, h: PLAYER_H }, checkpoint = -1, opts: WorldOptions = {}): World => {
-  const platforms = level.platforms.map((p) => ({ ...p, dx: 0, dy: 0, ...(p.closing && p.channel !== undefined && !p.motion ? { fullH: p.h } : {}) }))
+  const platforms: Platform[] = level.platforms.map((p) => ({ ...p, dx: 0, dy: 0, ...(p.closing && p.channel !== undefined && !p.motion ? { fullH: p.h } : {}) }))
   for (const p of platforms) placeMover(p, 0)
+  // Doors a key opened before a checkpoint revive stay open (long since slid away).
+  for (const i of opts.doors ?? []) if (platforms[i]?.lock) platforms[i]!.unlockedAt = -1e9
   const hazards = (level.hazards ?? []).map((h) => ({ ...h, dx: 0, dy: 0 }))
   for (const h of hazards) placeMover(h, 0)
   const cp = level.checkpoints?.[checkpoint]
@@ -518,6 +536,8 @@ export const createWorld = (level: LevelDef, size = { w: PLAYER_W, h: PLAYER_H }
     gateInside: (level.gates ?? []).map(() => open),
     gate: -1,
     gateChannel: (level.gates ?? []).map(() => false),
+    keys: freshKeys(level.keys, opts.keys, start),
+    chests: freshChests(level.chests, opts.chests),
     moved: false,
     level,
     time: 0,
@@ -794,6 +814,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   const events: GameEvent[] = []
   // A fresh list per tick (never emptied in place: a headless fork of this world shares the array).
   if (w.started) w.started = undefined
+  if (w.paid) w.paid = undefined
   // ── A ladder warp: the world holds still through the fade (he is moved at its darkest); then he climbs on by himself
   //    until he is wholly on screen, and the controls are his again. ──
   const lw = w.ladderWarp
@@ -1533,6 +1554,8 @@ pl.standing = standing
       events.push('medallion')
     }
   }
+  // Keys, locked doors and treasure chests (treasures.ts).
+  if (w.keys.length || w.chests.length) stepTreasures(w, dt, events as string[])
   // Removable clouds: every puff the body or the open canopy touches is wiped away (nothing is blocked), for good or,
   // with `returnAfter`, until the player has been away from the cloud that many seconds. A turned cloud is tested in its own frame.
   {

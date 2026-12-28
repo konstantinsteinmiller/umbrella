@@ -211,6 +211,7 @@ export default {
       'shortcuts': "键盘快捷键"
     },
     'toolGroup': {
+      'treasures': "宝藏",
       'layout': "布局",
       'currents': "气流",
       'hazards': "危险",
@@ -219,6 +220,9 @@ export default {
       'switches': "开关"
     },
     'tool': {
+      'key': "钥匙",
+      'locked-door': "上锁的门",
+      'chest': "宝箱",
       'select': "选择 / 移动",
       'platform': "平台",
       'cloud': "云朵",
@@ -251,6 +255,9 @@ export default {
       'spikes': "尖刺"
     },
     'toolHint': {
+      'key': "点击放置钥匙。碰到后它会跟随玩家，并打开玩家靠近的第一扇上锁的门。",
+      'locked-door': "点击地面（或拖出方框）放置只有钥匙能打开的门。",
+      'chest': "点击平台放置宝箱：靠近时金币会流入金币计数器；碰到宝箱可获得剩余金币和奖励。",
       'select': "点击选择，拖动移动。绿色角调整大小；黄色圆点移动路径。",
       'platform': "拖出一个框来绘制平台。",
       'cloud': "拖出一个方框来绘制云朵平台。它的玩法与普通平台相同，只是外观是云朵。",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "滚轮缩放，中键拖动或 Alt 拖动平移，双击空白处适应窗口。右键删除。",
     'fingerHint': "双指捏合可缩放和平移。点按物体选中后拖动；拖动圆形和方形手柄可改变其形状。拖动空白处可移动视图。",
     'kind': {
+      'key': "钥匙",
+      'chest': "宝箱",
+      'lockedDoor': "上锁的门",
       'platform': "平台",
       'cloud': "云朵",
       'finish': "终点平台",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "缩小 3×"
     },
     'prop': {
+      'lock': "上锁：用钥匙打开",
+      'lockHint': "在玩家把钥匙带到附近之前无法通过：钥匙飞进锁孔，门随即滑开。",
+      'keyHint': "碰到的钥匙会（蹦跳着）跟随玩家，并飞进玩家靠近的第一扇上锁的门。摔落会让它回到原处；检查点会保留它。",
+      'chestGold': "箱内金币",
+      'chestBonus': "碰到时的奖励",
+      'chestHint': "靠近宝箱时，金币会在 3 秒内流入计数器；碰到宝箱可获得剩余金币和奖励。战役中的宝箱每个存档只给一次。",
       'world': "世界大小",
       'worldW': "宽度",
       'worldH': "高度",

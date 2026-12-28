@@ -211,6 +211,7 @@ export default {
       'shortcuts': "Sneltoetsen"
     },
     'toolGroup': {
+      'treasures': "Schatten",
       'layout': "Indeling",
       'currents': "Stromingen",
       'hazards': "Gevaren",
@@ -219,6 +220,9 @@ export default {
       'switches': "Schakelaars"
     },
     'tool': {
+      'key': "Sleutel",
+      'locked-door': "Afgesloten deur",
+      'chest': "Schatkist",
       'select': "Selecteren / verplaatsen",
       'platform': "Platform",
       'cloud': "Wolk",
@@ -251,6 +255,9 @@ export default {
       'spikes': "Stekels"
     },
     'toolHint': {
+      'key': "Klik om een sleutel te plaatsen. Aangeraakt volgt hij de speler en opent hij de eerste afgesloten deur waar die bij komt.",
+      'locked-door': "Klik op de vloer (of sleep een kader) voor een deur die alleen een sleutel opent.",
+      'chest': "Klik op een platform om er een schatkist neer te zetten: in de buurt stroomt het goud naar de muntenteller; aanraken betaalt de rest plus een bonus.",
       'select': "Klik om te selecteren, sleep om te verplaatsen. De groene hoek wijzigt de grootte; gele stippen verplaatsen een pad.",
       'platform': "Sleep een vak om een platform te tekenen.",
       'cloud': "Sleep een kader om een wolkenplatform te tekenen. Het speelt als een platform, maar wordt als wolk getekend.",
@@ -285,6 +292,9 @@ export default {
     'canvasHint': "Muiswiel zoomt, met middelste knop of Alt slepen verschuift, dubbelklik op lege ruimte past in. Rechtsklik verwijdert.",
     'fingerHint': "Knijp met twee vingers om te zoomen en te verschuiven. Tik op een object om het te selecteren en sleep het; sleep de ronde grepen en de vierkante om het aan te passen. Sleep over lege ruimte om de weergave te verschuiven.",
     'kind': {
+      'key': "Sleutel",
+      'chest': "Schatkist",
+      'lockedDoor': "Afgesloten deur",
       'platform': "Platform",
       'cloud': "Wolk",
       'finish': "Finishplatform",
@@ -329,6 +339,12 @@ export default {
       'zoom3': "3× uitgezoomd"
     },
     'prop': {
+      'lock': "Afgesloten: een sleutel opent hem",
+      'lockHint': "Massief tot de speler er een sleutel bij brengt: de sleutel vliegt in het slot en de deur schuift open.",
+      'keyHint': "Aangeraakt volgt de sleutel de speler (huppelend) en vliegt hij in de eerste afgesloten deur waar die bij komt. Een val legt hem terug; een checkpoint houdt hem.",
+      'chestGold': "Goud erin",
+      'chestBonus': "Bonus bij aanraken",
+      'chestHint': "Bij de kist stroomt het goud in 3 seconden naar de muntenteller; aanraken betaalt de rest plus de bonus. Een campagnekist betaalt één keer per opslag.",
       'world': "Wereldgrootte",
       'worldW': "Breedte",
       'worldH': "Hoogte",

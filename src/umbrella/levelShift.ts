@@ -7,7 +7,7 @@
 import type { LevelDef, Motion } from './levels'
 import { translateMotion } from './prefabs'
 
-const LISTS = ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'ladders', 'checkpoints', 'stars', 'coins', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones'] as const
+const LISTS = ['platforms', 'winds', 'hazards', 'buttons', 'timers', 'ladders', 'checkpoints', 'stars', 'coins', 'gates', 'signs', 'arrows', 'pictures', 'lessons', 'deathZones', 'keys', 'chests'] as const
 
 /** Moves everything in the level by (dx, dy) world units. */
 export const shiftLevel = (L: LevelDef, dx: number, dy: number): void => {
