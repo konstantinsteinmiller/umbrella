@@ -23,38 +23,43 @@ const floating = (l: LevelDef, x: number, y: number, vy = T.floatSpeed): World =
 
 describe('Up boost (Up / W held in the air, umbrella open)', () => {
   const updraft: WindDef = { x: 0, y: 0, w: 800, h: 1400, dir: 'up', speed: 300 }
-  it('carries him up an updraft faster, by at most upBoostCap', () => {
+  it('slows a float down by exactly +5 px/s while held, and letting go floats down normally again', () => {
+    expect(T.upBoost).toBe(5)
+    const w = floating(level([]), 400, 300)
+    run(w, 1.5, UP)
+    expect(w.player.vy).toBeCloseTo(T.floatSpeed - 5, 3)
+    run(w, 1)
+    expect(w.player.vy).toBeCloseTo(T.floatSpeed, 3)
+  })
+  it('never builds up past the +5 cap, however long it is held', () => {
+    expect(T.upBoostCap).toBe(5)
+    const w = floating(level([]), 400, 300)
+    let slowest = Infinity
+    run(w, 3, UP, (x) => { slowest = Math.min(slowest, x.player.vy) })
+    expect(slowest).toBeGreaterThanOrEqual(T.floatSpeed - T.upBoostCap - 1e-6)
+    // A bigger upBoost is still held to the cap.
+    const big = floating(level([]), 400, 300)
+    for (let i = 0; i < 180; i++) step(big, UP, DT, { ...T, upBoost: 50 })
+    expect(big.player.vy).toBeCloseTo(T.floatSpeed - T.upBoostCap, 3)
+  })
+  it('rises in an updraft 5 px/s faster than the current alone', () => {
+    const updraft: WindDef = { x: 0, y: 0, w: 800, h: 1400, dir: 'up', speed: 300 }
     const plain = floating(level([], [updraft]), 400, 1000)
     const boosted = floating(level([], [updraft]), 400, 1000)
-    run(plain, 0.8)
-    run(boosted, 0.8, UP)
-    expect(boosted.player.y).toBeLessThan(plain.player.y - 40)
-    const natural = updraft.speed * T.windScale
-    expect(-boosted.player.vy).toBeLessThanOrEqual(natural + T.upBoostCap + 1)
-    expect(-boosted.player.vy).toBeGreaterThan(natural + 1)
+    run(plain, 1)
+    run(boosted, 1, UP)
+    expect(-boosted.player.vy).toBeCloseTo(-plain.player.vy + 5, 1)
   })
-  it('nudges him gently upward in a sideways current', () => {
+  it('in a sideways current it only slows the float by +5, never lifts him', () => {
     const side: WindDef = { x: 0, y: 0, w: 2000, h: 1400, dir: 'right', speed: 200 }
-    const plain = floating(level([], [side]), 400, 700)
-    const boosted = floating(level([], [side]), 400, 700)
-    run(plain, 1.2)
-    run(boosted, 1.2, UP)
-    expect(plain.player.vy).toBeGreaterThan(0) // the current alone lets him float down
-    expect(boosted.player.vy).toBeCloseTo(-T.upNudge, 0)
+    const w = floating(level([], [side]), 400, 700)
+    run(w, 1.5, UP)
+    expect(w.player.vy).toBeCloseTo(T.floatSpeed - 5, 3)
   })
-  it('in still air slows the float down to upFloatMin but never makes him rise; letting go floats down normally again', () => {
+  it('upBoost 0 turns it off', () => {
     const w = floating(level([]), 400, 300)
-    let rose = false
-    run(w, 1.5, UP, (x) => { if (x.player.vy < 0) rose = true })
-    expect(rose).toBe(false)
-    expect(w.player.vy).toBeCloseTo(T.upFloatMin, 0)
-    run(w, 0.5)
-    expect(w.player.vy).toBeCloseTo(T.floatSpeed, 0)
-  })
-  it('builds up by upBoost per frame (+5 px/s each 1/60 s)', () => {
-    const w = floating(level([]), 400, 300)
-    step(w, UP, DT, T)
-    expect(w.player.vy).toBeCloseTo(T.floatSpeed - T.upBoost, 5)
+    for (let i = 0; i < 90; i++) step(w, UP, DT, { ...T, upBoost: 0 })
+    expect(w.player.vy).toBeCloseTo(T.floatSpeed, 5)
   })
   it('does nothing with the umbrella shut', () => {
     const a = floating(level([]), 400, 300, 0)

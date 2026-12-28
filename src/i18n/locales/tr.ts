@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Merdiven ışınlanmaları",
-      'hint': "Merdivenin yanındaki bir noktaya (üst, orta veya alt), sonra başka bir merdivendeki noktaya tıkla: bir noktayı tırmanarak geçen oyuncu diğerine geçer ve ekranda görünene kadar kendiliğinden tırmanır. Bağlantıyı kaldırmak için bağlı noktaya yeniden tıkla.",
+      'hint': "Her merdivenin aynı anda tek bir ışınlanma noktası olur: tepede, ortada ya da dipte. Merdivenin yanındaki bir noktaya, sonra başka bir merdivendeki noktaya tıklayarak onları bağla. Noktayı geçen oyuncu diğer merdivenin ışınlanma noktasından çıkar, kendiliğinden tırmanır ve noktadan uzaklaşınca kontrol ona döner. Kaldırmak için ayarlı noktaya yeniden tıkla.",
+      'placement': "Işınlanma noktası",
       'top': "Üst",
       'middle': "Orta",
       'bottom': "Alt",
       'leadsTo': "Şuraya gider",
       'none': "— hiçbir yere",
       'option': "Merdiven {n} · {point}",
-      'self': "bu merdiven",
-      'pick': "Şimdi bağlamak için başka bir merdivendeki noktaya tıkla (Esc iptal eder).",
+      'pick': "Şimdi ışınlanmayı bağlamak için başka bir merdivendeki noktaya tıkla (Esc iptal eder).",
       'linked': "Merdiven ışınlanması bağlandı.",
       'unlinked': "Merdiven ışınlanması kaldırıldı."
     },

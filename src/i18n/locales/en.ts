@@ -170,15 +170,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Ladder warps",
-      'hint': "Click a dot beside the ladder (top, middle or foot), then a dot on another ladder: climbing past one point takes the player to the other, and he climbs on by himself until he is on screen. Click a linked dot again to remove its link.",
+      'hint': "Each ladder has one warp point at a time: its top, middle or foot. Click a dot beside the ladder, then a dot on another ladder, to connect them. Climbing past the point takes the player to the other ladder's warp point; he climbs out of it by himself, and control returns once he is clear of it. Click the set dot again to remove it.",
+      'placement': "Warp point",
       'top': "Top",
       'middle': "Middle",
       'bottom': "Foot",
       'leadsTo': "Leads to",
       'none': "— nowhere",
       'option': "Ladder {n} · {point}",
-      'self': "this ladder",
-      'pick': "Now click a dot on another ladder to link it (Esc cancels).",
+      'pick': "Now click a dot on another ladder to connect the warp (Esc cancels).",
       'linked': "Ladder warp linked.",
       'unlinked': "Ladder warp removed."
     },

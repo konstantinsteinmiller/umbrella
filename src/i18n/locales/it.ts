@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Teletrasporti a scala",
-      'hint': "Fai clic su un punto accanto alla scala (cima, metà o base), poi su un punto di un’altra scala: superando un punto arrampicandosi, il giocatore passa all’altro e continua a salire da solo finché non è sullo schermo. Fai di nuovo clic su un punto collegato per rimuovere il collegamento.",
+      'hint': "Ogni scala ha un solo punto di warp alla volta: in cima, a metà o in fondo. Fai clic su un punto accanto alla scala, poi su un punto di un’altra scala per collegarle. Superato il punto, il giocatore arriva al punto di warp dell’altra scala, ne esce arrampicandosi da solo e riprende il controllo quando l’ha superato. Fai di nuovo clic sul punto impostato per toglierlo.",
+      'placement': "Punto di warp",
       'top': "Cima",
       'middle': "Metà",
       'bottom': "Base",
       'leadsTo': "Porta a",
       'none': "— da nessuna parte",
       'option': "Scala {n} · {point}",
-      'self': "questa scala",
-      'pick': "Ora fai clic su un punto di un’altra scala per collegarla (Esc annulla).",
+      'pick': "Ora fai clic su un punto di un’altra scala per collegare il warp (Esc annulla).",
       'linked': "Teletrasporto a scala collegato.",
       'unlinked': "Teletrasporto a scala rimosso."
     },

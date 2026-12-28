@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Warp tangga",
-      'hint': "Klik titik di samping tangga (atas, tengah, atau bawah), lalu titik di tangga lain: saat memanjat melewati satu titik, pemain pindah ke titik lainnya dan terus memanjat sendiri sampai terlihat di layar. Klik lagi titik yang terhubung untuk menghapus tautannya.",
+      'hint': "Setiap tangga punya satu titik warp sekaligus: di atas, tengah, atau bawah. Klik titik di samping tangga, lalu titik di tangga lain untuk menghubungkannya. Saat melewati titik itu, pemain muncul di titik warp tangga lain, memanjat keluar sendiri, dan kendali kembali setelah ia melewatinya. Klik titik yang dipasang sekali lagi untuk menghapusnya.",
+      'placement': "Titik warp",
       'top': "Atas",
       'middle': "Tengah",
       'bottom': "Bawah",
       'leadsTo': "Menuju",
       'none': "— tidak ke mana pun",
       'option': "Tangga {n} · {point}",
-      'self': "tangga ini",
-      'pick': "Sekarang klik titik di tangga lain untuk menautkannya (Esc membatalkan).",
+      'pick': "Sekarang klik titik di tangga lain untuk menghubungkan warp (Esc membatalkan).",
       'linked': "Warp tangga ditautkan.",
       'unlinked': "Warp tangga dihapus."
     },

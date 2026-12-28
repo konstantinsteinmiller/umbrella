@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Teletransportes de escada",
-      'hint': "Clique num ponto ao lado da escada (topo, meio ou base) e depois num ponto de outra escada: ao passar por um ponto escalando, o jogador vai para o outro e continua subindo sozinho até aparecer na tela. Clique de novo num ponto ligado para remover a ligação.",
+      'hint': "Cada escada tem um só ponto de warp por vez: no topo, no meio ou embaixo. Clique num ponto ao lado da escada e depois num ponto de outra escada para conectá-las. Ao passar pelo ponto, o jogador surge no ponto de warp da outra escada, sai dele subindo sozinho e retoma o controle quando o deixa para trás. Clique de novo no ponto marcado para removê-lo.",
+      'placement': "Ponto de warp",
       'top': "Topo",
       'middle': "Meio",
       'bottom': "Base",
       'leadsTo': "Leva a",
       'none': "— lugar nenhum",
       'option': "Escada {n} · {point}",
-      'self': "esta escada",
-      'pick': "Agora clique num ponto de outra escada para ligar (Esc cancela).",
+      'pick': "Agora clique num ponto de outra escada para conectar o warp (Esc cancela).",
       'linked': "Teletransporte de escada ligado.",
       'unlinked': "Teletransporte de escada removido."
     },

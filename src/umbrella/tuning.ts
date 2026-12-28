@@ -95,14 +95,13 @@ export interface Tuning {
   stepHeight: number
   /** A stomp (landing on an enemy from above) throws him back up at this speed (px/s). */
   stompBounce: number
-  /** Up boost (Up / W held in the air with the umbrella open): speed added each frame (px/s per 1/60 s). 0 = off. */
+  /** Up boost (Up / W held in the air with the umbrella open): added to his upward speed while held (px/s), so a float
+   *  down slows by this much and a rise in an updraft gets this much faster. Letting go returns to normal. 0 = off. */
   upBoost: number
-  /** Up boost in an updraft: how much faster than the current alone he may rise (px/s). */
+  /** The most the up boost may add, whatever upBoost says (px/s). */
   upBoostCap: number
-  /** Up boost in a sideways current: the gentle rise it nudges him to (px/s upward). */
-  upNudge: number
-  /** Up boost outside any current: the slowest he still floats down (px/s); it never makes him rise there. */
-  upFloatMin: number
+  /** Opening the umbrella while falling at least this fast (px/s) sets off the swivel. */
+  swivelFallSpeed: number
   /** Opening the umbrella in a fast fall (past fallPoseSideways) swings him side to side up to this angle (degrees)… */
   swivelAngle: number
   /** …settling at 0° after this long (s). 0 = no swivel. */
@@ -163,9 +162,8 @@ export const GAME_TUNING: Tuning = {
   stepHeight: 24,
   stompBounce: 480,
   upBoost: 5,
-  upBoostCap: 150,
-  upNudge: 60,
-  upFloatMin: 30,
+  upBoostCap: 5,
+  swivelFallSpeed: 790,
   swivelAngle: 15,
   swivelTime: 1,
   // Set from the level report (scripts/sfx/render-umbrella-sounds.mjs, 2026-10): the effects 3 dB
@@ -229,10 +227,9 @@ export const TUNING_RANGES: Record<keyof Tuning, [min: number, max: number, step
   climbSideSpeed: [0, 600, 5],
   stepHeight: [0, 40, 1],
   stompBounce: [0, 2000, 10],
-  upBoost: [0, 30, 0.5],
-  upBoostCap: [0, 800, 10],
-  upNudge: [0, 400, 5],
-  upFloatMin: [0, 200, 5],
+  upBoost: [0, 200, 1],
+  upBoostCap: [0, 200, 1],
+  swivelFallSpeed: [0, 4000, 10],
   swivelAngle: [0, 45, 1],
   swivelTime: [0, 4, 0.05],
   masterVolume: [0, 2, 0.05],
@@ -249,12 +246,12 @@ export const TUNING_GROUPS: Record<string, (keyof Tuning)[]> = {
   'Falling (closed)': ['gravity', 'terminalVelocity', 'breakFraction', 'splatFraction'],
   Umbrella: ['floatSpeed', 'brakingSnap', 'floatEaseTime'],
   'Mid-air': ['airSpeed', 'airTurnTime', 'airDrag'],
-  'Up boost': ['upBoost', 'upBoostCap', 'upNudge', 'upFloatMin'],
+  'Up boost': ['upBoost', 'upBoostCap'],
   Wind: ['windTurnTime', 'windEdge', 'bobDamping', 'windScale', 'closedWindResistance'],
   'Super Stream': ['superStreamScale', 'superStreamBuildTime', 'superClosedResistance', 'wallSplatSpeed'],
   Enemies: ['enemySpeedScale', 'hitboxInset', 'lungeRest', 'lungeStrike', 'lungeHold', 'walldorfBounce', 'walldorfChargeKnock', 'stompBounce'],
   'Moving platforms': ['platformSpeedScale'],
-  'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce', 'swivelAngle', 'swivelTime'],
+  'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce', 'swivelFallSpeed', 'swivelAngle', 'swivelTime'],
   'Reset / audio': ['splatReset', 'winHold', 'outOfBoundsMargin', 'maxFallTime', 'whistleFade'],
   Audio: ['masterVolume', 'musicVolume', 'sfxVolume', 'windVolume']
 }

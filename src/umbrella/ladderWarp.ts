@@ -30,6 +30,39 @@ export interface LadderWarpRun {
   dir: -1 | 1
   /** A straight cut, without the fade. */
   cut: boolean
+  /** His y where he was put on the arrival ladder. */
+  startY?: number
+}
+
+/** The arrival hands control back once he has climbed a full body length clear of the warp point he came out of. */
+export const arrivalClear = (pl: { y: number; h: number }, startY: number | undefined): boolean =>
+  startY === undefined || Math.abs(pl.y - startY) >= pl.h - 0.5
+
+/** The point across from a warp point (a top leads to a foot, a middle to a middle): a new partner's default. */
+export const oppositePoint = (p: LadderPoint): LadderPoint => (p === 'top' ? 'bottom' : p === 'bottom' ? 'top' : 'middle')
+
+/** A ladder's one warp point (absent: none). */
+export const ladderWarpPoint = (level: Pick<LevelDef, 'ladders'>, i: number): LadderPoint | undefined =>
+  LADDER_POINTS.find((p) => !!ladderLink(level, i, p))
+
+/**
+ * Keeps one warp point per ladder (its first linked one, top before middle before foot) and only links whose other end
+ * leads back: levels made before "one at a time" may carry more.
+ */
+export const oneWarpPerLadder = (level: Pick<LevelDef, 'ladders'>): void => {
+  const ladders = level.ladders ?? []
+  ladders.forEach((l, i) => {
+    const keep = ladderWarpPoint(level, i)
+    for (const p of LADDER_POINTS) if (p !== keep) setEnd(l, p, undefined)
+  })
+  ladders.forEach((l, i) => {
+    for (const p of LADDER_POINTS) {
+      const link = l.warps?.[p]
+      if (!link) continue
+      const back = ladders[link.ladder]?.warps?.[link.point]
+      if (!back || back.ladder !== i || back.point !== p) setEnd(l, p, undefined)
+    }
+  })
 }
 
 /** The world y of a ladder's warp point. */
@@ -61,12 +94,17 @@ export const unlinkLadderPoint = (level: LevelDef, i: number, p: LadderPoint): v
   setEnd(l, p, undefined)
 }
 
-/** Links two ladder points both ways (whatever either led to before is unlinked first). False when it cannot be. */
+/**
+ * Links two ladders' warp points both ways. A ladder has one warp point at a time: whatever either ladder led to before
+ * (at any point) is unlinked first. False when it cannot be (one ladder to itself).
+ */
 export const linkLadderPoints = (level: LevelDef, a: number, pa: LadderPoint, b: number, pb: LadderPoint): boolean => {
   const ladders = level.ladders ?? []
-  if (!ladders[a] || !ladders[b] || (a === b && pa === pb)) return false
-  unlinkLadderPoint(level, a, pa)
-  unlinkLadderPoint(level, b, pb)
+  if (!ladders[a] || !ladders[b] || a === b) return false
+  for (const p of LADDER_POINTS) {
+    unlinkLadderPoint(level, a, p)
+    unlinkLadderPoint(level, b, p)
+  }
   setEnd(ladders[a]!, pa, { ladder: b, point: pb })
   setEnd(ladders[b]!, pb, { ladder: a, point: pa })
   return true

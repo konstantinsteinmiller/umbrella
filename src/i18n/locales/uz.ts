@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Narvon teleportlari",
-      'hint': "Narvon yonidagi nuqtani (yuqori, o‘rta yoki past), so‘ng boshqa narvondagi nuqtani bosing: bir nuqtadan tirmashib o‘tgan o‘yinchi boshqasiga o‘tadi va ekranda ko‘ringuncha o‘zi tirmashishda davom etadi. Bog‘lanishni olib tashlash uchun bog‘langan nuqtani qayta bosing.",
+      'hint': "Har bir narvonda bir vaqtda bitta varp nuqtasi bo‘ladi: tepada, o‘rtada yoki pastda. Narvon yonidagi nuqtani, so‘ng boshqa narvondagi nuqtani bosib, ularni ulang. Nuqtadan o‘tgan o‘yinchi boshqa narvonning varp nuqtasidan chiqadi, undan o‘zi tirmashib chiqadi va undan o‘tgach boshqaruv qaytadi. O‘chirish uchun belgilangan nuqtani yana bosing.",
+      'placement': "Varp nuqtasi",
       'top': "Yuqori",
       'middle': "O‘rta",
       'bottom': "Past",
       'leadsTo': "Olib boradi",
       'none': "— hech qayerga",
       'option': "Narvon {n} · {point}",
-      'self': "shu narvon",
-      'pick': "Endi bog‘lash uchun boshqa narvondagi nuqtani bosing (Esc — bekor qilish).",
+      'pick': "Endi varpni ulash uchun boshqa narvondagi nuqtani bosing (Esc — bekor qilish).",
       'linked': "Narvon teleporti bog‘landi.",
       'unlinked': "Narvon teleporti olib tashlandi."
     },

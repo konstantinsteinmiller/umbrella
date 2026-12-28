@@ -1719,7 +1719,7 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
   if (grounded && Math.abs(pl.vx) > 20) stepPhase += Math.abs(pl.vx) * dt * 0.09
   // The umbrella opened in a fast fall: instead of easing back from the sideways pose, he swings side to side under it
   // and settles upright. Landing (or shutting the umbrella) ends it.
-  if (pl.open && !prevOpen && !grounded && !beaming && prevVy >= t.terminalVelocity * t.fallPoseSideways && t.swivelTime > 0) {
+  if (pl.open && !prevOpen && !grounded && !beaming && prevVy >= t.swivelFallSpeed && t.swivelTime > 0) {
     swivelAt = w.time
     poseAngle = 0
   }

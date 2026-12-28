@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Dịch chuyển thang",
-      'hint': "Nhấp vào một chấm bên cạnh thang (đỉnh, giữa hoặc chân), rồi một chấm trên thang khác: khi trèo qua một điểm, người chơi sẽ sang điểm kia và tự trèo tiếp cho đến khi hiện trên màn hình. Nhấp lại vào chấm đã nối để gỡ liên kết.",
+      'hint': "Mỗi thang chỉ có một điểm dịch chuyển mỗi lúc: trên đỉnh, ở giữa hoặc dưới chân. Bấm một chấm cạnh thang, rồi một chấm ở thang khác để nối chúng. Khi leo qua điểm đó, người chơi xuất hiện ở điểm dịch chuyển của thang kia, tự leo ra và lấy lại quyền điều khiển khi đã ra khỏi điểm đó. Bấm lại chấm đã đặt để xóa.",
+      'placement': "Điểm dịch chuyển",
       'top': "Đỉnh",
       'middle': "Giữa",
       'bottom': "Chân",
       'leadsTo': "Dẫn tới",
       'none': "— không đâu cả",
       'option': "Thang {n} · {point}",
-      'self': "thang này",
-      'pick': "Giờ hãy nhấp vào một chấm trên thang khác để nối (Esc để hủy).",
+      'pick': "Giờ bấm một chấm ở thang khác để nối điểm dịch chuyển (Esc để hủy).",
       'linked': "Đã nối dịch chuyển thang.",
       'unlinked': "Đã gỡ dịch chuyển thang."
     },

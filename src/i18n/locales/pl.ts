@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Teleporty drabin",
-      'hint': "Kliknij kropkę przy drabinie (góra, środek lub dół), a potem kropkę przy innej drabinie: gracz, który minie jeden punkt, trafia do drugiego i wspina się dalej sam, aż będzie na ekranie. Kliknij połączoną kropkę ponownie, aby usunąć połączenie.",
+      'hint': "Każda drabina ma naraz jeden punkt warpu: na górze, w środku albo na dole. Kliknij kropkę obok drabiny, a potem kropkę przy innej drabinie, by je połączyć. Po minięciu punktu gracz trafia do punktu warpu drugiej drabiny, sam z niego wychodzi i odzyskuje sterowanie, gdy go minie. Kliknij ustawioną kropkę ponownie, by ją usunąć.",
+      'placement': "Punkt warpu",
       'top': "Góra",
       'middle': "Środek",
       'bottom': "Dół",
       'leadsTo': "Prowadzi do",
       'none': "— donikąd",
       'option': "Drabina {n} · {point}",
-      'self': "ta drabina",
-      'pick': "Teraz kliknij kropkę innej drabiny, aby je połączyć (Esc anuluje).",
+      'pick': "Teraz kliknij kropkę przy innej drabinie, by połączyć warp (Esc anuluje).",
       'linked': "Teleport drabiny połączony.",
       'unlinked': "Teleport drabiny usunięty."
     },

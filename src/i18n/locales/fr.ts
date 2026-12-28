@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Téléporteurs d’échelle",
-      'hint': "Cliquez sur un point à côté de l’échelle (haut, milieu ou pied), puis sur un point d’une autre échelle : en dépassant un point en grimpant, le joueur passe à l’autre et continue de grimper seul jusqu’à être à l’écran. Recliquez sur un point relié pour supprimer le lien.",
+      'hint': "Chaque échelle a un seul point de warp à la fois : en haut, au milieu ou en bas. Clique sur un point à côté de l’échelle, puis sur un point d’une autre échelle pour les relier. En dépassant le point, le joueur arrive au point de warp de l’autre échelle, en sort en grimpant tout seul et reprend la main une fois dégagé. Clique à nouveau sur le point posé pour le retirer.",
+      'placement': "Point de warp",
       'top': "Haut",
       'middle': "Milieu",
       'bottom': "Pied",
       'leadsTo': "Mène à",
       'none': "— nulle part",
       'option': "Échelle {n} · {point}",
-      'self': "cette échelle",
-      'pick': "Cliquez maintenant sur un point d’une autre échelle pour la relier (Échap annule).",
+      'pick': "Clique maintenant sur un point d’une autre échelle pour relier le warp (Échap annule).",
       'linked': "Téléporteur d’échelle relié.",
       'unlinked': "Téléporteur d’échelle supprimé."
     },

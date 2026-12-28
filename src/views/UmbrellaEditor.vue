@@ -52,7 +52,7 @@ import type { ParallaxLayer, ParallaxSlot } from '@/umbrella/levels'
 import { CHEST_MAX, KEY_ANGLES, type ChestDef, type KeyAngle, type KeyDef } from '@/umbrella/levels'
 import { CHEST_BONUS, CHEST_GOLD, chestBox, keyBox } from '@/umbrella/treasures'
 import { LADDER_H, LADDER_POINTS, LADDER_W, MAX_LIVES, MAX_STOMPS, parseLives, stompsOf, type EnemyArmor, type LadderDef, type LadderPoint } from '@/umbrella/levels'
-import { ladderLink, ladderLinkPairs, ladderRemoved, linkLadderPoints, pointY, unlinkLadderPoint } from '@/umbrella/ladderWarp'
+import { ladderLink, ladderLinkPairs, ladderRemoved, ladderWarpPoint, linkLadderPoints, oppositePoint, pointY, unlinkLadderPoint } from '@/umbrella/ladderWarp'
 import { encodeLevel, shareLink } from '@/umbrella/levelCode'
 import { countOutside, setWorldHeightFromTop } from '@/umbrella/levelShift'
 import { deletePrefab, makePrefab, pastePrefab, prefabFromClipboard, prefabs, prefabSize, prefabToClipboard, savePrefab, translateMotion, type Prefab } from '@/umbrella/prefabs'
@@ -319,8 +319,9 @@ const flash = (msg: string) => {
   window.setTimeout(() => { if (status.value === msg) status.value = '' }, 2500)
 }
 
-// ── Ladder warps (umbrella/ladderWarp.ts): dots beside the selected ladder's top, middle and foot. Click one, then a dot on
-//    another ladder, to link the two points (both ways); click a linked dot again to take its link away. ──
+// ── Ladder warps (umbrella/ladderWarp.ts): one warp point per ladder, at its top, middle or foot. Dots sit beside the
+//    selected ladder's three points: click one, then a dot on another ladder, to connect the two (both ways); click the
+//    set dot again to take it away. On a ladder already connected, another of its dots moves the warp point there. ──
 const warpPick = ref<{ ladder: number; point: LadderPoint } | null>(null)
 /** The selected ladder's index, or -1. */
 const selectedLadderIndex = computed(() => (selected.value?.group === 'ladders' ? selected.value.i : -1))
@@ -352,38 +353,81 @@ const onWarpDotPress = (p: Vec): boolean => {
   if (pick) {
     warpPick.value = null
     if (!dotHit) return false
-    if (dotHit.ladder === pick.ladder && dotHit.point === pick.point) return true
+    // The same ladder: the same dot again cancels, another of its dots becomes the point being connected.
+    if (dotHit.ladder === pick.ladder) {
+      if (dotHit.point !== pick.point) warpPick.value = dotHit
+      return true
+    }
     if (linkLadderPoints(level.value, pick.ladder, pick.point, dotHit.ladder, dotHit.point)) flash(t('umbrellaEditor.ladderWarp.linked'))
     return true
   }
   if (!dotHit) return false
-  if (ladderLink(level.value, dotHit.ladder, dotHit.point)) {
+  const link = ladderLink(level.value, dotHit.ladder, dotHit.point)
+  const set = ladderWarpPoint(level.value, dotHit.ladder)
+  if (link) {
     unlinkLadderPoint(level.value, dotHit.ladder, dotHit.point)
     flash(t('umbrellaEditor.ladderWarp.unlinked'))
+  } else if (set) {
+    // Only one warp point at a time: it moves here, still leading where it led.
+    moveWarpPoint(dotHit.ladder, dotHit.point)
   } else {
     warpPick.value = dotHit
     flash(t('umbrellaEditor.ladderWarp.pick'))
   }
   return true
 }
-/** The inspector's "Leads to" choice for one point of the selected ladder: '' (nowhere) or "ladder:point". */
-const warpValue = (point: LadderPoint): string => {
-  const link = ladderLink(level.value, selectedLadderIndex.value, point)
-  return link ? `${link.ladder}:${link.point}` : ''
+/** Moves ladder `i`'s warp point to `point`, keeping its partner. */
+const moveWarpPoint = (i: number, point: LadderPoint) => {
+  const from = ladderWarpPoint(level.value, i)
+  const to = from && ladderLink(level.value, i, from)
+  if (!to) return
+  if (linkLadderPoints(level.value, i, point, to.ladder, to.point)) flash(t('umbrellaEditor.ladderWarp.linked'))
 }
-const warpOptions = (point: LadderPoint) => {
+/** The selected ladder's warp point in the inspector: the set one, or the one being connected. */
+const warpPointValue = computed((): LadderPoint | '' => {
   const me = selectedLadderIndex.value
-  return (level.value.ladders ?? []).flatMap((_, i) => LADDER_POINTS.filter((q) => !(i === me && q === point)).map((q) => ({
-    value: `${i}:${q}`,
-    label: t('umbrellaEditor.ladderWarp.option', { n: i + 1, point: t(`umbrellaEditor.ladderWarp.${q}`) }) + (i === me ? ` (${t('umbrellaEditor.ladderWarp.self')})` : '')
-  })))
-}
-const setWarp = (point: LadderPoint, v: string) => {
+  if (me < 0) return ''
+  return ladderWarpPoint(level.value, me) ?? (warpPick.value?.ladder === me ? warpPick.value.point : '')
+})
+const setWarpPoint = (v: string) => {
   const me = selectedLadderIndex.value
   if (me < 0) return
-  if (!v) { unlinkLadderPoint(level.value, me, point); return }
-  const [i, q] = v.split(':')
-  linkLadderPoints(level.value, me, point, Number(i), q as LadderPoint)
+  const set = ladderWarpPoint(level.value, me)
+  if (!v) {
+    if (set) { unlinkLadderPoint(level.value, me, set); flash(t('umbrellaEditor.ladderWarp.unlinked')) }
+    if (warpPick.value?.ladder === me) warpPick.value = null
+    return
+  }
+  const point = v as LadderPoint
+  if (set) { moveWarpPoint(me, point); return }
+  warpPick.value = { ladder: me, point }
+  flash(t('umbrellaEditor.ladderWarp.pick'))
+}
+/** The inspector's "Leads to": the other ladder's index, or '' (nowhere yet). */
+const warpTargetValue = computed((): string => {
+  const me = selectedLadderIndex.value
+  const p = me >= 0 ? ladderWarpPoint(level.value, me) : undefined
+  const link = p && ladderLink(level.value, me, p)
+  return link ? String(link.ladder) : ''
+})
+/** Every other ladder, named with the warp point the connection would use there (its own, else the opposite one). */
+const warpTargetOptions = computed(() => {
+  const me = selectedLadderIndex.value
+  const mine = warpPointValue.value || 'top'
+  return (level.value.ladders ?? []).flatMap((_, i) => {
+    if (i === me) return []
+    const q = ladderWarpPoint(level.value, i) ?? oppositePoint(mine)
+    return [{ value: String(i), label: t('umbrellaEditor.ladderWarp.option', { n: i + 1, point: t(`umbrellaEditor.ladderWarp.${q}`) }) }]
+  })
+})
+const setWarpTarget = (v: string) => {
+  const me = selectedLadderIndex.value
+  const point = warpPointValue.value
+  if (me < 0 || !point) return
+  warpPick.value = null
+  if (!v) { unlinkLadderPoint(level.value, me, point); flash(t('umbrellaEditor.ladderWarp.unlinked')); return }
+  const j = Number(v)
+  if (linkLadderPoints(level.value, me, point, j, ladderWarpPoint(level.value, j) ?? oppositePoint(point))) flash(t('umbrellaEditor.ladderWarp.linked'))
 }
 const setWarpFade = (on: boolean) => {
   const l = selectedLadder.value
@@ -3687,10 +3731,16 @@ onUnmounted(() => {
           <template v-if="selectedLadder">
             <div class="head">{{ t('umbrellaEditor.ladderWarp.title') }}</div>
             <p class="hint">{{ t('umbrellaEditor.ladderWarp.hint') }}</p>
-            <label v-for="pt in LADDER_POINTS" :key="pt" class="row">{{ t(`umbrellaEditor.ladderWarp.${pt}`) }}
-              <select class="field" :value="warpValue(pt)" :aria-label="`${t(`umbrellaEditor.ladderWarp.${pt}`)} · ${t('umbrellaEditor.ladderWarp.leadsTo')}`" @change="setWarp(pt, ($event.target as HTMLSelectElement).value)">
+            <label class="row">{{ t('umbrellaEditor.ladderWarp.placement') }}
+              <select class="field" :value="warpPointValue" @change="setWarpPoint(($event.target as HTMLSelectElement).value)">
                 <option value="">{{ t('umbrellaEditor.ladderWarp.none') }}</option>
-                <option v-for="o in warpOptions(pt)" :key="o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="pt in LADDER_POINTS" :key="pt" :value="pt">{{ t(`umbrellaEditor.ladderWarp.${pt}`) }}</option>
+              </select>
+            </label>
+            <label v-if="warpPointValue" class="row">{{ t('umbrellaEditor.ladderWarp.leadsTo') }}
+              <select class="field" :value="warpTargetValue" @change="setWarpTarget(($event.target as HTMLSelectElement).value)">
+                <option value="">{{ t('umbrellaEditor.ladderWarp.none') }}</option>
+                <option v-for="o in warpTargetOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label v-if="selectedLadder.warps" class="check"><input type="checkbox" :checked="!selectedLadder.warpCut" @change="setWarpFade(($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.warpFade') }}</label>

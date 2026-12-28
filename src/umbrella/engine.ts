@@ -6,7 +6,7 @@
 import { boxHitsSpikes } from './spikeGeometry'
 import { parseLives, stompsOf } from './levels'
 import { freshChests, freshKeys, stepTreasures, type ChestRun, type KeyRun, type KeyState, type Payout } from './treasures'
-import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLink, ladderWarpTrigger, placeOnLadder, wholeInView, type LadderWarpRun } from './ladderWarp'
+import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, arrivalClear, ladderLink, ladderWarpTrigger, placeOnLadder, wholeInView, type LadderWarpRun } from './ladderWarp'
 import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LadderDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
 import { puffLayout, puffTouched } from './puffs'
@@ -826,6 +826,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
         lw.moved = true
         const pl = w.player
         lw.dir = placeOnLadder(w.level, pl, lw.to, lw.dir)
+        lw.startY = pl.y
         pl.climb = lw.to.ladder
         pl.open = false
         pl.grounded = false
@@ -840,8 +841,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       return events
     }
     const pl = w.player
-    const l = w.level.ladders?.[lw.to.ladder]
-    const settled = lw.t >= LADDER_AUTO_MIN && wholeInView(pl, w.viewBox) && (lw.to.point !== 'top' || !l || pl.y >= l.y)
+    const settled = lw.t >= LADDER_AUTO_MIN && arrivalClear(pl, lw.startY) && wholeInView(pl, w.viewBox)
     if (pl.climb !== lw.to.ladder || settled || lw.t >= LADDER_AUTO_MAX) w.ladderWarp = undefined
     else input = { left: false, right: false, toggle: false, up: lw.dir < 0, down: lw.dir > 0 }
   }
@@ -1049,20 +1049,10 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     pl.vx = approach(pl.vx, 0, t.airDrag * dt)
   }
 
-  // ── Up boost: Up / W held in the air with the umbrella open. An updraft carries him up faster, a sideways current
-  //    nudges him gently upward, and in still air his float down slows (to upFloatMin) but never turns into a rise.
-  //    The boost is upBoost px/s added per 1/60 s; letting go returns to the normal float at once. ──
-  const boosting = !!input.up && !input.down && pl.open && !pl.grounded && !climbing && t.upBoost > 0
-  const boostAccel = t.upBoost * 60
-  let inUpdraft = false
-  let inSideCurrent = false
-  if (boosting) {
-    for (const wind of liveWinds(w)) {
-      if (!windInfluence(pl, wind, t.windEdge)) continue
-      if (wind.dir === 'up') inUpdraft = true
-      else if (wind.dir === 'left' || wind.dir === 'right') inSideCurrent = true
-    }
-  }
+  // ── Up boost: Up / W held in the air with the umbrella open adds a flat upBoost (at most upBoostCap) to his upward
+  //    speed: a float down slows by that much, a rise in an updraft gets that much faster. It never builds up, and
+  //    letting go returns to the normal speed. ──
+  const boost = !!input.up && !input.down && pl.open && !pl.grounded && !climbing ? Math.max(0, Math.min(t.upBoost, t.upBoostCap)) : 0
 
   // ── Vertical ──
   if (!pl.grounded && !climbing) {
@@ -1071,10 +1061,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       if (pl.vy > t.floatSpeed) {
         pl.vy = approach(pl.vy, t.floatSpeed, (t.terminalVelocity / t.brakingSnap) * dt)
       } else if (!inWeakUpdraft(w, pl, t)) {
-        if (boosting && !inUpdraft) {
-          const target = inSideCurrent ? -t.upNudge : Math.min(t.floatSpeed, t.upFloatMin)
-          pl.vy = approach(pl.vy, target, (pl.vy > target ? boostAccel : t.floatSpeed / t.floatEaseTime) * dt)
-        } else pl.vy = approach(pl.vy, t.floatSpeed, (t.floatSpeed / t.floatEaseTime) * dt)
+        pl.vy = approach(pl.vy, t.floatSpeed - boost, (t.floatSpeed / t.floatEaseTime) * dt)
       }
     } else {
       pl.vy = Math.min(t.terminalVelocity, pl.vy + t.gravity * dt)
@@ -1101,11 +1088,10 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       // A Super Stream builds up slowly so there is time to close the umbrella.
       if (wind.dir === 'up') {
         const lift = wind.super ? speed / t.superStreamBuildTime : speed / (t.windTurnTime / 2)
-        // Up boost: a stronger pull, and a rise up to upBoostCap faster than the current alone.
-        const extra = boosting ? t.upBoostCap : 0
-        pl.vy = Math.max(-target / s - extra, pl.vy - (lift * s + (boosting ? boostAccel : 0)) * dt)
+        // Up boost: the rise may be `boost` faster than the current alone.
+        pl.vy = Math.max(-target / s - boost, pl.vy - lift * s * dt)
         if (s < 1) pl.vy *= Math.max(0, 1 - t.bobDamping * dt)
-      } else if (wind.dir === 'down') pl.vy += (target - pl.vy) * k
+      } else if (wind.dir === 'down') pl.vy += (target - boost - pl.vy) * k
       else pl.vx += ((wind.dir === 'right' ? target : -target) - pl.vx) * k
     }
   }

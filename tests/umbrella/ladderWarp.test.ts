@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseLevel } from '@/umbrella/customLevels'
 import { createWorld, step, type GameEvent, type Input, type World } from '@/umbrella/engine'
-import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLinkPairs, ladderRemoved, ladderWarpAlpha, linkLadderPoints, unlinkLadderPoint } from '@/umbrella/ladderWarp'
+import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLinkPairs, ladderRemoved, ladderWarpAlpha, ladderWarpPoint, linkLadderPoints, oneWarpPerLadder, oppositePoint, unlinkLadderPoint } from '@/umbrella/ladderWarp'
 import type { LadderDef, LevelDef } from '@/umbrella/levels'
 import { makePrefab, pastePrefab } from '@/umbrella/prefabs'
 import { DEFAULT_TUNING as T } from '@/umbrella/tuning'
@@ -47,15 +47,47 @@ describe('ladder links', () => {
     expect(L.ladders!.every((l) => !l.warps)).toBe(true)
     expect(linkLadderPoints(L, 0, 'top', 0, 'top')).toBe(false)
   })
-  it('follow a deleted ladder: links to it go, later ones shift down', () => {
+  it('one warp point per ladder at a time: linking another point of a ladder moves it there and drops the old link', () => {
     const L = twoRooms()
     L.ladders!.push({ x: 1000, y: 300, w: 44, h: 300 })
-    linkLadderPoints(L, 0, 'top', 2, 'bottom')
+    linkLadderPoints(L, 0, 'top', 1, 'bottom')
+    linkLadderPoints(L, 0, 'middle', 2, 'middle')
+    expect(L.ladders![0]!.warps).toEqual({ middle: { ladder: 2, point: 'middle' } })
+    expect(L.ladders![1]!.warps).toBeUndefined()
+    expect(ladderWarpPoint(L, 0)).toBe('middle')
+    // The far end moves too: ladder 2 linked again at its top keeps only that.
+    linkLadderPoints(L, 1, 'bottom', 2, 'top')
+    expect(L.ladders![2]!.warps).toEqual({ top: { ladder: 1, point: 'bottom' } })
+    expect(L.ladders![0]!.warps).toBeUndefined()
+    // Never a ladder to itself.
+    expect(linkLadderPoints(L, 0, 'top', 0, 'bottom')).toBe(false)
+    expect(oppositePoint('top')).toBe('bottom')
+    expect(oppositePoint('bottom')).toBe('top')
+    expect(oppositePoint('middle')).toBe('middle')
+  })
+  it('a level saved with several warp points on one ladder keeps only its first, and links that lead back', () => {
+    const old = twoRooms()
+    old.ladders!.push({ x: 1000, y: 300, w: 44, h: 300 })
+    old.ladders![0]!.warps = { top: { ladder: 1, point: 'bottom' }, bottom: { ladder: 2, point: 'top' } }
+    old.ladders![1]!.warps = { bottom: { ladder: 0, point: 'top' } }
+    old.ladders![2]!.warps = { top: { ladder: 0, point: 'bottom' } }
+    const L = parseLevel(JSON.parse(JSON.stringify(old)))!
+    expect(L.ladders![0]!.warps).toEqual({ top: { ladder: 1, point: 'bottom' } })
+    expect(L.ladders![1]!.warps).toEqual({ bottom: { ladder: 0, point: 'top' } })
+    expect(L.ladders![2]!.warps).toBeUndefined()
+    oneWarpPerLadder(L)
+    expect(ladderLinkPairs(L)).toHaveLength(1)
+  })
+  it('follow a deleted ladder: links to it go, later ones shift down', () => {
+    const L = twoRooms()
+    L.ladders!.push({ x: 1000, y: 300, w: 44, h: 300 }, { x: 1400, y: 300, w: 44, h: 300 })
+    linkLadderPoints(L, 0, 'top', 3, 'bottom')
     linkLadderPoints(L, 1, 'top', 2, 'top')
     L.ladders!.splice(1, 1)
     ladderRemoved(L, 1)
-    expect(L.ladders![0]!.warps).toEqual({ top: { ladder: 1, point: 'bottom' } })
-    expect(L.ladders![1]!.warps).toEqual({ bottom: { ladder: 0, point: 'top' } })
+    expect(L.ladders![0]!.warps).toEqual({ top: { ladder: 2, point: 'bottom' } })
+    expect(L.ladders![1]!.warps).toBeUndefined()
+    expect(L.ladders![2]!.warps).toEqual({ bottom: { ladder: 0, point: 'top' } })
   })
   it('are checked by the level importer', () => {
     const good = twoRooms({ top: { ladder: 1, point: 'bottom' } })
@@ -91,11 +123,13 @@ describe('a ladder warp in play', () => {
     expect(w.time).toBeCloseTo(t0, 6)
     expect(w.player.climb).toBe(1)
     expect(w.player.y + w.player.h).toBeCloseTo(B.y + B.h - 2, 0)
-    // With no key held he climbs up by himself, then the warp is over and he hangs still.
+    // With no key held he climbs up by himself until a full body length clear of the warp point, then control is back.
     const y0 = w.player.y
-    for (let i = 0; i < Math.ceil(LADDER_AUTO_MIN / DT) + 2; i++) step(w, NONE, DT, T)
+    let autoTicks = 0
+    while (w.ladderWarp && autoTicks < LADDER_AUTO_MAX / DT) { step(w, NONE, DT, T); autoTicks++ }
     expect(w.ladderWarp).toBeUndefined()
-    expect(w.player.y).toBeLessThan(y0 - 40)
+    expect(autoTicks * DT).toBeGreaterThanOrEqual(LADDER_AUTO_MIN)
+    expect(w.player.y).toBeLessThanOrEqual(y0 - w.player.h + 0.5)
     const y1 = w.player.y
     for (let i = 0; i < 20; i++) step(w, NONE, DT, T)
     expect(w.player.y).toBeCloseTo(y1, 3)
@@ -163,8 +197,8 @@ describe('a ladder warp in play', () => {
 describe('ladder links in prefabs', () => {
   it('a link between two copied ladders is kept and renumbered; a link out of the set is dropped', () => {
     const L = twoRooms({ top: { ladder: 1, point: 'bottom' } })
-    L.ladders!.push({ x: 900, y: 300, w: 44, h: 300 })
-    linkLadderPoints(L, 2, 'middle', 0, 'bottom')
+    L.ladders!.push({ x: 900, y: 300, w: 44, h: 300 }, { x: 1300, y: 300, w: 44, h: 300 })
+    linkLadderPoints(L, 2, 'middle', 3, 'bottom')
     const both = makePrefab('pair', L, [{ group: 'ladders', i: 0 }, { group: 'ladders', i: 1 }])!
     const target: LevelDef = { id: 1, world: { w: 2560, h: 1440 }, spawn: { x: 0, y: 0 }, platforms: [], winds: [], ladders: [{ x: 10, y: 10, w: 44, h: 100 }] }
     pastePrefab(target, both, { x: 1200, y: 700 }, (v) => v)

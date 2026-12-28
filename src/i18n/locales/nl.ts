@@ -167,15 +167,15 @@ export default {
     },
     'ladderWarp': {
       'title': "Ladderwarps",
-      'hint': "Klik op een punt naast de ladder (boven, midden of voet) en dan op een punt van een andere ladder: wie langs het ene punt klimt, komt bij het andere uit en klimt vanzelf verder tot hij in beeld is. Klik nogmaals op een gekoppeld punt om de koppeling te verwijderen.",
+      'hint': "Elke ladder heeft één warppunt tegelijk: boven, in het midden of onderaan. Klik op een stip naast de ladder en daarna op een stip bij een andere ladder om ze te verbinden. Wie voorbij het punt klimt, komt uit bij het warppunt van de andere ladder, klimt er vanzelf uit en krijgt de besturing terug zodra hij erlangs is. Klik nogmaals op de gezette stip om hem te verwijderen.",
+      'placement': "Warppunt",
       'top': "Boven",
       'middle': "Midden",
       'bottom': "Voet",
       'leadsTo': "Leidt naar",
       'none': "— nergens",
       'option': "Ladder {n} · {point}",
-      'self': "deze ladder",
-      'pick': "Klik nu op een punt van een andere ladder om te koppelen (Esc annuleert).",
+      'pick': "Klik nu op een stip bij een andere ladder om de warp te verbinden (Esc annuleert).",
       'linked': "Ladderwarp gekoppeld.",
       'unlinked': "Ladderwarp verwijderd."
     },
