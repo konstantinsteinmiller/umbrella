@@ -75,6 +75,9 @@ export interface PlatformDef {
    *  is solid along its slanted faces; a finish pad is never turned. */
   angle?: number
   motion?: Motion
+  /** A slippery slope (a turned platform): he can neither stand nor walk on it and slides down its face, counted as in
+   *  the air, so the umbrella can open and float him off. No effect on an upright platform. */
+  slippery?: boolean
   /** Switched by the buttons of this channel: solid only while the channel is on
    *  (or only while it is off, with `whenOff`). Absent: always there. */
   channel?: number

@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Pastdan yoki yondan yuqoriga o'tish mumkin bo'lgan tokcha; faqat yuqoridan tushishni to'xtatadi. Burilgan platformalar uchun emas.",
       'dropThrough': "Pastga o'tadigan (tushish uchun soyabonni oching)",
       'dropThroughHint': "Platformada turib soyabonni ochsangiz, o'yinchi undan o'tib pastga tushadi.",
+      'slippery': "Sirpanchiq",
+      'slipperyHint': "Faqat qiyaliklar uchun: sirpanchiq deb belgilangan burilgan platformada o‘yinchi turolmaydi ham, yurolmaydi ham. U pastga sirpanadi va soyabonni ochib uchib ketishi mumkin.",
       'returnAfter': "Qaytadi (soniya)",
       'returnAfterHint': "O'yinchi bulutdan chiqqandan keyin erigan hamma narsa qaytguncha o'tadigan soniyalar. Bo'sh yoki 0: hech qachon qaytmaydi.",
       'camouflage': "Oddiy bulutga o'xshaydi (yashirin yo'l)",

@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Ein Sims, das man von unten oder von der Seite durchqueren kann; er hält nur einen Sturz von oben auf. Nicht für gedrehte Plattformen.",
       'dropThrough': "Durchfallen (Schirm öffnen zum Absinken)",
       'dropThroughHint': "Öffnet man den Schirm auf der Plattform, sinkt der Spieler hindurch.",
+      'slippery': "Rutschig",
+      'slipperyHint': "Nur für Schrägen: Auf einer gedrehten Plattform, die rutschig ist, kann die Spielfigur weder stehen noch laufen. Sie rutscht hinunter und kann den Schirm öffnen, um davonzuschweben.",
       'returnAfter': "Kehrt zurück nach (s)",
       'returnAfterHint': "Sekunden, nachdem der Spieler die Wolke verlassen hat, bis alles Geschmolzene wieder einblendet. Leer oder 0: kommt nie zurück.",
       'camouflage': "Sieht aus wie eine normale Wolke (versteckter Weg)",

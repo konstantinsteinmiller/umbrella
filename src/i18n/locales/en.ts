@@ -351,6 +351,8 @@ export default {
       'oneWayHint': "A ledge you can pass going up, from below or from the side; it only stops a fall from above. Not for turned platforms.",
       'dropThrough': "Drop-through (open the umbrella to sink)",
       'dropThroughHint': "Opening the umbrella while standing on it sinks the player through the platform.",
+      'slippery': "Slippery",
+      'slipperyHint': "Slopes only: the player can neither stand nor walk on a turned platform marked slippery. He slides down it and can open the umbrella to float off.",
       'returnAfter': "Returns after (s)",
       'returnAfterHint': "Seconds after the player has left the cloud when everything that melted fades back. Empty or 0: it never returns.",
       'camouflage': "Looks like a normal cloud (hidden path)",

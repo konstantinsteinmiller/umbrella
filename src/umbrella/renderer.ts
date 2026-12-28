@@ -1579,11 +1579,26 @@ const drawLiveHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World, px: 
 let poseAngle = 0
 /** Walk cycle, advanced by distance walked. */
 let stepPhase = 0
+/** The umbrella swivel (Tuning.swivelAngle / swivelTime): world time it began (-1: none), and last frame's umbrella and fall speed. */
+let swivelAt = -1
+let prevOpen = false
+let prevVy = 0
+/** Side-to-side swings per second of the swivel. */
+const SWIVEL_HZ = 2
 /** A restart starts the figure from scratch: the fall pose and walk cycle of the run before (a splat
  *  leaves the pose sideways or upside-down) must not ease out on the new start platform. */
 export const resetPlayerPose = (): void => {
   poseAngle = 0
   stepPhase = 0
+  swivelAt = -1
+  prevOpen = false
+  prevVy = 0
+}
+/** The swivel's angle now (radians, 0 when none): a damped side-to-side swing that settles at 0 after swivelTime. */
+export const swivelAngleAt = (since: number, t: Tuning): number => {
+  if (since < 0 || since >= t.swivelTime || t.swivelTime <= 0) return 0
+  const k = 1 - since / t.swivelTime
+  return ((t.swivelAngle * Math.PI) / 180) * k * k * Math.sin(since * Math.PI * 2 * SWIVEL_HZ)
 }
 const fallPoseTarget = (w: World, t: Tuning): number => {
   const pl = w.player
@@ -1600,6 +1615,30 @@ const hitByEnemy = (w: World): boolean => {
   const pl = w.player
   return w.hazards.some((h) => contactOf(h) === 'deadly' && h.blownAt === undefined && h.defeatedAt === undefined
     && pl.x < h.x + h.w + 2 && pl.x + pl.w > h.x - 2 && pl.y < h.y + h.h + 2 && pl.y + pl.h > h.y - 2)
+}
+
+/** A slippery slope's look: an icy sheen of bright slanted streaks along its top face (drawn in its own upright frame). */
+export const drawSlipSheen = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void => {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, w, h)
+  ctx.clip()
+  // An icy blue wash over the whole slab, a brighter rim on top, and darker slanted glints: readable on white and painted slabs.
+  ctx.fillStyle = 'rgba(110, 190, 255, 0.38)'
+  ctx.fillRect(x, y, w, h)
+  ctx.fillStyle = 'rgba(225, 245, 255, 0.85)'
+  ctx.fillRect(x, y, w, Math.min(h, 4))
+  ctx.strokeStyle = 'rgba(40, 110, 200, 0.8)'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 2.5
+  const band = Math.min(h, 14)
+  for (let sx = x + 10; sx < x + w; sx += 34) {
+    ctx.beginPath()
+    ctx.moveTo(sx, y + band)
+    ctx.lineTo(sx + band * 0.8, y + 2)
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 
 const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: number, beaming = false) => {
@@ -1653,7 +1692,23 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
     return
   }
   if (grounded && Math.abs(pl.vx) > 20) stepPhase += Math.abs(pl.vx) * dt * 0.09
+  // The umbrella opened in a fast fall: instead of easing back from the sideways pose, he swings side to side under it
+  // and settles upright. Landing (or shutting the umbrella) ends it.
+  if (pl.open && !prevOpen && !grounded && !beaming && prevVy >= t.terminalVelocity * t.fallPoseSideways && t.swivelTime > 0) {
+    swivelAt = w.time
+    poseAngle = 0
+  }
+  if (grounded || !pl.open || beaming || w.phase !== 'play') swivelAt = -1
+  prevOpen = pl.open
+  prevVy = pl.vy
   poseAngle += ((beaming ? 0 : fallPoseTarget(w, t)) - poseAngle) * Math.min(1, dt * t.fallPoseEase)
+  const swivel = swivelAt >= 0 ? swivelAngleAt(w.time - swivelAt, t) : 0
+  if (swivel) {
+    // A pendulum under the canopy: it turns about his hands, just above his head.
+    ctx.translate(fx, pl.y)
+    ctx.rotate(swivel)
+    ctx.translate(-fx, -pl.y)
+  }
   if (Math.abs(poseAngle) > 0.01) {
     // Rotate around the body centre; sideways leans the way he faces.
     ctx.translate(fx, pl.y + pl.h / 2)
@@ -1926,6 +1981,7 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
     ctx.translate(p.x + p.w / 2, p.y + p.h / 2)
     ctx.rotate(((p.angle ?? 0) * Math.PI) / 180)
     drawPlatform({ ...p, x: -p.w / 2, y: -p.h / 2 })
+    if (p.slippery) drawSlipSheen(ctx, -p.w / 2, -p.h / 2, p.w, p.h)
     ctx.restore()
   }
   for (const p of w.platforms) if (!p.finish) drawTurnedPlatform(p)

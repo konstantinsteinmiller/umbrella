@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Alttan veya yandan yukarı geçilebilen bir çıkıntı; yalnızca yukarıdan düşüşü durdurur. Döndürülmüş platformlar için değil.",
       'dropThrough': "Aşağı geçilebilir (inmek için şemsiyeyi aç)",
       'dropThroughHint': "Platformun üstünde şemsiyeyi açmak oyuncuyu içinden aşağı geçirir.",
+      'slippery': "Kaygan",
+      'slipperyHint': "Yalnızca eğimler için: kaygan işaretli döndürülmüş bir platformda oyuncu duramaz ve yürüyemez. Aşağı kayar ve şemsiyeyi açıp süzülebilir.",
       'returnAfter': "Şu süre sonra döner (sn)",
       'returnAfterHint': "Oyuncu bulutu terk ettikten sonra erimiş her şeyin geri gelmesine kadar geçen saniye. Boş veya 0: asla dönmez.",
       'camouflage': "Normal bulut gibi görünür (gizli yol)",

@@ -1882,7 +1882,7 @@ const setAngle = (pf: { angle?: number }, deg: number) => {
     delete (pf as PlatformDef).dropThrough
   }
 }
-const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen' | 'cut', on: boolean) => {
+const setFlag = (ent: object, key: 'super' | 'harmless' | 'closing' | 'visible' | 'onCollision' | 'onRelease' | 'whenOff' | 'switchMotion' | 'once' | 'cloud' | 'outline' | 'vanish' | 'camouflage' | 'oneWay' | 'dropThrough' | 'instant' | 'arriveOpen' | 'cut' | 'slippery', on: boolean) => {
   const o = ent as Record<string, unknown>
   if (on) o[key] = true
   else delete o[key]
@@ -3386,6 +3386,8 @@ onUnmounted(() => {
               <input class="field num" type="number" min="-180" max="180" step="1" :value="selectedPlatform.angle ?? 0" @change="setAngle(selectedPlatform, +($event.target as HTMLInputElement).value)" />
               <button type="button" class="rot-reset" :aria-label="t('umbrellaEditor.prop.rotationReset')" :title="t('umbrellaEditor.prop.rotationReset')" @click="setAngle(selectedPlatform, 0)">0°</button>
             </div>
+            <label v-if="!selectedPlatform.finish" class="check" :title="t('umbrellaEditor.prop.slipperyHint')"><input type="checkbox" :checked="!!selectedPlatform.slippery" @change="setFlag(selectedPlatform, 'slippery', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.slippery') }}</label>
+            <p v-if="selectedPlatform.slippery && !selectedPlatform.finish" class="hint">{{ t('umbrellaEditor.prop.slipperyHint') }}</p>
             <label v-if="selectedPlatform.cloud && !selectedPlatform.finish" class="check"><input type="checkbox" :checked="!!selectedPlatform.outline" @change="setFlag(selectedPlatform, 'outline', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.cloudOutline') }}</label>
           </template>
 

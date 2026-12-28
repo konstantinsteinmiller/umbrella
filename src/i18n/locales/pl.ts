@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Półka, przez którą można przejść w górę, od dołu lub z boku; zatrzymuje tylko spadanie z góry. Nie dla obróconych platform.",
       'dropThrough': "Do przepadnięcia (otwórz parasol, by opaść)",
       'dropThroughHint': "Otwarcie parasola na platformie sprawia, że gracz opada przez nią.",
+      'slippery': "Śliska",
+      'slipperyHint': "Tylko dla zboczy: gracz nie może stać ani chodzić po obróconej platformie oznaczonej jako śliska. Zsuwa się po niej i może otworzyć parasol, by odlecieć.",
       'returnAfter': "Wraca po (s)",
       'returnAfterHint': "Sekundy od opuszczenia chmury przez gracza do powrotu wszystkiego, co się stopiło. Puste lub 0: nigdy nie wraca.",
       'camouflage': "Wygląda jak zwykła chmura (ukryta ścieżka)",

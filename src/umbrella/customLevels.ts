@@ -93,6 +93,7 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.lessons && (!Array.isArray(l.lessons) || !l.lessons.every((p) => isRect(p) && LESSON_KINDS.includes(p.kind) && (p.ropes === undefined || typeof p.ropes === 'boolean')))) return null
   if (l.platforms.some((p) => p.channel !== undefined && !num(p.channel))) return null
   if (l.platforms.some((p) => p.angle !== undefined && !num(p.angle))) return null
+  if (l.platforms.some((p) => p.slippery !== undefined && typeof p.slippery !== 'boolean')) return null
   if (l.platforms.some((p) => (p.returnAfter !== undefined && (!num(p.returnAfter) || p.returnAfter < 0)) || (p.oneWay !== undefined && typeof p.oneWay !== 'boolean') || (p.dropThrough !== undefined && typeof p.dropThrough !== 'boolean'))) return null
   if (l.sounds !== undefined && (!l.sounds || typeof l.sounds !== 'object' || Array.isArray(l.sounds) || !Object.entries(l.sounds).every(([k, v]) => (LEVEL_SOUND_SLOTS as string[]).includes(k) && isSoundId(v)))) return null
   const badInset = (list: { inset?: number }[] | undefined) => !!list && list.some((e) => e.inset !== undefined && !num(e.inset))

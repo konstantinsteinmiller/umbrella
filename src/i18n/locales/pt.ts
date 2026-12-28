@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Um degrau que se atravessa subindo, por baixo ou pelo lado; só para uma queda vinda de cima. Não serve para plataformas giradas.",
       'dropThrough': "Atravessável (abra o guarda-chuva para descer)",
       'dropThroughHint': "Abrir o guarda-chuva sobre a plataforma faz o jogador atravessá-la.",
+      'slippery': "Escorregadia",
+      'slipperyHint': "Só em rampas: o jogador não consegue ficar parado nem andar numa plataforma girada marcada como escorregadia. Ele escorrega e pode abrir o guarda-chuva para flutuar.",
       'returnAfter': "Volta após (s)",
       'returnAfterHint': "Segundos depois de o jogador sair da nuvem até tudo o que derreteu reaparecer. Vazio ou 0: nunca volta.",
       'camouflage': "Parece uma nuvem normal (caminho oculto)",

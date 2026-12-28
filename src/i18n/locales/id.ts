@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Pijakan yang bisa dilewati ke atas, dari bawah atau samping; hanya menahan jatuh dari atas. Tidak untuk platform yang diputar.",
       'dropThrough': "Tembus ke bawah (buka payung untuk turun)",
       'dropThroughHint': "Membuka payung di atas platform membuat pemain menembusnya.",
+      'slippery': "Licin",
+      'slipperyHint': "Khusus lereng: pemain tidak bisa berdiri atau berjalan di platform miring yang ditandai licin. Ia meluncur turun dan bisa membuka payung untuk melayang.",
       'returnAfter': "Kembali setelah (dtk)",
       'returnAfterHint': "Detik setelah pemain meninggalkan awan sampai semua yang meleleh muncul lagi. Kosong atau 0: tidak pernah kembali.",
       'camouflage': "Terlihat seperti awan biasa (jalur tersembunyi)",

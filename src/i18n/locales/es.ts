@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Una repisa que se atraviesa subiendo, desde abajo o de lado; solo detiene una caída desde arriba. No para plataformas giradas.",
       'dropThrough': "Atravesable (abre el paraguas para hundirte)",
       'dropThroughHint': "Al abrir el paraguas sobre ella, el jugador se hunde a través de la plataforma.",
+      'slippery': "Resbaladiza",
+      'slipperyHint': "Solo en pendientes: el jugador no puede quedarse quieto ni caminar sobre una plataforma girada marcada como resbaladiza. Se desliza hacia abajo y puede abrir el paraguas para flotar.",
       'returnAfter': "Vuelve tras (s)",
       'returnAfterHint': "Segundos desde que el jugador sale de la nube hasta que todo lo derretido reaparece. Vacío o 0: no vuelve.",
       'camouflage': "Parece una nube normal (camino oculto)",

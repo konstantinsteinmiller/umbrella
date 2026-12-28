@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Una sporgenza che si attraversa salendo, da sotto o di lato; ferma solo una caduta dall'alto. Non per piattaforme ruotate.",
       'dropThrough': "Attraversabile (apri l'ombrello per scendere)",
       'dropThroughHint': "Aprendo l'ombrello sulla piattaforma, il giocatore la attraversa scendendo.",
+      'slippery': "Scivolosa",
+      'slipperyHint': "Solo per i pendii: il giocatore non può stare fermo né camminare su una piattaforma ruotata scivolosa. Scivola giù e può aprire l’ombrello per fluttuare via.",
       'returnAfter': "Ritorna dopo (s)",
       'returnAfterHint': "Secondi dopo che il giocatore ha lasciato la nuvola prima che tutto ciò che si è sciolto ricompaia. Vuoto o 0: non ritorna.",
       'camouflage': "Sembra una nuvola normale (percorso nascosto)",

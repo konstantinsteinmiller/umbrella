@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Een richel die je omhoog kunt passeren, van onderen of van opzij; hij stopt alleen een val van boven. Niet voor gedraaide platforms.",
       'dropThrough': "Doorzakken (open de paraplu om te zinken)",
       'dropThroughHint': "Als je op het platform de paraplu opent, zakt de speler erdoorheen.",
+      'slippery': "Glad",
+      'slipperyHint': "Alleen voor hellingen: op een gedraaid platform dat glad is, kan de speler niet staan of lopen. Hij glijdt eraf en kan de paraplu openen om weg te zweven.",
       'returnAfter': "Komt terug na (s)",
       'returnAfterHint': "Seconden nadat de speler de wolk heeft verlaten voordat alles wat smolt terugkomt. Leeg of 0: komt nooit terug.",
       'camouflage': "Ziet eruit als een gewone wolk (verborgen pad)",

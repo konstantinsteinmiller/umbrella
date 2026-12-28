@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "可以从下方或侧面向上穿过的平台,只会挡住从上方落下。不适用于旋转的平台。",
       'dropThrough': "可下穿(撑开伞即可下沉)",
       'dropThroughHint': "站在平台上撑开伞,玩家会穿过平台落下。",
+      'slippery': "湿滑",
+      'slipperyHint': "仅限斜坡：标记为湿滑的倾斜平台上，玩家无法站立或行走。他会滑下去，可以打开雨伞飘走。",
       'returnAfter': "返回时间(秒)",
       'returnAfterHint': "玩家离开云后,融化的部分全部恢复所需的秒数。留空或0:不会返回。",
       'camouflage': "外观与普通云相同（隐藏通道）",

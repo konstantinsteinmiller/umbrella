@@ -990,6 +990,21 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     pl.vx = approach(pl.vx, 0, t.airDrag * dt)
   }
 
+  // ── Up boost: Up / W held in the air with the umbrella open. An updraft carries him up faster, a sideways current
+  //    nudges him gently upward, and in still air his float down slows (to upFloatMin) but never turns into a rise.
+  //    The boost is upBoost px/s added per 1/60 s; letting go returns to the normal float at once. ──
+  const boosting = !!input.up && !input.down && pl.open && !pl.grounded && !climbing && t.upBoost > 0
+  const boostAccel = t.upBoost * 60
+  let inUpdraft = false
+  let inSideCurrent = false
+  if (boosting) {
+    for (const wind of liveWinds(w)) {
+      if (!windInfluence(pl, wind, t.windEdge)) continue
+      if (wind.dir === 'up') inUpdraft = true
+      else if (wind.dir === 'left' || wind.dir === 'right') inSideCurrent = true
+    }
+  }
+
   // ── Vertical ──
   if (!pl.grounded && !climbing) {
     if (pl.open) {
@@ -997,7 +1012,10 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       if (pl.vy > t.floatSpeed) {
         pl.vy = approach(pl.vy, t.floatSpeed, (t.terminalVelocity / t.brakingSnap) * dt)
       } else if (!inWeakUpdraft(w, pl, t)) {
-        pl.vy = approach(pl.vy, t.floatSpeed, (t.floatSpeed / t.floatEaseTime) * dt)
+        if (boosting && !inUpdraft) {
+          const target = inSideCurrent ? -t.upNudge : Math.min(t.floatSpeed, t.upFloatMin)
+          pl.vy = approach(pl.vy, target, (pl.vy > target ? boostAccel : t.floatSpeed / t.floatEaseTime) * dt)
+        } else pl.vy = approach(pl.vy, t.floatSpeed, (t.floatSpeed / t.floatEaseTime) * dt)
       }
     } else {
       pl.vy = Math.min(t.terminalVelocity, pl.vy + t.gravity * dt)
@@ -1024,7 +1042,9 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
       // A Super Stream builds up slowly so there is time to close the umbrella.
       if (wind.dir === 'up') {
         const lift = wind.super ? speed / t.superStreamBuildTime : speed / (t.windTurnTime / 2)
-        pl.vy = Math.max(-target / s, pl.vy - lift * s * dt)
+        // Up boost: a stronger pull, and a rise up to upBoostCap faster than the current alone.
+        const extra = boosting ? t.upBoostCap : 0
+        pl.vy = Math.max(-target / s - extra, pl.vy - (lift * s + (boosting ? boostAccel : 0)) * dt)
         if (s < 1) pl.vy *= Math.max(0, 1 - t.bobDamping * dt)
       } else if (wind.dir === 'down') pl.vy += (target - pl.vy) * k
       else pl.vx += ((wind.dir === 'right' ? target : -target) - pl.vx) * k
@@ -1189,13 +1209,14 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
     // Walking down a slope (or resting on one): the surface fell away from his feet this tick, so follow it.
     if (!push && wasGrounded && pl.standing === i && pl.vy >= 0) {
       const probe = pushOutOfTurned({ x: pl.x, y: pl.y + SLOPE_SNAP, w: pl.w, h: pl.h }, p)
-      if (probe && probe.ny < -SLOPE_WALKABLE) {
+      if (probe && probe.ny < -SLOPE_WALKABLE && !p.slippery) {
         pl.y += SLOPE_SNAP
         push = probe
       }
     }
     if (!push) continue
-    if (push.ny < -SLOPE_WALKABLE) {
+    // A slippery slope is never stood on: he slides down its face like a steep one (and counts as in the air).
+    if (push.ny < -SLOPE_WALKABLE && !p.slippery) {
       // A floor he can stand on: lift him straight up out of it (not along the face), so standing still never creeps downhill.
       pl.y -= push.depth / -push.ny
       if (pl.vy > 0) pl.vy = 0

@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Bậc có thể đi xuyên khi đi lên, từ dưới hoặc từ bên; chỉ chặn cú rơi từ trên xuống. Không dùng cho nền xoay.",
       'dropThrough': "Rơi xuyên (mở ô để chìm xuống)",
       'dropThroughHint': "Mở ô khi đứng trên nền sẽ khiến người chơi xuyên qua nó.",
+      'slippery': "Trơn trượt",
+      'slipperyHint': "Chỉ dùng cho dốc: người chơi không thể đứng hay đi trên bệ nghiêng được đánh dấu trơn trượt. Cậu sẽ trượt xuống và có thể mở ô để bay lên.",
       'returnAfter': "Trở lại sau (giây)",
       'returnAfterHint': "Số giây sau khi người chơi rời đám mây thì mọi thứ đã tan chảy hiện lại. Trống hoặc 0: không bao giờ trở lại.",
       'camouflage': "Trông như đám mây thường (lối đi ẩn)",

@@ -348,6 +348,8 @@ export default {
       'oneWayHint': "Une corniche qu'on traverse en montant, par le bas ou le côté ; elle n'arrête qu'une chute venue d'en haut. Pas pour les plateformes inclinées.",
       'dropThrough': "Traversable (ouvrir le parapluie pour descendre)",
       'dropThroughHint': "Ouvrir le parapluie sur la plateforme fait passer le joueur au travers.",
+      'slippery': "Glissante",
+      'slipperyHint': "Pentes uniquement : le joueur ne peut ni rester ni marcher sur une plateforme inclinée glissante. Il glisse vers le bas et peut ouvrir le parapluie pour s’envoler.",
       'returnAfter': "Revient après (s)",
       'returnAfterHint': "Secondes après que le joueur a quitté le nuage avant que tout ce qui a fondu ne reparaisse. Vide ou 0 : ne revient jamais.",
       'camouflage': "Ressemble à un nuage normal (chemin caché)",
