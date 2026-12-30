@@ -94,7 +94,7 @@ Administer a test in Level 1, getting from the Start to the Finish. Send the num
 Then add Level 2. Test an upward slope of an air current and how it feels. This may make us tweak the mid-air acceleration turning speed. Send the prototype in Discord.
 Then add Level 3. Test how it feels when the character drops through the air current and onto the Finish platform. 
 
-<!-- current revision: 21 -->
+<!-- current revision: 26 -->
 ## Revision 1
 Hey bro, here's some improvements I wanted to tinker with:
 
@@ -418,3 +418,18 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 ## Revision 23
 **Interface**
 · Fullscreen button in the top bar of the browser game (enter / exit), so it plays like an app; hidden in the native app, an installed web app and where the browser or portal refuses fullscreen.
+
+## Revision 26
+**Players**
+· Up boost: holding Up / W in the air with the umbrella open adds +5 to the upward speed (capped at +5): a float down slows, a rise in an updraft gets faster; letting go returns to normal.
+· Opening the umbrella in a fast fall swings the player side to side (up to 15°) and settles at 0° in mid-air; landing ends it.
+· Walking into a ledge a little higher than the feet steps up onto it.
+· Ladder warps: climbing past a ladder's warp point fades out and brings the player out of the linked ladder's warp point, climbing by himself until he is clear of it; warp points are marked in the game (turning green arcs with the way to climb in).
+· Keys follow the player and fly into the nearest locked door to open it; treasure chests stream their gold into the coin counter when the player is near and pay the rest plus a bonus at a touch.
+· Parallax layers behind and in front of the level.
+**Level editor**
+· Platforms can be made Slippery: no resting or running on their slopes.
+· Screens tall / Height grow and shrink the level at the top, not the bottom.
+· Ladder warps: one warp point per ladder (top, middle or foot), set with the dots beside the ladder or the Inspector, linked to another ladder; the set dot again removes it.
+· Treasures group: Key, Locked door, Treasure chest (gold and bonus per chest).
+· Parallax layers (Level panel): BG3, BG2, BG1 behind the level and FG1 in front, one repeating image each with speed, axis, drift, height, offset, opacity.
