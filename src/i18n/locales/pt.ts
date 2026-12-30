@@ -371,6 +371,10 @@ export default {
       'zoom3': "3× mais afastado"
     },
     'prop': {
+      'gust': "Rajadas periódicas",
+      'gustBlow': "Sopra por (s)",
+      'gustCalm': "Calmaria por (s)",
+      'gustDelay': "Primeira rajada após (s)",
       'lock': "Trancada: uma chave a abre",
       'lockHint': "Sólida até o jogador trazer uma chave para perto: a chave voa para a fechadura e a porta desliza.",
       'keyHint': "Ao ser tocada, a chave segue o jogador (saltitando) e voa para a primeira porta trancada de que ele se aproximar. Uma queda a devolve; um checkpoint a mantém.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Visual"
     },
     'cutsceneTitle': "Cena da porta temporizada",
-    'cutsceneHint': "O toque congela o jogo: a câmera desliza até a porta (ou corta para ela se estiver a uma tela ou mais), fica lá enquanto ela abre e volta; então a contagem começa. Campos vazios usam os padrões. Mostrada uma vez por visita ao nível; o Teste do editor mostra sempre.",
+    'cutsceneHint': "O toque congela o jogo: a câmera desliza até a porta (ou salta até ela se estiver a uma tela inteira), fica ali enquanto ela abre e volta; depois começa a contagem regressiva. Campos vazios usam os valores padrão. Aparece toda vez que o botão abre a porta.",
     'deathZoneHint': "Tocá-la leva o jogador ao início do nível ou ao último checkpoint. Invisível no jogo.",
     'cameraTitle': "Limites da câmera",
     'cameraHint': "Uma borda de sala ligada aqui é uma parede que a câmera nunca ultrapassa: ela fica na sua sala enquanto o jogador cai por uma abertura além, e segue quando ele pisa no chão lá. A ferramenta Limites da câmera faz o mesmo na tela de edição.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Escolhendo moedas deste grupo: clique em uma, Delete a remove. Clique fora do grupo para fechá-lo.",
     'coinLimit': "Um nível comporta no máximo {n} moedas.",
     'switchedWindHint': "Enquanto o canal do botão estiver ligado, esta corrente muda para:",
+    'gustHint': "A corrente sopra só em rajadas: durante o primeiro tempo e depois calmaria durante o segundo, sem parar (o relógio para nas cenas e pausas). As setas surgem logo antes de cada rajada, e uma moldura tracejada clara a marca na calmaria. O atraso da primeira rajada deixa duas correntes se alternarem.",
     'speedZeroHint': "Velocidade 0 para a corrente.",
     'toggleHint': "Cada toque liga ou desliga o canal.",
     'closingHint': "Abre quando o canal liga e depois desce pela borda superior durante a contagem, fechada de novo em 0.",

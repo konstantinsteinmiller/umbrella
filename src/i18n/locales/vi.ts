@@ -371,6 +371,10 @@ export default {
       'zoom3': "thu nhỏ 3×"
     },
     'prop': {
+      'gust': "Gió giật định kỳ",
+      'gustBlow': "Thổi trong (giây)",
+      'gustCalm': "Lặng trong (giây)",
+      'gustDelay': "Đợt giật đầu sau (giây)",
       'lock': "Đã khóa: chìa khóa mở được",
       'lockHint': "Không đi qua được cho đến khi người chơi mang chìa khóa tới gần: chìa khóa bay vào ổ và cửa trượt mở.",
       'keyHint': "Khi chạm vào, chìa khóa đi theo người chơi (nhảy tưng tưng) và bay vào cánh cửa khóa đầu tiên cậu đến gần. Rơi xuống sẽ đưa nó về chỗ cũ; điểm lưu giữ lại nó.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Kiểu dáng"
     },
     'cutsceneTitle': "Cảnh cửa hẹn giờ",
-    'cutsceneHint': "Bấm nút làm trò chơi đứng lại: camera lướt tới cửa (hoặc chuyển thẳng nếu cửa cách một màn hình trở lên), dừng ở đó khi cửa mở rồi quay về; sau đó mới đếm ngược. Ô trống dùng giá trị mặc định. Hiện một lần mỗi lượt vào màn; Thử trong trình chỉnh sửa hiện mọi lần.",
+    'cutsceneHint': "Nhấn sẽ dừng trò chơi: camera lướt tới cửa (hoặc chuyển thẳng tới nếu cách cả một màn hình), dừng ở đó khi cửa mở rồi quay lại; sau đó bắt đầu đếm ngược. Ô trống dùng giá trị mặc định. Phát mỗi lần nút mở cửa.",
     'deathZoneHint': "Chạm vào là người chơi về đầu màn hoặc checkpoint cuối. Vô hình trong trò chơi.",
     'cameraTitle': "Giới hạn camera",
     'cameraHint': "Cạnh phòng bật ở đây là bức tường camera không bao giờ vượt qua: camera ở lại phòng của nó khi người chơi rơi qua một khe phía sau, và đi theo khi anh ấy đứng trên mặt đất ở đó. Công cụ Giới hạn camera làm việc tương tự trên khung vẽ.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Đang chọn từng đồng xu của nhóm này: nhấp vào một đồng, Delete để xóa. Nhấp ra ngoài nhóm để đóng.",
     'coinLimit': "Một màn chứa tối đa {n} đồng xu.",
     'switchedWindHint': "Khi kênh nút bật, luồng gió này đổi thành:",
+    'gustHint': "Luồng gió chỉ thổi theo từng đợt: thổi trong thời gian thứ nhất, rồi lặng trong thời gian thứ hai, lặp đi lặp lại (đồng hồ dừng khi có cảnh phim và tạm dừng). Mũi tên hiện dần ngay trước mỗi đợt giật, và khi lặng có khung nét đứt mờ đánh dấu. Độ trễ đợt giật đầu giúp hai luồng gió thay phiên nhau.",
     'speedZeroHint': "Tốc độ 0 làm luồng gió dừng.",
     'toggleHint': "Mỗi lần chạm sẽ bật hoặc tắt kênh.",
     'closingHint': "Mở khi kênh của nó bật, rồi hạ từ mép trên trong lúc đếm ngược, đóng lại ở 0.",

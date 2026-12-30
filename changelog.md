@@ -1,6 +1,10 @@
 Umbrella — changelog (newest first)
 
-== Revision 26 — 2026-12-28 ==
+== Revision 26 — 2026-12-30 ==
+- [x] (2026-12-30) Fix, Level 4 finish: walking onto the finish now wins as landing on it does. The Castle Door's finish sits 20 px below the cloud column beside it, inside the 24 px step snap, so stepping off the cloud kept the player grounded, never "landed" and never won; a step up onto a finish or walking straight across onto it had the same hole. A player who starts on a finish still does not win at once
+- [x] (2026-12-30) Periodic wind gusts: an Inspector toggle on every current (updraft, downdraft, side winds, Super Streams) makes it blow only in gusts, with Blows for / Calm for / First gust after (s). A gust ramps up and down over 0.25 s on the world's clock (it stops in cutscenes and pauses); in the calm a dashed frame marks the current, and its arrows fade in with a beat in the last 0.8 s before each gust
+- [x] (2026-12-30) A Timed Door's cutscene plays every time its button opens the door (it played only on the first press of a level visit)
+- [x] (2026-12-30) The mid-air umbrella swivel is removed (its three tuning values too); opening the umbrella in a fast fall eases the fall pose back upright as before
 - [x] (2026-12-28) Ladder warp points are marked in the game: three green arcs turning slowly round the point on a dark ink line (the indicator language's "go here" mark), with a chevron inside showing the way to climb into it (up out of a top, down to a foot, up and down past a middle); only linked points are marked, the mark grows with the ladder, and it stands still for players who ask for reduced motion
 - [x] (2026-12-28) Ladder warp dots answer the mouse with a pointing hand, as in the designer's GUI sketch (three dots each side, at the top, middle and foot)
 - [x] (2026-12-28) v0.26 notes: the up boost is now a flat +5 px/s on the vertical speed while Up/W is held (capped at +5, also in updrafts, side and down currents; letting go returns to normal); the swivel starts from its own fall speed (swivelFallSpeed, 790 px/s); a ladder has one warp point at a time (another dot moves it, the set dot again removes it; older levels keep their first), an Inspector Warp point + Leads to pair, and control returns once the player has climbed a full body length out of the arrival point

@@ -371,6 +371,10 @@ export default {
       'zoom3': "zoom indietro 3×"
     },
     'prop': {
+      'gust': "Raffiche periodiche",
+      'gustBlow': "Soffia per (s)",
+      'gustCalm': "Calma per (s)",
+      'gustDelay': "Prima raffica dopo (s)",
       'lock': "Chiusa: la apre una chiave",
       'lockHint': "Solida finché il giocatore non avvicina una chiave: la chiave vola nella serratura e la porta scorre via.",
       'keyHint': "Toccata, la chiave segue il giocatore (saltellando) e vola nella prima porta chiusa a cui si avvicina. Una caduta la rimette a posto; un checkpoint la conserva.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Aspetto"
     },
     'cutsceneTitle': "Scena della porta a tempo",
-    'cutsceneHint': "La pressione ferma il gioco: la telecamera scorre fino alla porta (o taglia su di essa se dista uno schermo o più), resta lì mentre si apre e torna indietro; poi parte il conto alla rovescia. I campi vuoti usano i valori predefiniti. Mostrata una volta per visita del livello; il Test dell'editor la mostra sempre.",
+    'cutsceneHint': "La pressione blocca il gioco: la telecamera scorre fino alla porta (o ci salta se è a uno schermo intero di distanza), resta lì mentre si apre e torna indietro; poi parte il conto alla rovescia. I campi vuoti usano i valori predefiniti. Si vede ogni volta che il pulsante apre la porta.",
     'deathZoneHint': "Toccarla riporta il giocatore all'inizio del livello o all'ultimo checkpoint. Invisibile nel gioco.",
     'cameraTitle': "Limiti della telecamera",
     'cameraHint': "Un bordo di stanza attivato qui è un muro che la telecamera non supera mai: resta nella sua stanza mentre il giocatore cade da un'apertura oltre, e lo segue quando lui poggia a terra laggiù. Lo strumento Limiti della telecamera fa lo stesso sulla tela.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Scelta delle monete di questo gruppo: clicca su una, Canc la rimuove. Clicca fuori dal gruppo per chiuderlo.",
     'coinLimit': "Un livello contiene al massimo {n} monete.",
     'switchedWindHint': "Quando il suo canale è attivo, questa corrente diventa:",
+    'gustHint': "La corrente soffia solo a raffiche: per il primo tempo, poi calma per il secondo, ancora e ancora (l’orologio si ferma nelle scene e nelle pause). Le sue frecce compaiono subito prima di ogni raffica e una cornice tratteggiata tenue la segna nella calma. Il ritardo della prima raffica fa alternare due correnti.",
     'speedZeroHint': "Velocità 0 ferma la corrente.",
     'toggleHint': "Ogni tocco attiva o disattiva il canale.",
     'closingHint': "Si apre quando il suo canale si attiva, poi scende dal bordo superiore durante il conto, chiusa di nuovo a 0.",

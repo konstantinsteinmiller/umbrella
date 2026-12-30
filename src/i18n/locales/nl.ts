@@ -371,6 +371,10 @@ export default {
       'zoom3': "3× uitgezoomd"
     },
     'prop': {
+      'gust': "Periodieke windstoten",
+      'gustBlow': "Waait (s)",
+      'gustCalm': "Windstil (s)",
+      'gustDelay': "Eerste windstoot na (s)",
       'lock': "Afgesloten: een sleutel opent hem",
       'lockHint': "Massief tot de speler er een sleutel bij brengt: de sleutel vliegt in het slot en de deur schuift open.",
       'keyHint': "Aangeraakt volgt de sleutel de speler (huppelend) en vliegt hij in de eerste afgesloten deur waar die bij komt. Een val legt hem terug; een checkpoint houdt hem.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Uiterlijk"
     },
     'cutsceneTitle': "Tussenscène tijddeur",
-    'cutsceneHint': "De druk bevriest het spel: de camera zwenkt naar de deur (of springt erheen als die een heel scherm of verder weg is), blijft daar terwijl hij opengaat en keert terug; daarna start het aftellen. Lege velden gebruiken de standaard. Eén keer per levelbezoek; de test in de editor toont hem elke keer.",
+    'cutsceneHint': "De druk bevriest het spel: de camera schuift naar de deur (of springt erheen als die een heel scherm verder is), blijft daar terwijl de deur opengaat en keert terug; daarna start het aftellen. Lege velden gebruiken de standaardwaarden. Hij speelt elke keer dat de knop de deur opent.",
     'deathZoneHint': "Aanraken zet de speler terug naar de levelstart of het laatste checkpoint. Onzichtbaar in het spel.",
     'cameraTitle': "Cameragrenzen",
     'cameraHint': "Een hier aangezette kamerrand is een muur waar de camera nooit voorbij kijkt: hij blijft in zijn kamer terwijl de speler erachter door een opening valt, en volgt zodra hij daar op de grond staat. Het gereedschap Cameragrenzen doet hetzelfde op het canvas.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Losse munten van deze groep kiezen: klik er een aan, Delete verwijdert hem. Klik buiten de groep om hem te sluiten.",
     'coinLimit': "Een level bevat hoogstens {n} munten.",
     'switchedWindHint': "Zolang het knopkanaal aan is, verandert deze stroming in:",
+    'gustHint': "De stroming waait alleen in windstoten: zo lang als de eerste tijd, dan windstil voor de tweede, steeds opnieuw (de klok staat stil in tussenfilmpjes en pauzes). Vlak voor elke windstoot verschijnen de pijlen, in de stilte markeert een vaag gestreept kader hem. Met de vertraging van de eerste windstoot wisselen twee stromingen elkaar af.",
     'speedZeroHint': "Snelheid 0 stopt de stroming.",
     'toggleHint': "Elke aanraking zet het kanaal aan of uit.",
     'closingHint': "Gaat open als het kanaal aangaat en zakt dan vanaf de bovenrand tijdens het aftellen, bij 0 weer dicht.",

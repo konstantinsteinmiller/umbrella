@@ -374,6 +374,10 @@ export default {
       'zoom3': "3× zoomed out"
     },
     'prop': {
+      'gust': "Periodic gusts",
+      'gustBlow': "Blows for (s)",
+      'gustCalm': "Calm for (s)",
+      'gustDelay': "First gust after (s)",
       'lock': "Locked: a key opens it",
       'lockHint': "Solid until the player brings a key near it: the key flies into the lock and the door slides open.",
       'keyHint': "Touched, the key follows the player (hopping) and flies into the first locked door he comes near. A fall puts it back; a checkpoint keeps it.",
@@ -472,7 +476,7 @@ export default {
       'shape': "Look"
     },
     'cutsceneTitle': "Timed Door cutscene",
-    'cutsceneHint': "The press freezes the game: the camera pans to the door (or cuts to it when it is a full screen away), rests there while the door opens and comes back; then the countdown starts. Empty fields use the defaults. Shown once per level visit; the editor's Test shows it every time.",
+    'cutsceneHint': "The press freezes the game: the camera pans to the door (or cuts to it when it is a full screen away), rests there while the door opens and comes back; then the countdown starts. Empty fields use the defaults. It plays every time the button opens the door.",
     'deathZoneHint': "Touching it resets the player to the level start or the last checkpoint. Invisible in the game.",
     'cameraTitle': "Camera bounds",
     'cameraHint': "A room edge switched on here is a wall the camera never shows past: the camera stays in its room while the player drops through a doorway beyond it, and moves on once he stands on ground there. The Camera bounds tool does the same on the canvas.",
@@ -505,6 +509,7 @@ export default {
     'coinGroupPicking': "Picking single coins of this group: click one, Delete removes it. Click outside the group to close it.",
     'coinLimit': "A level holds at most {n} coins.",
     'switchedWindHint': "While its button channel is on, this current changes to:",
+    'gustHint': "The current blows only in gusts: for the first time, then calm for the second, over and over (the clock stops in cutscenes and pauses). Its arrows fade in just before each gust, and a faint dashed frame marks it while calm. A first-gust delay lets two currents take turns.",
     'speedZeroHint': "Speed 0 stops the current.",
     'toggleHint': "Each touch switches the channel on or off.",
     'closingHint': "Opens when its channel turns on, then lowers from the top edge as the countdown runs, shut again at 0.",

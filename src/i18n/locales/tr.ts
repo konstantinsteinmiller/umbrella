@@ -371,6 +371,10 @@ export default {
       'zoom3': "3× uzaklaştırılmış"
     },
     'prop': {
+      'gust': "Aralıklı rüzgâr hamleleri",
+      'gustBlow': "Eser (sn)",
+      'gustCalm': "Durgun (sn)",
+      'gustDelay': "İlk hamle (sn) sonra",
       'lock': "Kilitli: anahtar açar",
       'lockHint': "Oyuncu yakına bir anahtar getirene kadar katıdır: anahtar kilide uçar ve kapı kayarak açılır.",
       'keyHint': "Dokunulan anahtar oyuncuyu (zıplayarak) izler ve yaklaştığı ilk kilitli kapıya uçar. Düşmek onu yerine koyar; kontrol noktası saklar.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Görünüm"
     },
     'cutsceneTitle': "Zamanlı kapı ara sahnesi",
-    'cutsceneHint': "Basınca oyun donar: kamera kapıya kayar (bir tam ekran veya daha uzaktaysa doğrudan geçer), kapı açılırken orada bekler ve geri döner; ardından geri sayım başlar. Boş alanlar varsayılanı kullanır. Bölüm ziyareti başına bir kez gösterilir; editördeki Test her seferinde gösterir.",
+    'cutsceneHint': "Basış oyunu dondurur: kamera kapıya kayar (bir ekran uzaktaysa doğrudan geçer), kapı açılırken orada bekler ve geri döner; sonra geri sayım başlar. Boş alanlar varsayılanları kullanır. Düğme kapıyı her açtığında oynar.",
     'deathZoneHint': "Dokunmak oyuncuyu bölüm başına veya son kontrol noktasına döndürür. Oyunda görünmez.",
     'cameraTitle': "Kamera sınırları",
     'cameraHint': "Burada açılan bir oda kenarı, kameranın asla ötesini göstermediği bir duvardır: oyuncu ötesindeki bir açıklıktan düşerken kamera odasında kalır, oyuncu orada zemine basınca onu izler. Kamera sınırları aracı aynısını tuvalde yapar.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Bu gruptan tek tek altın seçiliyor: birine tıkla, Delete onu siler. Kapatmak için grubun dışına tıkla.",
     'coinLimit': "Bir bölümde en fazla {n} altın olabilir.",
     'switchedWindHint': "Düğme kanalı açıkken bu akıntı şuna dönüşür:",
+    'gustHint': "Akım yalnızca hamlelerle eser: ilk süre boyunca eser, sonra ikinci süre durgun kalır, tekrar tekrar (saat ara sahnelerde ve duraklatmada durur). Her hamleden hemen önce okları belirir, durgunken soluk kesikli bir çerçeve onu gösterir. İlk hamle gecikmesiyle iki akım sırayla eser.",
     'speedZeroHint': "Hız 0 akıntıyı durdurur.",
     'toggleHint': "Her dokunuş kanalı açar ya da kapatır.",
     'closingHint': "Kanalı açılınca açılır, sonra geri sayım boyunca üst kenardan alçalır ve 0'da yine kapanır.",

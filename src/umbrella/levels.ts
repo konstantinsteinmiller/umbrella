@@ -349,7 +349,12 @@ export interface WindDef {
    *  speed instead (speed 0: the current stops). */
   channel?: number
   switched?: { dir?: WindDir; speed?: number }
+  /** Periodic gusts (windGust.ts): it blows `blow` s, is calm `calm` s, over and over. Absent: it always blows. */
+  gust?: WindGust
 }
+
+/** A current's gust cycle (seconds): blowing, then calm; `delay` holds the first gust back (absent: 0). */
+export interface WindGust { blow: number; calm: number; delay?: number }
 
 /** Touching any hazard resets the level. Mines are circles inscribed in their box. */
 export type HazardKind = 'pillar' | 'mine' | 'spikes' | 'fan'

@@ -540,10 +540,6 @@ const roomFadeAlpha = (): number => {
 // ── Timed Door cutscene (umbrella/doorCutscene.ts): a timed door's button freezes the game while the camera shows the door
 //    opening; the countdown starts when it is over (the world's clock stood still meanwhile) ──
 let doorShow: DoorShow | null = null
-/** Channels whose cutscene this level visit has shown already: a retry (a death, a revive) races without it. The
- *  editor's test shows it every time. */
-const seenDoorShows = new Set<number>()
-let seenDoorLevel: number | null = null
 /** The Timed Door countdown's sound (umbrella/countdownAudio.ts): heard, not seen. */
 const countdownAudio = createCountdownAudio()
 const applyDoorShow = () => {
@@ -552,16 +548,14 @@ const applyDoorShow = () => {
   const shut = doorShutAt(s)
   for (const i of s.doors) placeDoor(world, i, shut)
 }
-/** A countdown that began this tick and opens a shut door starts the cutscene (the first such one). */
+/** A countdown that began this tick and opens a shut door starts the cutscene (the first such one), every time the
+ *  button is pressed: after a retry, a revive or the door shutting again it plays again. */
 const startDoorShow = () => {
   const starts = world.started
   if (!starts?.length || doorShow || roomFade || warp || world.phase !== 'play') return
-  if (seenDoorLevel !== world.level.id) { seenDoorShows.clear(); seenDoorLevel = world.level.id }
   for (const st of starts) {
-    if (!testing && seenDoorShows.has(st.channel)) continue
     const show = beginDoorShow(world, st, { centre: cameraCentre(world), screen: cameraScreen(world) }, (b) => shotCentre(world, b))
     if (!show) continue
-    seenDoorShows.add(st.channel)
     doorShow = show
     // Keys still held stay held (their key-up is still heard during the cutscene): a player walking through the button
     // walks on when it is over, instead of standing still until he presses the key again.

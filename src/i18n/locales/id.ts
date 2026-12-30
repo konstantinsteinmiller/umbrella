@@ -371,6 +371,10 @@ export default {
       'zoom3': "diperkecil 3×"
     },
     'prop': {
+      'gust': "Embusan berkala",
+      'gustBlow': "Bertiup selama (dtk)",
+      'gustCalm': "Tenang selama (dtk)",
+      'gustDelay': "Embusan pertama setelah (dtk)",
       'lock': "Terkunci: dibuka dengan kunci",
       'lockHint': "Padat sampai pemain membawa kunci ke dekatnya: kunci terbang ke lubang kunci dan pintu bergeser terbuka.",
       'keyHint': "Saat disentuh, kunci mengikuti pemain (melompat-lompat) dan terbang ke pintu terkunci pertama yang didekatinya. Jatuh mengembalikannya; checkpoint menyimpannya.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Tampilan"
     },
     'cutsceneTitle': "Adegan pintu berwaktu",
-    'cutsceneHint': "Tekanan membekukan permainan: kamera bergeser ke pintu (atau langsung berpindah jika jaraknya satu layar penuh atau lebih), diam di sana selama pintu terbuka, lalu kembali; setelah itu hitung mundur dimulai. Kolom kosong memakai nilai bawaan. Tampil sekali per kunjungan level; Tes di editor menampilkannya setiap kali.",
+    'cutsceneHint': "Tekanan membekukan permainan: kamera bergeser ke pintu (atau langsung pindah jika jaraknya satu layar penuh), diam di sana selagi pintu terbuka lalu kembali; kemudian hitung mundur dimulai. Kolom kosong memakai nilai bawaan. Diputar setiap kali tombol membuka pintu.",
     'deathZoneHint': "Menyentuhnya mengembalikan pemain ke awal level atau checkpoint terakhir. Tak terlihat dalam permainan.",
     'cameraTitle': "Batas kamera",
     'cameraHint': "Tepi ruangan yang dinyalakan di sini adalah dinding yang tak pernah dilewati kamera: kamera tetap di ruangannya saat pemain jatuh lewat celah di baliknya, dan mengikuti begitu ia berdiri di tanah di sana. Alat Batas kamera melakukan hal sama di kanvas.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Memilih koin grup ini satu per satu: klik satu koin, Delete menghapusnya. Klik di luar grup untuk menutupnya.",
     'coinLimit': "Satu level memuat paling banyak {n} koin.",
     'switchedWindHint': "Saat saluran tombolnya aktif, arus ini berubah menjadi:",
+    'gustHint': "Arus hanya bertiup dalam embusan: selama waktu pertama, lalu tenang selama waktu kedua, terus berulang (jam berhenti saat adegan dan jeda). Panahnya muncul tepat sebelum tiap embusan, dan bingkai putus-putus samar menandainya saat tenang. Jeda embusan pertama membuat dua arus bergantian.",
     'speedZeroHint': "Kecepatan 0 menghentikan arus.",
     'toggleHint': "Setiap sentuhan menyalakan atau mematikan saluran.",
     'closingHint': "Terbuka saat salurannya menyala, lalu turun dari tepi atas selama hitung mundur, tertutup lagi di 0.",

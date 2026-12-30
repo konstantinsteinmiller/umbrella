@@ -422,7 +422,8 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 ## Revision 26
 **Players**
 · Up boost: holding Up / W in the air with the umbrella open adds +5 to the upward speed (capped at +5): a float down slows, a rise in an updraft gets faster; letting go returns to normal.
-· Opening the umbrella in a fast fall swings the player side to side (up to 15°) and settles at 0° in mid-air; landing ends it.
+· Walking onto the finish wins as landing on it does (Level 4: stepping off the cloud column onto the finish beside it).
+· A Timed Door's cutscene plays every time its button opens the door, not only the first time.
 · Walking into a ledge a little higher than the feet steps up onto it.
 · Ladder warps: climbing past a ladder's warp point fades out and brings the player out of the linked ladder's warp point, climbing by himself until he is clear of it; warp points are marked in the game (turning green arcs with the way to climb in).
 · Keys follow the player and fly into the nearest locked door to open it; treasure chests stream their gold into the coin counter when the player is near and pay the rest plus a bonus at a touch.
@@ -432,4 +433,5 @@ Then add Level 3. Test how it feels when the character drops through the air cur
 · Screens tall / Height grow and shrink the level at the top, not the bottom.
 · Ladder warps: one warp point per ladder (top, middle or foot), set with the dots beside the ladder or the Inspector, linked to another ladder; the set dot again removes it.
 · Treasures group: Key, Locked door, Treasure chest (gold and bonus per chest).
+· Periodic wind gusts on any current (Inspector): it blows for a set time, then is calm for a set time, over and over, with a delay for the first gust; its arrows fade in just before each gust (for Levels 7 and 8).
 · Parallax layers (Level panel): BG3, BG2, BG1 behind the level and FG1 in front, one repeating image each with speed, axis, drift, height, offset, opacity.

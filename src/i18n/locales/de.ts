@@ -371,6 +371,10 @@ export default {
       'zoom3': "3× herausgezoomt"
     },
     'prop': {
+      'gust': "Periodische Böen",
+      'gustBlow': "Weht (s)",
+      'gustCalm': "Ruhe (s)",
+      'gustDelay': "Erste Böe nach (s)",
       'lock': "Verschlossen: ein Schlüssel öffnet sie",
       'lockHint': "Fest, bis die Spielfigur einen Schlüssel in ihre Nähe bringt: Der Schlüssel fliegt ins Schloss und die Tür gleitet auf.",
       'keyHint': "Berührt folgt der Schlüssel der Spielfigur (hüpfend) und fliegt in die erste verschlossene Tür, der sie nahe kommt. Ein Sturz legt ihn zurück; ein Kontrollpunkt behält ihn.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Aussehen"
     },
     'cutsceneTitle': "Zeittür-Zwischensequenz",
-    'cutsceneHint': "Der Druck friert das Spiel ein: Die Kamera schwenkt zur Tür (oder schneidet hin, wenn sie einen ganzen Bildschirm entfernt ist), verweilt dort, während sie aufgeht, und kehrt zurück; dann startet der Countdown. Leere Felder nutzen die Standardwerte. Einmal pro Levelbesuch; der Test im Editor zeigt sie jedes Mal.",
+    'cutsceneHint': "Der Druck friert das Spiel ein: Die Kamera schwenkt zur Tür (oder springt hin, wenn sie einen ganzen Bildschirm entfernt ist), bleibt dort, während die Tür aufgeht, und kehrt zurück; dann beginnt der Countdown. Leere Felder nutzen die Standardwerte. Er läuft jedes Mal, wenn der Knopf die Tür öffnet.",
     'deathZoneHint': "Berührung setzt den Spieler auf den Levelstart oder den letzten Checkpoint zurück. Im Spiel unsichtbar.",
     'cameraTitle': "Kameragrenzen",
     'cameraHint': "Eine hier eingeschaltete Raumkante ist eine Wand, über die die Kamera nie hinausschaut: Sie bleibt in ihrem Raum, während der Spieler durch eine Öffnung dahinter fällt, und zieht nach, sobald er dort auf festem Boden steht. Das Werkzeug Kameragrenzen macht dasselbe auf der Fläche.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Einzelne Münzen dieser Gruppe wählen: eine anklicken, Entf entfernt sie. Ein Klick außerhalb der Gruppe schließt sie.",
     'coinLimit': "Ein Level fasst höchstens {n} Münzen.",
     'switchedWindHint': "Solange sein Knopfkanal an ist, wird diese Strömung zu:",
+    'gustHint': "Die Strömung weht nur in Böen: so lange wie die erste Zeit, dann Ruhe für die zweite, immer wieder (die Uhr steht in Zwischensequenzen und Pausen). Kurz vor jeder Böe blenden ihre Pfeile ein, in der Ruhe zeigt ein blasser gestrichelter Rahmen sie an. Mit der Verzögerung der ersten Böe wechseln sich zwei Strömungen ab.",
     'speedZeroHint': "Tempo 0 stoppt die Strömung.",
     'toggleHint': "Jede Berührung schaltet den Kanal an oder aus.",
     'closingHint': "Öffnet sich, wenn ihr Kanal an geht, und senkt sich dann von der Oberkante, bis sie bei 0 wieder zu ist.",

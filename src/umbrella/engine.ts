@@ -6,6 +6,7 @@
 import { boxHitsSpikes } from './spikeGeometry'
 import { parseLives, stompsOf } from './levels'
 import { freshChests, freshKeys, stepTreasures, type ChestRun, type KeyRun, type KeyState, type Payout } from './treasures'
+import { gustLevel } from './windGust'
 import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, arrivalClear, ladderLink, ladderWarpTrigger, placeOnLadder, wholeInView, type LadderWarpRun } from './ladderWarp'
 import type { CheckpointDef, DeathZoneDef, GateDef, HazardDef, LadderDef, LevelDef, Motion, PlatformDef, WalldorfContact, WindDef } from './levels'
 import { cloudSide } from './cloudShape'
@@ -360,11 +361,14 @@ export const platformActive = (w: World, p: PlatformDef): boolean =>
 export const platformMoving = (w: World, p: PlatformDef): boolean =>
   p.channel === undefined || !p.switchMotion || channelOn(w, p.channel) !== !!p.whenOff
 
-/** The current as it blows right now: a switched one takes its other direction / speed. */
-export const liveWind = (w: World, wind: WindDef): WindDef =>
-  wind.switched && channelOn(w, wind.channel)
+/** The current as it blows right now: a switched one takes its other direction / speed, a gusting one blows only in
+ *  its gusts (windGust.ts). */
+export const liveWind = (w: World, wind: WindDef): WindDef => {
+  const sw = wind.switched && channelOn(w, wind.channel)
     ? { ...wind, dir: wind.switched.dir ?? wind.dir, speed: wind.switched.speed ?? wind.speed }
     : wind
+  return wind.gust ? { ...sw, speed: sw.speed * gustLevel(wind.gust, w.time) } : sw
+}
 
 /** Every current that blows right now (a switched-off one, speed 0, is left out). */
 export const liveWinds = (w: World): WindDef[] => w.level.winds.map((x) => colOf(liveWind(w, x))).filter((x) => x.speed > 0)
@@ -1099,6 +1103,7 @@ export const step = (w: World, input: Input, dt: number, t: Tuning): GameEvent[]
   // ── Move + collide (axis-separated AABB) ──
   const yBeforeMove = pl.y
   const wasGrounded = pl.grounded
+  const standingBefore = pl.standing
   const impactSpeed = pl.vy
   let slam = false
   const prevX = pl.x
@@ -1637,6 +1642,15 @@ pl.standing = standing
       events.push('win')
       return events
     }
+  }
+  // Walking onto the finish wins as landing on it does: a step down or up onto it (the step snap keeps him grounded,
+  // so there is no landing) or straight across from a platform beside it. Only a change of footing counts, so a
+  // player who starts on a finish does not win at once.
+  if (pl.grounded && wasGrounded && !climbing && pl.standing !== standingBefore && pl.standing >= 0 &&
+    pl.standing < w.platforms.length && w.platforms[pl.standing]!.finish) {
+    setPhase(w, 'win')
+    events.push('win')
+    return events
   }
 
   // Stepping off a platform opens the umbrella automatically (unless the level turns Auto Open off).

@@ -30,6 +30,7 @@ import orderFromDisk from 'virtual:campaign-order'
 import { DRAGON_CHAPTER, DRAGON_ENTRIES, isDragonId } from './dragonLevels'
 import { isKite } from './kite'
 import { oneWarpPerLadder } from './ladderWarp'
+import { GUST_MAX_BLOW, GUST_MAX_CALM, GUST_MAX_DELAY } from './windGust'
 import { parseLives, CHEST_MAX, COLLECT_SHAPES, PARALLAX_SLOTS, KEY_ANGLES, LADDER_POINTS, MAX_COINS, MEDALLION_COLORS, LEVELS, LESSON_KINDS, LEVEL_SOUND_SLOTS, isImageId, isSoundId, type LevelDef } from './levels'
 import { parseTimeLimit } from './timeStars'
 import { historyKey, recordSave, recordVersion, type HistoryVersion, type SaveVersion } from './levelHistory'
@@ -129,6 +130,10 @@ export const parseLevel = (data: unknown): LevelDef | null => {
   if (l.sounds !== undefined && (!l.sounds || typeof l.sounds !== 'object' || Array.isArray(l.sounds) || !Object.entries(l.sounds).every(([k, v]) => (LEVEL_SOUND_SLOTS as string[]).includes(k) && isSoundId(v)))) return null
   const badInset = (list: { inset?: number }[] | undefined) => !!list && list.some((e) => e.inset !== undefined && !num(e.inset))
   if (badInset(l.platforms) || badInset(l.winds) || badInset(l.hazards) || badInset(l.buttons) || badInset(l.timers) || badInset(l.gates)) return null
+  // Gusts: seconds in range (a blow longer than nothing).
+  if (l.winds.some((w) => w.gust !== undefined && (!w.gust || typeof w.gust !== 'object' || Array.isArray(w.gust) ||
+    !num(w.gust.blow) || w.gust.blow <= 0 || w.gust.blow > GUST_MAX_BLOW || !num(w.gust.calm) || w.gust.calm < 0 || w.gust.calm > GUST_MAX_CALM ||
+    (w.gust.delay !== undefined && (!num(w.gust.delay) || w.gust.delay < 0 || w.gust.delay > GUST_MAX_DELAY))))) return null
   if (l.winds.some((w) => w.switched !== undefined && (typeof w.switched !== 'object' || !w.switched ||
     (w.switched.speed !== undefined && (!num(w.switched.speed) || w.switched.speed < 0)) ||
     (w.switched.dir !== undefined && !['up', 'down', 'left', 'right'].includes(w.switched.dir))))) return null

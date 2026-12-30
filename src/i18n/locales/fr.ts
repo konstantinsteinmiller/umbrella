@@ -371,6 +371,10 @@ export default {
       'zoom3': "Dézoomé 3×"
     },
     'prop': {
+      'gust': "Rafales périodiques",
+      'gustBlow': "Souffle pendant (s)",
+      'gustCalm': "Calme pendant (s)",
+      'gustDelay': "Première rafale après (s)",
       'lock': "Verrouillée : une clé l’ouvre",
       'lockHint': "Solide jusqu’à ce que le joueur approche une clé : la clé vole dans la serrure et la porte coulisse.",
       'keyHint': "Touchée, la clé suit le joueur (en sautillant) et vole dans la première porte verrouillée dont il s’approche. Une chute la remet en place ; un point de contrôle la garde.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Apparence"
     },
     'cutsceneTitle': "Cinématique de porte minutée",
-    'cutsceneHint': "L'appui fige le jeu : la caméra glisse vers la porte (ou coupe vers elle si elle est à un écran ou plus), s'y arrête pendant l'ouverture puis revient ; ensuite le compte à rebours démarre. Les champs vides prennent les valeurs par défaut. Montrée une fois par visite du niveau ; le test de l'éditeur la montre à chaque fois.",
+    'cutsceneHint': "L’appui fige le jeu : la caméra glisse vers la porte (ou y saute si elle est à un écran entier), s’y arrête pendant qu’elle s’ouvre puis revient ; ensuite le compte à rebours démarre. Les champs vides prennent les valeurs par défaut. Elle se joue chaque fois que le bouton ouvre la porte.",
     'deathZoneHint': "La toucher renvoie le joueur au début du niveau ou au dernier point de contrôle. Invisible en jeu.",
     'cameraTitle': "Limites de caméra",
     'cameraHint': "Un bord de salle activé ici est un mur que la caméra ne dépasse jamais : elle reste dans sa salle pendant que le joueur tombe par une ouverture au-delà, et suit dès qu'il se tient sur le sol là-bas. L'outil Limites de caméra fait de même sur le canevas.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Choix des pièces de ce groupe : cliquez sur une pièce, Suppr la retire. Cliquez hors du groupe pour le fermer.",
     'coinLimit': "Un niveau contient au plus {n} pièces.",
     'switchedWindHint': "Tant que son canal de bouton est actif, ce courant devient :",
+    'gustHint': "Le courant ne souffle qu’en rafales : pendant le premier temps, puis calme pendant le second, encore et encore (l’horloge s’arrête pendant les cinématiques et les pauses). Ses flèches apparaissent juste avant chaque rafale, et un léger cadre en pointillés le signale au calme. Le délai de la première rafale permet à deux courants d’alterner.",
     'speedZeroHint': "Une vitesse de 0 arrête le courant.",
     'toggleHint': "Chaque contact active ou désactive le canal.",
     'closingHint': "S'ouvre quand son canal s'active, puis descend depuis le bord supérieur pendant le compte à rebours, refermée à 0.",

@@ -100,12 +100,6 @@ export interface Tuning {
   upBoost: number
   /** The most the up boost may add, whatever upBoost says (px/s). */
   upBoostCap: number
-  /** Opening the umbrella while falling at least this fast (px/s) sets off the swivel. */
-  swivelFallSpeed: number
-  /** Opening the umbrella in a fast fall (past fallPoseSideways) swings him side to side up to this angle (degrees)… */
-  swivelAngle: number
-  /** …settling at 0° after this long (s). 0 = no swivel. */
-  swivelTime: number
   /** Mix levels (1 = as designed): everything, the score, the one-shots, the wind bed. */
   masterVolume: number
   musicVolume: number
@@ -163,9 +157,6 @@ export const GAME_TUNING: Tuning = {
   stompBounce: 480,
   upBoost: 5,
   upBoostCap: 5,
-  swivelFallSpeed: 790,
-  swivelAngle: 15,
-  swivelTime: 1,
   // Set from the level report (scripts/sfx/render-umbrella-sounds.mjs, 2026-10): the effects 3 dB
   // under their design level so a first play is never loud (win -17.9, a fast open -19.2 LUFS max
   // momentary), the wind with them, and the music track (bg-cozy.ogg) a quiet bed about 8 dB under
@@ -229,9 +220,6 @@ export const TUNING_RANGES: Record<keyof Tuning, [min: number, max: number, step
   stompBounce: [0, 2000, 10],
   upBoost: [0, 200, 1],
   upBoostCap: [0, 200, 1],
-  swivelFallSpeed: [0, 4000, 10],
-  swivelAngle: [0, 45, 1],
-  swivelTime: [0, 4, 0.05],
   masterVolume: [0, 2, 0.05],
   musicVolume: [0, 2, 0.05],
   sfxVolume: [0, 2, 0.05],
@@ -251,7 +239,7 @@ export const TUNING_GROUPS: Record<string, (keyof Tuning)[]> = {
   'Super Stream': ['superStreamScale', 'superStreamBuildTime', 'superClosedResistance', 'wallSplatSpeed'],
   Enemies: ['enemySpeedScale', 'hitboxInset', 'lungeRest', 'lungeStrike', 'lungeHold', 'walldorfBounce', 'walldorfChargeKnock', 'stompBounce'],
   'Moving platforms': ['platformSpeedScale'],
-  'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce', 'swivelFallSpeed', 'swivelAngle', 'swivelTime'],
+  'Fall pose': ['fallPoseSideways', 'fallPoseEase', 'fallBounce'],
   'Reset / audio': ['splatReset', 'winHold', 'outOfBoundsMargin', 'maxFallTime', 'whistleFade'],
   Audio: ['masterVolume', 'musicVolume', 'sfxVolume', 'windVolume']
 }

@@ -10,6 +10,7 @@
 import { channelOn, channelRushed, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
 import { drawChest, drawKeyRun, drawLockedDoor } from './treasureArt'
 import { drawLayers } from './parallax'
+import { gustLevel, gustWarn } from './windGust'
 import { ladderWarpMarks } from './ladderWarp'
 import { drawLadderWarpMark } from './ladderWarpArt'
 import { chestFrame } from './treasures'
@@ -1606,26 +1607,11 @@ const drawLiveHazard = (ctx: CanvasRenderingContext2D, h: Hazard, w: World, px: 
 let poseAngle = 0
 /** Walk cycle, advanced by distance walked. */
 let stepPhase = 0
-/** The umbrella swivel (Tuning.swivelAngle / swivelTime): world time it began (-1: none), and last frame's umbrella and fall speed. */
-let swivelAt = -1
-let prevOpen = false
-let prevVy = 0
-/** Side-to-side swings per second of the swivel. */
-const SWIVEL_HZ = 2
 /** A restart starts the figure from scratch: the fall pose and walk cycle of the run before (a splat
  *  leaves the pose sideways or upside-down) must not ease out on the new start platform. */
 export const resetPlayerPose = (): void => {
   poseAngle = 0
   stepPhase = 0
-  swivelAt = -1
-  prevOpen = false
-  prevVy = 0
-}
-/** The swivel's angle now (radians, 0 when none): a damped side-to-side swing that settles at 0 after swivelTime. */
-export const swivelAngleAt = (since: number, t: Tuning): number => {
-  if (since < 0 || since >= t.swivelTime || t.swivelTime <= 0) return 0
-  const k = 1 - since / t.swivelTime
-  return ((t.swivelAngle * Math.PI) / 180) * k * k * Math.sin(since * Math.PI * 2 * SWIVEL_HZ)
 }
 const fallPoseTarget = (w: World, t: Tuning): number => {
   const pl = w.player
@@ -1719,23 +1705,7 @@ const drawPlayer = (ctx: CanvasRenderingContext2D, w: World, t: Tuning, dt: numb
     return
   }
   if (grounded && Math.abs(pl.vx) > 20) stepPhase += Math.abs(pl.vx) * dt * 0.09
-  // The umbrella opened in a fast fall: instead of easing back from the sideways pose, he swings side to side under it
-  // and settles upright. Landing (or shutting the umbrella) ends it.
-  if (pl.open && !prevOpen && !grounded && !beaming && prevVy >= t.swivelFallSpeed && t.swivelTime > 0) {
-    swivelAt = w.time
-    poseAngle = 0
-  }
-  if (grounded || !pl.open || beaming || w.phase !== 'play') swivelAt = -1
-  prevOpen = pl.open
-  prevVy = pl.vy
   poseAngle += ((beaming ? 0 : fallPoseTarget(w, t)) - poseAngle) * Math.min(1, dt * t.fallPoseEase)
-  const swivel = swivelAt >= 0 ? swivelAngleAt(w.time - swivelAt, t) : 0
-  if (swivel) {
-    // A pendulum under the canopy: it turns about his hands, just above his head.
-    ctx.translate(fx, pl.y)
-    ctx.rotate(swivel)
-    ctx.translate(-fx, -pl.y)
-  }
   if (Math.abs(poseAngle) > 0.01) {
     // Rotate around the body centre; sideways leans the way he faces.
     ctx.translate(fx, pl.y + pl.h / 2)
@@ -1872,8 +1842,31 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
 
   for (const def of w.level.winds) {
     const wind = liveWind(w, def)
-    if (artLayer && kiteArt.wind?.(ctx, wind, def, w, opts.windStyle === 'squiggles')) continue
-    if (wind.speed > 0) (opts.windStyle === 'squiggles' ? drawSquiggles : drawWind)(ctx, wind, w.time)
+    // A gusting current (windGust.ts) is drawn at its full look, faded by how hard it blows; in the calm a faint dashed
+    // frame says a gust lives here, and in the last moments before one its arrows fade in with a beat. The editor shows
+    // it whole.
+    const g = def.gust && !opts.showHidden ? def.gust : undefined
+    const level = g ? gustLevel(g, w.time) : 1
+    const warn = g && level <= 0 ? gustWarn(g, w.time) : 0
+    const look = g ? liveWind(w, { ...def, gust: undefined }) : wind
+    const alpha = !g ? 1 : level > 0 ? 0.35 + 0.65 * level : warn * (0.42 + 0.14 * Math.sin(w.time * 18))
+    if (g && level <= 0) {
+      ctx.save()
+      ctx.strokeStyle = def.super ? SUPER_ARROW : WIND_ARROW
+      ctx.globalAlpha = 0.65
+      ctx.lineWidth = 2
+      ctx.setLineDash([10, 9])
+      ctx.strokeRect(def.x + 1, def.y + 1, def.w - 2, def.h - 2)
+      ctx.restore()
+    }
+    if (alpha > 0.01) {
+      ctx.save()
+      ctx.globalAlpha *= alpha
+      const painted = artLayer && kiteArt.wind?.(ctx, look, def, w, opts.windStyle === 'squiggles')
+      if (!painted && look.speed > 0) (opts.windStyle === 'squiggles' ? drawSquiggles : drawWind)(ctx, look, w.time)
+      ctx.restore()
+      if (painted) continue
+    }
     if (def.channel !== undefined && def.switched) {
       // A switchable current wears its channel's colour as a dashed frame.
       ctx.save()

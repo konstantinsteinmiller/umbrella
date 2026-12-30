@@ -371,6 +371,10 @@ export default {
       'zoom3': "Alejado 3×"
     },
     'prop': {
+      'gust': "Ráfagas periódicas",
+      'gustBlow': "Sopla durante (s)",
+      'gustCalm': "Calma durante (s)",
+      'gustDelay': "Primera ráfaga tras (s)",
       'lock': "Cerrada: una llave la abre",
       'lockHint': "Sólida hasta que el jugador acerque una llave: la llave vuela a la cerradura y la puerta se desliza.",
       'keyHint': "Al tocarla, la llave sigue al jugador (dando saltitos) y vuela a la primera puerta cerrada a la que se acerque. Una caída la devuelve; un punto de control la conserva.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Aspecto"
     },
     'cutsceneTitle': "Escena de puerta temporizada",
-    'cutsceneHint': "Al pulsar, el juego se congela: la cámara se desplaza a la puerta (o corta a ella si está a una pantalla o más), se queda mientras se abre y vuelve; luego empieza la cuenta atrás. Los campos vacíos usan los valores por defecto. Se muestra una vez por visita al nivel; la prueba del editor la muestra siempre.",
+    'cutsceneHint': "Al pulsar, el juego se congela: la cámara se desplaza hasta la puerta (o salta a ella si está a una pantalla entera), se queda mientras se abre y vuelve; luego empieza la cuenta atrás. Los campos vacíos usan los valores por defecto. Se muestra cada vez que el botón abre la puerta.",
     'deathZoneHint': "Al tocarla, el jugador vuelve al inicio del nivel o al último punto de control. Invisible en el juego.",
     'cameraTitle': "Límites de cámara",
     'cameraHint': "Un borde de sala activado aquí es un muro que la cámara nunca sobrepasa: se queda en su sala mientras el jugador cae por una abertura más allá, y avanza cuando él pisa suelo allí. La herramienta Límites de cámara hace lo mismo en el lienzo.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Eligiendo monedas sueltas de este grupo: haz clic en una, Supr la quita. Haz clic fuera del grupo para cerrarlo.",
     'coinLimit': "Un nivel admite como máximo {n} monedas.",
     'switchedWindHint': "Mientras su canal de botón esté activo, esta corriente cambia a:",
+    'gustHint': "La corriente sopla solo a ráfagas: durante el primer tiempo y luego calma durante el segundo, una y otra vez (el reloj se detiene en escenas y pausas). Sus flechas aparecen justo antes de cada ráfaga y un marco discontinuo tenue la marca en calma. El retraso de la primera ráfaga permite que dos corrientes se turnen.",
     'speedZeroHint': "Velocidad 0 detiene la corriente.",
     'toggleHint': "Cada toque activa o desactiva el canal.",
     'closingHint': "Se abre cuando su canal se enciende y luego baja desde el borde superior durante la cuenta atrás, cerrada otra vez en 0.",

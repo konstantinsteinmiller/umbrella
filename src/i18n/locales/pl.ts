@@ -371,6 +371,10 @@ export default {
       'zoom3': "oddalenie 3×"
     },
     'prop': {
+      'gust': "Okresowe podmuchy",
+      'gustBlow': "Wieje przez (s)",
+      'gustCalm': "Cisza przez (s)",
+      'gustDelay': "Pierwszy podmuch po (s)",
       'lock': "Zamknięte: otwiera je klucz",
       'lockHint': "Lite, dopóki gracz nie przyniesie klucza: klucz wlatuje do zamka, a drzwi się rozsuwają.",
       'keyHint': "Dotknięty klucz podąża za graczem (podskakując) i wlatuje do pierwszych zamkniętych drzwi, do których ten się zbliży. Upadek go odkłada; punkt kontrolny go zachowuje.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Wygląd"
     },
     'cutsceneTitle': "Przerywnik drzwi czasowych",
-    'cutsceneHint': "Naciśnięcie zatrzymuje grę: kamera przesuwa się do drzwi (lub przeskakuje, gdy są o cały ekran lub dalej), czeka, aż się otworzą, i wraca; potem rusza odliczanie. Puste pola mają wartości domyślne. Raz na wizytę w poziomie; test w edytorze pokazuje go za każdym razem.",
+    'cutsceneHint': "Naciśnięcie zamraża grę: kamera przesuwa się do drzwi (albo przeskakuje, gdy są cały ekran dalej), zostaje tam, gdy się otwierają, i wraca; potem rusza odliczanie. Puste pola używają wartości domyślnych. Odtwarza się za każdym razem, gdy przycisk otwiera drzwi.",
     'deathZoneHint': "Dotknięcie wraca gracza na start poziomu lub do ostatniego punktu kontrolnego. W grze niewidoczna.",
     'cameraTitle': "Granice kamery",
     'cameraHint': "Włączona tu krawędź pokoju to ściana, za którą kamera nigdy nie zagląda: zostaje w swoim pokoju, gdy gracz spada przez otwór dalej, i podąża za nim, gdy stanie tam na ziemi. Narzędzie Granice kamery robi to samo na płótnie.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Wybieranie pojedynczych monet z grupy: kliknij monetę, Delete ją usuwa. Kliknij poza grupą, aby ją zamknąć.",
     'coinLimit': "Poziom mieści najwyżej {n} monet.",
     'switchedWindHint': "Gdy kanał przycisku jest włączony, ten prąd zmienia się na:",
+    'gustHint': "Prąd wieje tylko w podmuchach: przez pierwszy czas, potem cisza przez drugi, w kółko (zegar staje w przerywnikach i pauzach). Jego strzałki pojawiają się tuż przed każdym podmuchem, a w ciszy oznacza go blada przerywana ramka. Opóźnienie pierwszego podmuchu pozwala dwóm prądom się zmieniać.",
     'speedZeroHint': "Prędkość 0 zatrzymuje prąd.",
     'toggleHint': "Każde dotknięcie włącza lub wyłącza kanał.",
     'closingHint': "Otwierają się, gdy kanał się włączy, potem opadają od górnej krawędzi podczas odliczania, zamknięte ponownie przy 0.",

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createWorld, step, type Input, type World } from '@/umbrella/engine'
 import type { LevelDef, PlatformDef, WindDef } from '@/umbrella/levels'
-import { swivelAngleAt } from '@/umbrella/renderer'
 import { DEFAULT_TUNING as T } from '@/umbrella/tuning'
 
 const DT = 1 / 60
@@ -132,24 +131,5 @@ describe('step-ups over stray collision boxes', () => {
     Object.assign(w.player, { x: 300, y: 500 - T.playerHeight, vx: 0, vy: 0, grounded: true, standing: 0 })
     run(w, 1, { ...NONE, right: true })
     expect(w.player.x).toBeGreaterThan(500)
-  })
-})
-
-describe('umbrella swivel', () => {
-  it('swings side to side no wider than swivelAngle and settles at 0 after swivelTime', () => {
-    const max = (T.swivelAngle * Math.PI) / 180
-    let peak = 0
-    let signs = new Set<number>()
-    for (let s = 0; s < T.swivelTime; s += 0.01) {
-      const a = swivelAngleAt(s, T)
-      peak = Math.max(peak, Math.abs(a))
-      if (Math.abs(a) > 0.01) signs.add(Math.sign(a))
-    }
-    expect(peak).toBeLessThanOrEqual(max + 1e-9)
-    expect(peak).toBeGreaterThan(max * 0.5)
-    expect([...signs].sort()).toEqual([-1, 1])
-    expect(swivelAngleAt(T.swivelTime, T)).toBe(0)
-    expect(swivelAngleAt(-1, T)).toBe(0)
-    expect(swivelAngleAt(0.2, { ...T, swivelTime: 0 })).toBe(0)
   })
 })

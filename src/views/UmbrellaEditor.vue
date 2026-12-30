@@ -47,6 +47,7 @@ import { isLantern } from '@/umbrella/kite'
 import { setWindStyle, windStyle } from '@/umbrella/windStyle'
 import { MAX_TIME_LIMIT, parseTimeLimit } from '@/umbrella/timeStars'
 import TotemIcon from '@/components/umbrella/TotemIcon.vue'
+import { GUST_DEFAULT, GUST_MAX_BLOW, GUST_MAX_CALM, GUST_MAX_DELAY } from '@/umbrella/windGust'
 import { PARALLAX_DEFAULT_SPEED, PARALLAX_DRIFT_MAX, PARALLAX_SPEED_MAX } from '@/umbrella/parallax'
 import type { ParallaxLayer, ParallaxSlot } from '@/umbrella/levels'
 import { CHEST_MAX, KEY_ANGLES, type ChestDef, type KeyAngle, type KeyDef } from '@/umbrella/levels'
@@ -2111,6 +2112,23 @@ const setSwitchedDir = (w: WindDef, v: string) => {
   if (v === '') delete w.switched.dir
   else w.switched.dir = v as WindDir
 }
+/** Periodic gusts on a current: on starts it with the default cycle, off takes it away. */
+const setGust = (w: WindDef, on: boolean) => {
+  if (on) w.gust = { ...GUST_DEFAULT }
+  else delete w.gust
+}
+/** One of a gust's times (s), kept in range; a blank start delay is not stored. */
+const setGustTime = (w: WindDef, key: 'blow' | 'calm' | 'delay', v: string) => {
+  if (!w.gust) return
+  const n = Number(v)
+  if (key === 'delay') {
+    if (!v.trim() || !Number.isFinite(n) || n <= 0) delete w.gust.delay
+    else w.gust.delay = Math.min(GUST_MAX_DELAY, n)
+    return
+  }
+  if (!Number.isFinite(n)) return
+  w.gust[key] = key === 'blow' ? Math.max(0.1, Math.min(GUST_MAX_BLOW, n)) : Math.max(0, Math.min(GUST_MAX_CALM, n))
+}
 const setSwitchedSpeed = (w: WindDef, v: string) => {
   w.switched ??= {}
   const n = Number(v)
@@ -3757,6 +3775,19 @@ onUnmounted(() => {
             <label class="row">{{ t('umbrellaEditor.prop.speed') }} <input v-model.number="selectedWind.speed" class="field num" type="number" min="0" step="10" /></label>
             <input v-model.number="selectedWind.speed" type="range" min="0" max="1500" step="10" :aria-label="t('umbrellaEditor.prop.speed')" />
             <label class="check"><input type="checkbox" :checked="!!selectedWind.super" @change="setFlag(selectedWind, 'super', ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.kind.super') }}</label>
+            <label class="check"><input type="checkbox" :checked="!!selectedWind.gust" @change="setGust(selectedWind, ($event.target as HTMLInputElement).checked)" /> {{ t('umbrellaEditor.prop.gust') }}</label>
+            <template v-if="selectedWind.gust">
+              <label class="row">{{ t('umbrellaEditor.prop.gustBlow') }}
+                <input class="field num" type="number" min="0.1" :max="GUST_MAX_BLOW" step="0.1" :value="selectedWind.gust.blow" @change="setGustTime(selectedWind, 'blow', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <label class="row">{{ t('umbrellaEditor.prop.gustCalm') }}
+                <input class="field num" type="number" min="0" :max="GUST_MAX_CALM" step="0.1" :value="selectedWind.gust.calm" @change="setGustTime(selectedWind, 'calm', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <label class="row">{{ t('umbrellaEditor.prop.gustDelay') }}
+                <input class="field num" type="number" min="0" :max="GUST_MAX_DELAY" step="0.1" :value="selectedWind.gust.delay ?? 0" @change="setGustTime(selectedWind, 'delay', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <p class="hint">{{ t('umbrellaEditor.gustHint') }}</p>
+            </template>
           </template>
 
           <template v-if="selectedPlatform || selectedWind">

@@ -371,6 +371,10 @@ export default {
       'zoom3': "3× uzoqlashtirilgan"
     },
     'prop': {
+      'gust': "Davriy shamol zarbalari",
+      'gustBlow': "Esadi (s)",
+      'gustCalm': "Tinch (s)",
+      'gustDelay': "Birinchi zarba (s) dan keyin",
       'lock': "Qulflangan: uni kalit ochadi",
       'lockHint': "O‘yinchi kalitni yaqinlashtirguncha qattiq: kalit qulfga uchadi va eshik surilib ochiladi.",
       'keyHint': "Tegilgan kalit o‘yinchiga (sakrab) ergashadi va u yaqinlashgan birinchi qulflangan eshikka uchadi. Yiqilish uni joyiga qaytaradi; nazorat nuqtasi saqlaydi.",
@@ -469,7 +473,7 @@ export default {
       'shape': "Ko'rinish"
     },
     'cutsceneTitle': "Taymerli eshik sahnasi",
-    'cutsceneHint': "Bosilganda o'yin to'xtaydi: kamera eshikka suriladi (bir to'liq ekran yoki undan uzoq bo'lsa, birdan o'tadi), eshik ochilguncha o'sha yerda turib, qaytadi; keyin teskari sanoq boshlanadi. Bo'sh maydonlar standart qiymatni oladi. Har bir daraja tashrifida bir marta ko'rsatiladi; muharrirdagi Test har safar ko'rsatadi.",
+    'cutsceneHint': "Bosish o‘yinni to‘xtatadi: kamera eshikka suriladi (bir ekran uzoqda bo‘lsa, darhol o‘tadi), eshik ochilguncha o‘sha yerda turadi va qaytadi; so‘ng teskari sanoq boshlanadi. Bo‘sh maydonlar standart qiymatlarni oladi. Tugma eshikni har ochganda ko‘rsatiladi.",
     'deathZoneHint': "Tegsa o'yinchi daraja boshiga yoki oxirgi nazorat nuqtasiga qaytadi. O'yinda ko'rinmaydi.",
     'cameraTitle': "Kamera chegaralari",
     'cameraHint': "Bu yerda yoqilgan xona cheti kamera hech qachon o'tib ko'rsatmaydigan devordir: o'yinchi uning narigi tomonidagi tuynukdan yiqilganda kamera o'z xonasida qoladi, u o'sha yerda yerga turgach esa ergashadi. Kamera chegaralari asbobi tuvalda ham shunday qiladi.",
@@ -502,6 +506,7 @@ export default {
     'coinGroupPicking': "Bu guruh tangalarini alohida tanlash: tangani bosing, Delete uni o'chiradi. Yopish uchun guruhdan tashqariga bosing.",
     'coinLimit': "Bir darajada ko'pi bilan {n} ta tanga bo'ladi.",
     'switchedWindHint': "Tugma kanali yoqiq ekan, bu oqim quyidagiga o‘zgaradi:",
+    'gustHint': "Oqim faqat zarbalar bilan esadi: birinchi vaqt davomida esadi, so‘ng ikkinchi vaqt tinch turadi, qayta-qayta (sahna va pauzada soat to‘xtaydi). Har zarbadan oldin uning o‘qlari paydo bo‘ladi, tinch paytda xira uzuq ramka uni belgilaydi. Birinchi zarbani kechiktirish ikki oqimni navbatlashtiradi.",
     'speedZeroHint': "0 tezlik oqimni to‘xtatadi.",
     'toggleHint': "Har bir tegish kanalni yoqadi yoki o‘chiradi.",
     'closingHint': "Kanali yoqilganda ochiladi, keyin sanoq davomida yuqori chetidan tushadi va 0 da yana yopiladi.",
