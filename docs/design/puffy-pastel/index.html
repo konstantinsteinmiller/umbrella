@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umbrella — Puffy Pastel · painted mood board</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #4a2c4f; --cream: #fff6ec; --pink: #ff9ec4; --mint: #a6f0d8; --butter: #ffe48a; --sky: #bfe6ff; --lilac: #cdb6ff; }
+  html { color-scheme: light; }
+  body { margin: 0; color: var(--ink); background: #fffaf4 radial-gradient(circle at 1px 1px, #f3e3d8 1.2px, transparent 1.3px) 0 0 / 22px 22px; font: 16px/1.55 Nunito, system-ui, sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 30px 22px 80px; }
+  h1, h2 { font-family: Fredoka, "Arial Rounded MT Bold", sans-serif; font-weight: 600; margin: 0; }
+  h1 { font-size: clamp(36px, 5vw, 62px); line-height: 1; }
+  h2 { font-size: 28px; }
+  .tag { display: inline-block; font: 700 12px/1 Fredoka, sans-serif; letter-spacing: .12em; text-transform: uppercase; background: var(--ink); color: var(--cream); padding: 7px 12px; border-radius: 99px; margin-bottom: 12px; }
+  .lede { max-width: 820px; font-size: 18px; margin: 10px 0 0; }
+  .hero { margin: 26px 0 0; border: 5px solid var(--ink); border-radius: 32px; overflow: hidden; box-shadow: 0 10px 0 var(--ink); background: var(--sky); }
+  .hero img { display: block; width: 100%; height: auto; }
+  section { margin-top: 54px; }
+  .sub { opacity: .8; margin: 4px 0 16px; max-width: 900px; }
+  .painted { border: 4px solid var(--ink); border-radius: 26px; overflow: hidden; box-shadow: 0 7px 0 var(--ink); background: #fff; }
+  .painted img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .missing { padding: 60px 20px; text-align: center; font: 600 20px Fredoka, sans-serif; opacity: .6; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font: 600 15px Fredoka, sans-serif; opacity: .75; }
+  details img { display: block; width: 100%; max-width: 900px; margin-top: 8px; border: 2px dashed #e3c9d5; border-radius: 16px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .swatches span { display: inline-flex; align-items: center; gap: 8px; font: 600 14px Fredoka, sans-serif; background: #fff; border: 3px solid var(--ink); border-radius: 99px; padding: 4px 14px 4px 4px; }
+  .swatches i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); }
+  .note { background: var(--butter); border: 3px solid var(--ink); border-radius: 18px; padding: 12px 18px; margin-top: 18px; }
+  .zoom { position: fixed; inset: 0; background: rgba(40, 20, 45, .88); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .zoom.on { display: grid; }
+  .zoom img { max-width: 96vw; max-height: 94vh; border-radius: 14px; }
+  footer { margin-top: 56px; font-size: 14px; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">Art direction · painted with the Art Desk (Gemini)</span>
+  <h1>Puffy Pastel</h1>
+  <p class="lede">A soft, round, candy-coloured look for <b>Umbrella</b>. Each board below was painted from a hand-drawn layout reference through the umbrella Art Desk. All the characters and props are Umbrella's own; nothing is copied from another game.</p>
+  <div class="swatches">
+    <span><i style="background:#ffe8dc"></i>Marshmallow</span><span><i style="background:#f2679a"></i>Bubblegum</span><span><i style="background:#a6f0d8"></i>Mint</span>
+    <span><i style="background:#ffe48a"></i>Butter</span><span><i style="background:#cdb6ff"></i>Lilac</span><span><i style="background:#bfe6ff"></i>Sky</span>
+    <span><i style="background:#ff6f7f"></i>Deadly</span><span><i style="background:#a8b6dc"></i>Solid</span><span><i style="background:#ffbf5e"></i>Bouncy</span>
+    <span><i style="background:#4a2c4f"></i>Plum outline</span>
+  </div>
+
+  <div class="hero painted" data-board="key-art"></div>
+
+  <section><h2>Hero: Pweeg</h2>
+    <p class="sub">Idle · floating · free fall · terminal velocity · broken umbrella · win dance. The body is one marshmallow ball with tall glossy eyes, blush and pink bean feet; the umbrella keeps its one red panel and scalloped rim.</p>
+    <div class="painted" data-board="pweeg"></div></section>
+
+  <section><h2>Hazards &amp; enemies</h2>
+    <p class="sub">The Walldorfs: deadly (coral), solid (pebble blue), bouncy (amber), Spiked and Plated, plus the Prickbait mine. Colour says what a touch does, and the angry brows say it can charge.</p>
+    <div class="painted" data-board="enemies"></div></section>
+
+  <section><h2>Props &amp; level pieces</h2>
+    <p class="sub">Cloud, removable cloud, wind current, Super Stream, fan, ladder, spikes, coins and medallion, the tulip-bud gate, timed door and button, start pad and finish cake.</p>
+    <div class="painted" data-board="props"></div></section>
+
+  <section><h2>Worlds</h2>
+    <p class="sub">Chapter skies: Daydream Meadow · Candy Sunset · Lullaby Night. The backgrounds have no outlines, so the outlined play layer always stands in front.</p>
+    <div class="painted" data-board="worlds"></div></section>
+
+  <div class="note"><b>Next step, if you like the direction:</b> make "Puffy Pastel" a third <code>?art=</code> look next to drawn and lantern, and paint the real sprite sheets with the same style block through the umbrella Art Desk queue.</div>
+  <footer>Painted 2026-12-18 with gemini.google.com (Art Desk window). The layout references are the SVG boards in <code>../moodboard-puffy-pastel.html</code>; click any painting to zoom.</footer>
+</div>
+<div class="zoom" onclick="this.classList.remove('on')"><img alt=""></div>
+<script>
+  const zoom = document.querySelector('.zoom')
+  for (const el of document.querySelectorAll('[data-board]')) {
+    const name = el.dataset.board
+    const img = new Image()
+    img.alt = `Painted ${name} board`
+    img.onload = () => {
+      el.append(img)
+      const d = document.createElement('details')
+      d.innerHTML = `<summary>Layout reference</summary><img src="refs/${name}.png" alt="Layout reference for ${name}">`
+      el.after(d)
+    }
+    img.onerror = () => { el.innerHTML = '<div class="missing">Still painting…</div>' }
+    img.onclick = () => { zoom.querySelector('img').src = img.src; zoom.classList.add('on') }
+    img.src = `${name}.jpg`
+  }
+</script>
+</body>
+</html>

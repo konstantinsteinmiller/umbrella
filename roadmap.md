@@ -73,6 +73,21 @@
   there are 5 levels already, but I dont feel like its the optimal level setup yet to really win over the judges, iterate 5 loop over it with 1 sonnet playtester subagent testing the fun and controls clearance to reach a 9/10 on both parts and suggest the most optimal optimizations to get to the 9/10 as fast as possible.
   those levels are only visible and prepended to the campaign levels on the dragon-kite skin.
 
+- [ ] #Analytics-1 please add a full gameplay events recording for Pokis playtests e.g.    
+  Player Fit test, so we can gather large scale data on when the player   
+  quits the game, how often in total per session and  how often on each   
+  level is the player dying. how many golden umbrellas they connect in %  
+  per level, how many medailions they collect in % per level. how often   
+  they die from enemies per level, how often they die from falling        
+  below the worlds edge per level, how much time they spend per level,    
+  how long they need for the first input since spawn in seconds per       
+  level, highest level reached per player session, at witch point in the  
+  game, level and position the player quits the game session (before      
+  tab or game viewport teardown hooked). all this events should fire      
+  during the Player fit test to get Big Data analysis to be able to       
+  optimize levels and gameplay behaviour. I want to use this data         
+  colleciton with the next and following Poki builts
+
 - [x] #Play-1 The game needs a full level consistency check with headed browser, use 3 Sonnet subagents (low effort). 
   I need 1 to play on desktop, one mobile portrait and one on mobile landscape.
   The Playtesters are not blind and know how to control the player well. If an platforming area cannot be overcome by the agent, he skips that area and goes ahead to the next level using the right arrow at the top.

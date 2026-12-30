@@ -73,6 +73,8 @@ const SEL = {
   responseDone: 'message-actions',
   image: 'generated-image img, single-image img, .generated-image img',
   download: 'download-generated-image-button button, button[data-test-id*="download"], button[aria-label*="ownload" i], button[aria-label*="erunterladen" i]',
+  imageMenu: 'gem-icon-button[fonticonname="more_horiz"] button',
+  imageMenuDownload: '.cdk-overlay-container [role="menuitem"]:has(gem-icon[fonticonname="download"]), .cdk-overlay-container [role="menuitem"]:has(mat-icon[fonticon="download"]), .cdk-overlay-container [role="menuitem"]:first-child',
   signIn: 'a[href*="accounts.google.com/ServiceLogin"], a[href*="accounts.google.com/v3/signin"], a[href*="accounts.google.com/signin"]',
   // The model picker above the prompt box; its label is the model the next
   // turn runs on ("Fast", "Thinking", "2.5 Flash", "Flash-Lite"…). Override
@@ -629,8 +631,15 @@ export class Gemini {
     try {
       const img = turn.locator(SEL.image).first()
       await ((await img.count()) ? img : turn.locator('img').last()).hover()
-      const btn = turn.locator(SEL.download).first()
-      await btn.waitFor({ state: 'visible', timeout: 6000 })
+      let btn = turn.locator(SEL.download).first()
+      const direct = await btn.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)
+      if (!direct) {
+        // Dec 2026: Download moved into the image's "⋯" menu (a gem-icon-button
+        // with fonticonname="more_horiz"); its item carries a download icon.
+        await turn.locator(SEL.imageMenu).first().click()
+        btn = page.locator(SEL.imageMenuDownload).first()
+        await btn.waitFor({ state: 'visible', timeout: 6000 })
+      }
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), btn.click()])
       // Two ways to the bytes, because `saveAs` has been seen to lose the race
       // with the browser's own cleanup ("ENOENT … copyfile …playwright-artifacts…")
