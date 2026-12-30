@@ -41,6 +41,20 @@ export const arrivalClear = (pl: { y: number; h: number }, startY: number | unde
 /** The point across from a warp point (a top leads to a foot, a middle to a middle): a new partner's default. */
 export const oppositePoint = (p: LadderPoint): LadderPoint => (p === 'top' ? 'bottom' : p === 'bottom' ? 'top' : 'middle')
 
+/** Where a linked warp point is marked in the game: on the ladder's middle line, at the line that sets it off (a top's
+ *  and a middle's on that line; a foot's just above the foot, where his feet are when it fires, not sunk in the floor). */
+export interface LadderWarpMark { ladder: number; point: LadderPoint; x: number; y: number; r: number }
+export const WARP_MARK_MIN_R = 22
+export const WARP_MARK_MAX_R = 40
+export const ladderWarpMarks = (level: Pick<LevelDef, 'ladders'>): LadderWarpMark[] =>
+  (level.ladders ?? []).flatMap((l, i) => {
+    const point = ladderWarpPoint(level, i)
+    if (!point) return []
+    const r = Math.min(WARP_MARK_MAX_R, Math.max(WARP_MARK_MIN_R, l.w * 0.75))
+    const y = point === 'bottom' ? l.y + l.h - r * 0.6 : pointY(l, point)
+    return [{ ladder: i, point, x: l.x + l.w / 2, y, r }]
+  })
+
 /** A ladder's one warp point (absent: none). */
 export const ladderWarpPoint = (level: Pick<LevelDef, 'ladders'>, i: number): LadderPoint | undefined =>
   LADDER_POINTS.find((p) => !!ladderLink(level, i, p))

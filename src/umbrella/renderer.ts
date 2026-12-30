@@ -10,6 +10,8 @@
 import { channelOn, channelRushed, timerReadout, checkpointBox, contactOf, isVanishCloud, liveWind, COIN_R, STAR_R, platformActive, platformMoving, type Hazard, type Platform, type World } from './engine'
 import { drawChest, drawKeyRun, drawLockedDoor } from './treasureArt'
 import { drawLayers } from './parallax'
+import { ladderWarpMarks } from './ladderWarp'
+import { drawLadderWarpMark } from './ladderWarpArt'
 import { chestFrame } from './treasures'
 import { drawPrickbait, drawPweeg, drawUmbrella, drawWalldorf, heldAt, type PweegLook, type PweegPose } from './characters'
 import type { Tuning } from './tuning'
@@ -2019,6 +2021,8 @@ export const render = (ctx: CanvasRenderingContext2D, w: World, labels: Labels, 
   }
   for (const p of w.platforms) if (!p.finish) drawTurnedPlatform(p)
   for (const l of w.level.ladders ?? []) drawLadder(ctx, l)
+  // Ladder warp points: turning green arcs with the way to climb into them (ladderWarpArt.ts).
+  for (const m of ladderWarpMarks(w.level)) drawLadderWarpMark(ctx, m, w.time)
 
   const buttons = w.level.buttons ?? []
   for (let i = 0; i < buttons.length; i++) {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { parseLevel } from '@/umbrella/customLevels'
 import { createWorld, step, type GameEvent, type Input, type World } from '@/umbrella/engine'
-import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLinkPairs, ladderRemoved, ladderWarpAlpha, ladderWarpPoint, linkLadderPoints, oneWarpPerLadder, oppositePoint, unlinkLadderPoint } from '@/umbrella/ladderWarp'
+import { LADDER_AUTO_MAX, LADDER_AUTO_MIN, LADDER_FADE_IN, LADDER_FADE_OUT, ladderLinkPairs, ladderRemoved, ladderWarpAlpha, ladderWarpMarks, ladderWarpPoint, linkLadderPoints, WARP_MARK_MAX_R, WARP_MARK_MIN_R, oneWarpPerLadder, oppositePoint, unlinkLadderPoint } from '@/umbrella/ladderWarp'
+import { drawLadderWarpMark, WARP_MARK_COLOR, warpMarkArrows } from '@/umbrella/ladderWarpArt'
 import type { LadderDef, LevelDef } from '@/umbrella/levels'
 import { makePrefab, pastePrefab } from '@/umbrella/prefabs'
 import { DEFAULT_TUNING as T } from '@/umbrella/tuning'
@@ -206,5 +207,51 @@ describe('ladder links in prefabs', () => {
     expect(target.ladders![2]!.warps).toEqual({ bottom: { ladder: 1, point: 'top' } })
     const one = makePrefab('one', L, [{ group: 'ladders', i: 2 }])!
     expect((one.items.ladders![0] as unknown as LadderDef).warps).toBeUndefined()
+  })
+})
+
+describe('ladder warp markers in the game', () => {
+  it('mark every linked warp point once, on the line that sets it off, and nothing on ordinary ladders', () => {
+    const L = twoRooms({ top: { ladder: 1, point: 'bottom' } })
+    L.ladders!.push({ x: 900, y: 300, w: 44, h: 300 })
+    const marks = ladderWarpMarks(L)
+    expect(marks.map((m) => [m.ladder, m.point])).toEqual([[0, 'top'], [1, 'bottom']])
+    const A = L.ladders![0]!
+    const B = L.ladders![1]!
+    expect(marks[0]!.y).toBe(A.y)
+    expect(marks[0]!.x).toBe(A.x + A.w / 2)
+    // The foot's mark sits where his feet are when it fires: touching the foot, not sunk below it.
+    expect(marks[1]!.y + marks[1]!.r).toBeGreaterThanOrEqual(B.y + B.h - 1)
+    expect(marks[1]!.y).toBeLessThan(B.y + B.h)
+    linkLadderPoints(L, 2, 'middle', 0, 'middle')
+    const mid = ladderWarpMarks(L).find((m) => m.ladder === 2)!
+    expect(mid.y).toBe(300 + 150)
+  })
+  it('grow with the ladder within their range, and point the way to climb in', () => {
+    const L = twoRooms({ top: { ladder: 1, point: 'bottom' } })
+    L.ladders![0]!.w = 10
+    L.ladders![1]!.w = 200
+    const [a, b] = ladderWarpMarks(L)
+    expect(a!.r).toBe(WARP_MARK_MIN_R)
+    expect(b!.r).toBe(WARP_MARK_MAX_R)
+    expect(warpMarkArrows('top')).toEqual([-1])
+    expect(warpMarkArrows('bottom')).toEqual([1])
+    expect(warpMarkArrows('middle')).toEqual([-1, 1])
+  })
+  it('draw with a dark ink line and flat green only: no glow, no blur', () => {
+    const used = new Set<string>()
+    let blur = false
+    const noop = () => {}
+    const ctx = new Proxy({}, {
+      get: (_t, k) => (k === 'fill' || k === 'stroke' ? () => {} : noop),
+      set: (_t, k, v) => {
+        if (k === 'fillStyle' || k === 'strokeStyle') used.add(String(v))
+        if (k === 'shadowBlur' || k === 'filter') blur = true
+        return true
+      }
+    }) as unknown as CanvasRenderingContext2D
+    for (const point of ['top', 'middle', 'bottom'] as const) drawLadderWarpMark(ctx, { ladder: 0, point, x: 0, y: 0, r: 30 }, 1.2)
+    expect([...used].sort()).toEqual(['#0d1018', WARP_MARK_COLOR].sort())
+    expect(blur).toBe(false)
   })
 })
